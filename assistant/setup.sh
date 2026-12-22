@@ -15,7 +15,7 @@ fi
 if [ "${1:-}" = "--schedule" ]; then
   have=$(hermes cron list --all 2>/dev/null || hermes cron list)
   add() { grep -qF "$1" <<<"$have" && echo "Already there: $1" || { hermes cron create "$2" "$3" --name "$1" --deliver telegram --catch-up off --no-wrap-response >/dev/null; echo "Added: $1"; }; }
-  add "assistant-morning" "30 8 * * *" "Use my_day. Write my morning message in simple English, at most 8 short lines: today's to-dos, memes waiting for my OK, and one suggested first step. Only facts from the tool. If something could not be checked, say so."
+  add "assistant-morning" "30 8 * * *" "Use my_day. Write my morning message in simple English, at most 12 short lines: today's to-dos, what happened last night, memes waiting for my OK, ideas to pick with their numbers, and one suggested first step. Add each waiting video on its own line as MEDIA: and the full path. Only facts from the tool. If something could not be checked, say so."
   add "assistant-evening" "30 20 * * *" "Use my_day. Write my evening message in simple English, at most 6 short lines: what is still open on my to-do list, memes waiting for my OK, and one question about tomorrow. Only facts from the tool."
   exit 0
 fi
@@ -39,4 +39,10 @@ T='["file","web","vision","skills","todo","clarify","session_search","terminal",
 for p in telegram cli cron; do hermes config set "platform_toolsets.$p" "$T" >/dev/null; done
 hermes config set approvals.mode manual >/dev/null
 hermes config set approvals.cron_mode deny >/dev/null
+# It may only attach files from the meme studio to a message.
+hermes config set gateway.strict true >/dev/null
+hermes config set gateway.trust_recent_files false >/dev/null
+hermes config set gateway.media_delivery_allow_dirs "[\"$MEMES/work\"]" >/dev/null
+# A Hermes that is already running keeps the old guard until it restarts.
+if hermes gateway service-status 2>/dev/null | grep -q '"installed":true'; then hermes gateway restart >/dev/null; else hermes gateway stop >/dev/null 2>&1 || true; fi
 echo "Assistant installed. Now test the guard: python3 test_guard.py"

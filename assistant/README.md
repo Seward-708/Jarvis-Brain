@@ -12,6 +12,21 @@ A private assistant on your Mac. It reads and answers. **It asks before everythi
 | Free on the Mac | The local Qwen model; no paid AI |
 | Email and calendar | **Not connected yet** |
 
+## Claude and Hermes together
+
+| When | Who | What |
+|---|---|---|
+| 1:30 AM | Claude | Turns the ideas you picked into memes |
+| Night | Your Mac | Makes the clips |
+| Night | Claude | Checks every take and drops bad ones. Low on ideas? Writes 5 new ones |
+| 8:30 AM | Hermes | Sends you the videos and the ideas |
+| Any time | You | "Approve friday-459" or "ideas 2 and 4", then tap yes |
+| After your yes | Hermes | Prepares the upload folder |
+| When you like | You | Upload it by hand with the AI label on |
+
+Nothing is ever posted by itself. Turn the night job on: `python3 ../content-studio/memes/auto.py on`. Off: `off`.
+Claude uses your normal Claude plan; everything else runs free on the Mac. The Mac must be on and awake at 1:30 and 8:30.
+
 ## Set up
 ```bash
 bash setup.sh

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Nightly automation: render new memes, have the takes reviewed, write a morning page. Never approves or posts.
+"""Nightly automation: Claude writes and reviews, the Mac renders, Hermes tells the owner. Never approves or posts.
+
+Each night: ideas the owner picked become memes, new memes are rendered, takes are reviewed, and if ideas
+run low Claude proposes five new ones for the owner to choose from.
 
   auto.py run      do tonight's work now
   auto.py on       check this Mac, then start it every night
   auto.py off      stop it
   auto.py status   on or off, and what the last run said
 """
-import datetime, fcntl, html, json, os, plistlib, shutil, subprocess, sys
+import datetime, fcntl, html, json, os, plistlib, re, shutil, subprocess, sys
 from pathlib import Path
 import meme
 
@@ -22,6 +25,72 @@ This is an unattended job, so nobody can answer questions. For each meme:
 2. Say what happens in the take before reading its prompt. Be strict: a wrong paw, melting object, fake text, missing action or unclear joke means reject.
 3. If a take is good, run `python3 meme.py pick ID SEED START END`. If none is good, run `python3 meme.py drop ID "short reason"`.
 Never approve or pack. Do not render. Run each command alone, without cd. Finish with one plain line per meme: its name, picked or dropped, and its weakest point. Say you could not hear the sound."""
+
+
+IDEAS, PICKED = WORK/"ideas.json", WORK/"picked.json"
+IDEA_PROMPT = """You are the Ideas writer for a meme channel. Rules: {team}
+Already used, do not repeat: {used}
+Numbers so far: {results}
+Think of 12 ideas, then keep the best 5. Each is one shot of about 5 seconds: the orange cat in a navy tie does ONE thing in an office, and it ends on screen. It must be a moment nearly every office worker has lived, funny without sound, clear within 2 seconds, and different from the others. Caption under 45 letters. No real people, brands, tragedies or politics.
+Answer with only a JSON list of 5 objects: {{"caption": "...", "action": "what the cat does, one sentence"}}"""
+WRITE_PROMPT = """Turn this picked meme idea into a file for a video model. Idea: {idea}
+Use this finished file as the model for style and length: {example}
+Keep the same camera and look wording and the same cat. One continuous shot, one action, the joke visible to the end, space above the cat's head for the caption. Describe exactly where each object is. Never write "smartphone", "TikTok", "Instagram", "YouTube" or "vertical video". Keep the caption exactly as in the idea.
+Answer with only one JSON object with the keys caption, seconds, title, prompt, sound, description."""
+
+
+def think(prompt, c):
+    """Ask Claude for JSON. It gets no tools here, so it can only answer."""
+    exe = shutil.which(meme.path(c["reviewer"])) if c["reviewer"] else None
+    if not exe:
+        raise RuntimeError("Claude is not available")
+    r = subprocess.run([exe, "-p", prompt, "--no-session-persistence", "--strict-mcp-config", "--tools", ""],
+                       cwd=WORK, capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL)
+    if r.returncode:
+        raise RuntimeError((r.stderr or r.stdout).strip()[-300:])
+    t = r.stdout
+    a = min(x for x in (t.find("["), t.find("{"), len(t)) if x >= 0)
+    return json.JSONDecoder().raw_decode(t[a:])[0]
+
+
+def write_picked(c, say):
+    """Ideas the owner picked become queue files. An idea that fails stays picked for the next night."""
+    if not PICKED.exists():
+        return
+    left = []
+    for idea in json.loads(PICKED.read_text()):
+        i = re.sub(r"[^a-z0-9]+", "-", idea["caption"].lower()).strip("-")[:32].strip("-")
+        f = meme.QUEUE/f"{i}.json"
+        if not i or f.exists():
+            say(f"Idea skipped, already there: {idea['caption']}"); continue
+        try:
+            m = think(WRITE_PROMPT.format(idea=json.dumps(idea), example=(meme.QUEUE/"last-day.json").read_text()), c)
+            m = {k: m.get(k) for k in ("caption", "seconds", "title", "prompt", "sound", "description")}
+            m["caption"] = idea["caption"]
+            f.write_text(json.dumps(m, indent=1, ensure_ascii=False))
+            bad = meme.problems(i)
+            if bad:
+                raise RuntimeError("; ".join(bad))
+            say(f"New meme from your pick: {i}")
+        except Exception as e:
+            f.unlink(missing_ok=True); left.append(idea); say(f"Could not write '{idea['caption']}': {e}")
+    PICKED.write_text(json.dumps(left)) if left else PICKED.unlink()
+
+
+def new_ideas(c, say):
+    if IDEAS.exists() or PICKED.exists() or not c["reviewer"]:
+        return                                # the owner has not answered yet
+    try:
+        r = subprocess.run([sys.executable, str(HERE/"meme.py"), "results"], capture_output=True, text=True).stdout
+        used = [meme.load(i)["caption"] for i in meme.ids() if not meme.problems(i)]
+        got = think(IDEA_PROMPT.format(team=(HERE/"TEAM.md").read_text(), used="; ".join(used), results=r), c)
+        good = [{"caption": str(x["caption"])[:60], "action": str(x["action"])[:300]} for x in got if x.get("caption") and x.get("action")][:5]
+        if not good:
+            raise RuntimeError("no usable ideas came back")
+        IDEAS.write_text(json.dumps(good, indent=1, ensure_ascii=False))
+        say(f"{len(good)} new ideas wait for your pick.")
+    except Exception as e:
+        say(f"Could not write new ideas: {e}")
 
 
 def cfg():
@@ -96,6 +165,7 @@ def run():
     c, lines, note = cfg(), [], "Nothing to review."
     def say(t):
         lines.append(f"{datetime.datetime.now():%H:%M} {t}"); print(lines[-1], flush=True)
+    write_picked(c, say)
     waiting = by("waiting")
     room = MAX_WAITING-len(waiting)
     if room <= 0:
@@ -112,7 +182,7 @@ def run():
                 if not meme.takes(i):
                     say(f"{i}: rendering FAILED, no take. See work/{i}/*.log")
         elif not todo:
-            say("No unused ideas left. Ask Claude for new ones: /meme-ideas")
+            say("No unused ideas left to render.")
         todo += [i for i in new if meme.takes(i)]
         for i in todo:
             if not (WORK/i/"sheet.jpg").exists():
@@ -121,6 +191,8 @@ def run():
             note = review(todo, c)
             for i in todo:
                 say(f"{i}: {dict(waiting='picked, waiting for your OK', dropped='dropped', takes='no take picked').get(state(i), state(i))}")
+    if len(by("new")) < c["memes_per_night"]:
+        new_ideas(c, say)
     f = page(note, lines)
     with open(WORK/"auto.log", "a") as h:
         h.write(f"--- {datetime.datetime.now():%Y-%m-%d %H:%M}\n" + "\n".join(lines) + "\n")

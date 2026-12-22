@@ -12,6 +12,12 @@ if os.path.exists(T+"/broken"): sys.exit(1)
 subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i","testsrc2=s=704x1280:r=24:d=3","-f","lavfi","-i","sine=d=3","-shortest","-pix_fmt","yuv420p","-preset","ultrafast",g("-o")],check=True)''')
 tool("claude", '''open(T+"/claude.json","a").write(json.dumps(sys.argv)+"\\n")
 if os.path.exists(T+"/claude_fails"): sys.exit("usage limit reached")
+if "Ideas writer" in sys.argv[2]:
+    assert sys.argv[-1]=="", "ideas must get no tools"
+    print('Here:\\n'+json.dumps([{"caption":f"Idea number {k}","action":"The cat sits."} for k in range(1,6)])); sys.exit()
+if "picked meme idea" in sys.argv[2]:
+    if "number 3" in sys.argv[2]: print("sorry, no"); sys.exit()
+    print(json.dumps({"caption":"changed","seconds":5,"title":"t","prompt":"The cat sits.","sound":"room tone","description":"d","extra":1})); sys.exit()
 for n,i in enumerate(re.search(r"review these memes: (.*)\\.",sys.argv[2])[1].split(", ")):
     c=["pick",i,"11"] if n==0 else ["drop",i,"paw <b>melts</b>"]
     subprocess.run([sys.executable,"meme.py",*c],check=True,stdout=subprocess.DEVNULL)
@@ -37,6 +43,13 @@ ok("reviewer may not approve, pack or edit files", not [x for x in allow if any(
 ok("nothing approved or packed", n("work/*/approval.json") == 0 and not (S/"ready-to-post").exists())
 go("run"); go("run"); w = n("work/*/final.mp4"); t = n("work/*/take_*.mp4"); c, o = go("run")
 ok("stops at 3 waiting memes", w == 3 and "already wait" in o and n("work/*/take_*.mp4") == t, f"{w} {o}")
+shutil.rmtree(S/"work"); q = S/"queue"; keep = {f: f.read_text() for f in q.glob("*.json")}
+[f.unlink() for f in keep if f.stem != "last-day"]; go("run")
+I = S/"work/ideas.json"; ok("low on ideas: Claude proposes 5", I.exists() and len(json.loads(I.read_text())) == 5)
+(S/"work/picked.json").write_text(json.dumps([json.loads(I.read_text())[1], json.loads(I.read_text())[2]])); I.unlink(); c, o = go("run"); nf = q/"idea-number-2.json"
+ok("a picked idea becomes a meme and gets rendered, caption unchanged", nf.exists() and json.loads(nf.read_text())["caption"] == "Idea number 2" and "extra" not in nf.read_text() and n("work/idea-number-2/take_*.mp4") == 1, o)
+ok("a failed idea leaves no file and stays picked", not (q/"idea-number-3.json").exists() and "number 3" in (S/"work/picked.json").read_text(), o)
+nf.unlink(missing_ok=True); [f.write_text(t) for f, t in keep.items()]
 shutil.rmtree(S/"work"); (T/"claude_fails").touch(); c, o = go("run")
 ok("reviewer failure is reported and keeps the takes", c == 0 and "usage limit" in (S/"work/morning.html").read_text() and n("work/*/take_*.mp4") == 2, o)
 (T/"claude_fails").unlink(); go("run"); ok("next night reviews those takes first", n("work/*/final.mp4") >= 1)
