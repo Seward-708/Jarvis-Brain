@@ -6,3 +6,4 @@ __pycache__/
 memes/work/
 memes/ready-to-post/
 memes/config.local.json
+memes/results.csv

@@ -11,8 +11,11 @@
   meme.py approve ID --words "..."       save the owner's own approval message
   meme.py pack ID                        copy an approved video to ready-to-post (never uploads)
   meme.py status
+  meme.py log ID youtube|tiktok VIEWS PERCENT_WATCHED
+                                         record real numbers after posting
+  meme.py results                        what worked, best first
 """
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, time
+import argparse, csv, datetime, hashlib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -281,6 +284,32 @@ def pack(i):
     print(f"Ready to upload by hand: {dest}")
 
 
+def log(i, site, views, watched):
+    ids([i])
+    if views < 0 or not 0 <= watched <= 200:     # Shorts that loop can pass 100
+        die("views must be 0 or more, and percent watched between 0 and 200")
+    f, new = HERE/"results.csv", not (HERE/"results.csv").exists()
+    with open(f, "a", newline="") as h:
+        w = csv.writer(h)
+        if new:
+            w.writerow(["date", "meme", "site", "views", "percent_watched"])
+        w.writerow([datetime.date.today(), i, site, views, watched])
+    print("Saved.")
+
+
+def results():
+    f = HERE/"results.csv"
+    if not f.exists():
+        print("No numbers yet."); return
+    latest = {}
+    for r in csv.DictReader(open(f)):
+        latest[r["meme"], r["site"]] = r         # the newest entry replaces older ones
+    for r in sorted(latest.values(), key=lambda r: -float(r["percent_watched"])):
+        print(f"{r['meme']:20} {r['site']:8} {int(r['views']):>9,} views  {float(r['percent_watched']):.0f}% watched")
+    n = len({m for m, _ in latest})
+    print(f"\n{n} posted. " + ("Too early to judge; wait for 10." if n < 10 else "Enough to compare."))
+
+
 def night(chosen, n, hq, hours):
     c, todo = config(), ids(chosen)
     for i in todo:
@@ -342,7 +371,9 @@ def doctor():
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = a.add_subparsers(dest="cmd", required=True)
-    s.add_parser("doctor"); s.add_parser("status")
+    s.add_parser("doctor"); s.add_parser("status"); s.add_parser("results")
+    x = s.add_parser("log"); x.add_argument("id"); x.add_argument("site", choices=["youtube", "tiktok"])
+    x.add_argument("views", type=int); x.add_argument("watched", type=float)
     x = s.add_parser("check"); x.add_argument("ids", nargs="*")
     x = s.add_parser("night"); x.add_argument("ids", nargs="*")
     x.add_argument("--takes", type=int, default=config()["takes"]); x.add_argument("--hq", action="store_true")
@@ -365,9 +396,11 @@ def main():
     elif o.cmd == "report": report(o.id)
     elif o.cmd == "approve": approve(o.id, o.words)
     elif o.cmd == "pack": pack(o.id)
+    elif o.cmd == "log": log(o.id, o.site, o.views, o.watched)
+    elif o.cmd == "results": results()
     elif o.cmd == "status":
         for i in ids():
-            st = "approved" if approved(i) else "waiting for your OK" if (WORK/i/"final.mp4").exists() else "pick a take" if takes(i) else "not rendered"
+            st = "packed" if approved(i) and (READY/i).exists() else "approved, not packed" if approved(i) else "waiting for your OK" if (WORK/i/"final.mp4").exists() else "pick a take" if takes(i) else "not rendered"
             print(f"{i:20} {len(takes(i))} takes   {st}")
 
 

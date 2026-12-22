@@ -1,5 +1,7 @@
 # Meme studio
 
+**Who does what: [TEAM.md](TEAM.md).** Open Claude Code in the `content-studio` folder and type `/meme-team`.
+
 One realistic 5-second shot, one caption, one joke. The same cat in a tie in every video.
 Free and local: LTX-2.3 on your Mac, ffmpeg and Pillow. **It never uploads anything.**
 

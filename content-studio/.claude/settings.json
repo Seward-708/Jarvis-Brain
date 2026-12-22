@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(python3 meme.py approve:*)",
+      "Bash(python3 meme.py pack:*)",
+      "Bash(python3 memes/meme.py approve:*)",
+      "Bash(python3 memes/meme.py pack:*)"
+    ]
+  }
+}

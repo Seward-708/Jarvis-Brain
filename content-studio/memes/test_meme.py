@@ -3,7 +3,7 @@
 import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="memetest_")); S = T/"memes"
-shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "__pycache__"))
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__"))
 FAKE = T/"ltx"
 FAKE.write_text(f'''#!{sys.executable}
 import sys,subprocess,os,json
@@ -43,6 +43,11 @@ for w in ("looks good", "approve meeting", "do not approve last-day", "approve l
 c, o = go("approve", "last-day", "--words", "Approve last-day"); ok("the right words approve it", c == 0, o)
 c, o = go("pack", "last-day"); t = S/"ready-to-post/last-day/text-to-paste.txt"
 ok("packs the video and text with the AI label reminder", c == 0 and "AI-generated" in t.read_text(), o)
+c, o = go("status"); ok("status shows it as packed", "packed" in o and "not packed" not in o, o)
+c, o = go("results"); ok("no numbers are made up", "No numbers yet" in o, o)
+go("log", "last-day", "youtube", "100", "60"); go("log", "last-day", "youtube", "900", "82"); go("log", "meeting", "tiktok", "50", "95"); c, o = go("results")
+ok("results use the newest numbers, best first", "900" in o and " 100 views" not in o and o.index("meeting") < o.index("last-day") and "Too early" in o, o)
+c, o = go("log", "last-day", "youtube", "5", "999"); ok("rejects impossible numbers", c, o)
 q = S/"queue/last-day.json"; m = json.loads(q.read_text()); m["title"] = "changed"; q.write_text(json.dumps(m))
 c, o = go("pack", "last-day"); ok("editing after approval cancels it", c, o)
 go("approve", "last-day", "--words", "approve last-day"); go("pick", "last-day", "12"); c, o = go("pack", "last-day"); ok("switching take cancels approval", c, o)
