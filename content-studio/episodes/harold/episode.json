@@ -1,0 +1,485 @@
+{
+ "title": "He Searched His Own Photo and Found a Meme",
+ "description": "Hide the Pain Harold is a real man: András Arató, a retired engineer from Hungary. This is how he found out he was a meme, why he wanted it gone, and what it paid and cost him.\n\nSources: Know Your Meme, The Drum, CBC, TED, Hungarian Conservative, Wikipedia.\n\nNarrated with an AI voice. Researched, illustrated and edited for Before It Blew Up.",
+ "tags": [
+  "hide the pain harold",
+  "meme origin",
+  "meme history",
+  "andras arato",
+  "people behind memes"
+ ],
+ "publish_at": "2027-01-05T19:00:00-05:00",
+ "made_with_ai": true,
+ "thumbnail": {
+  "text": "HE FOUND\nHIS OWN\nMEME",
+  "icon": "smile"
+ },
+ "short": {
+  "title": "The Real Man Behind Hide the Pain Harold",
+  "description": "He found out he was a meme by searching his own face. Full story on the channel. #shorts",
+  "publish_at": "2027-01-06T19:00:00-05:00",
+  "scenes": [
+   {
+    "card": "title",
+    "text": "You know\nthis face.",
+    "say": "You know this face. You don't know he once won a poll for president.",
+    "icon": "smile"
+   },
+   {
+    "card": "fact",
+    "text": "András Arató\naka Harold",
+    "say": "He's András Arató, a retired engineer from Hungary. The internet calls him Hide the Pain Harold.",
+    "icon": "tools"
+   },
+   {
+    "card": "fact",
+    "text": "Hundreds of\nstock photos",
+    "say": "A photographer spotted his holiday photos online and asked him to pose for stock pictures. Hundreds of them.",
+    "icon": "camera"
+   },
+   {
+    "card": "fact",
+    "text": "He was tired\nof smiling.",
+    "say": "That famous pain? He was tired of smiling.",
+    "icon": "clock"
+   },
+   {
+    "card": "fact",
+    "text": "He searched\nhis own face.",
+    "say": "Then one day he searched his own face, and found out he was a meme. He wanted to erase every picture. He couldn't.",
+    "icon": "search"
+   },
+   {
+    "card": "fact",
+    "text": "So he owned it.",
+    "say": "So he took the character back. Adverts. A TEDx talk. Fans around the world.",
+    "icon": "stage"
+   },
+   {
+    "card": "fact",
+    "text": "Harold for\npresident?",
+    "say": "And in twenty twenty-six, Hungarians voted him their top pick for president, in an online poll.",
+    "icon": "ballot"
+   },
+   {
+    "card": "receipt",
+    "text": "",
+    "say": "So what did the meme really cost him? The full bill is on the channel.",
+    "rows": [
+     [
+      "COST",
+      "His own face"
+     ],
+     [
+      "COST",
+      "Privacy at home"
+     ],
+     [
+      "PAID",
+      "Ads, travel, a TEDx stage"
+     ],
+     [
+      "IN CASH",
+      "No public figure found"
+     ]
+    ],
+    "pause": 0.8
+   }
+  ]
+ },
+ "facts": [
+  {
+   "claim": "András Arató is a retired Hungarian electrical engineer, from Kőszeg",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hide_the_Pain_Harold",
+    "https://en.meming.world/wiki/Hide_The_Pain_Harold"
+   ]
+  },
+  {
+   "claim": "He worked about 40 years as an engineer",
+   "sources": [
+    "https://theenglishfarm.com/es/discussion/man-behind-hide-pain-harold?page=2"
+   ],
+   "single_source_ok": true
+  },
+  {
+   "claim": "He topped an unofficial online poll for president in summer 2026; not a candidate; parliament elects the president",
+   "sources": [
+    "https://kz.kursiv.media/en/2026-08-10/engk-yeri-meme-icon-hide-the-pain-harold-emerges-as-popular-choice-for-hungarian-president/",
+    "https://x.com/nexta_tv/status/2085012689558868155"
+   ]
+  },
+  {
+   "claim": "A photographer noticed his holiday photos online",
+   "sources": [
+    "https://malaymail.com/news/life/2024/09/19/meme-royalty-in-the-house-hide-the-pain-harold-graces-token-2049-in-singapore/150963",
+    "https://digitalcultures.net/memes/hide-the-pain-harold/"
+   ]
+  },
+  {
+   "claim": "He excluded photos about politics, religion and sex",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hide_the_Pain_Harold"
+   ],
+   "single_source_ok": true
+  },
+  {
+   "claim": "Hundreds of photos over about two years",
+   "sources": [
+    "https://theenglishfarm.com/es/discussion/man-behind-hide-pain-harold?page=2"
+   ],
+   "single_source_ok": true
+  },
+  {
+   "claim": "The strained look came from being tired of smiling",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Hide_the_Pain_Harold"
+   ],
+   "single_source_ok": true
+  },
+  {
+   "claim": "First known Harold joke: Facepunch, September 2011",
+   "sources": [
+    "https://en.meming.world/wiki/Hide_The_Pain_Harold",
+    "https://dailydot.com/unclick/hide-pain-harold-interview/"
+   ]
+  },
+  {
+   "claim": "He found the memes through an image search",
+   "sources": [
+    "https://knowyourmeme.com/editorials/interviews/andras-arato-shares-his-story-of-becoming-hide-the-pain-harold-and-learning-to-embrace-internet-culture",
+    "https://www.thedrum.com/news/the-man-behind-the-meme-meet-hide-the-pain-harold"
+   ]
+  },
+  {
+   "claim": "He wanted to erase the pictures but realized it was impossible",
+   "sources": [
+    "https://www.thedrum.com/news/the-man-behind-the-meme-meet-hide-the-pain-harold"
+   ],
+   "single_source_ok": true
+  },
+  {
+   "claim": "His wife disliked the meme at first",
+   "sources": [
+    "https://forum.eu/pop-kultur/hide-the-pain-harold-mein-leben-als-meme"
+   ],
+   "single_source_ok": true
+  },
+  {
+   "claim": "His identity became known in 2016",
+   "sources": [
+    "https://knowyourmeme.com/memes/hide-the-pain-harold",
+    "https://en.meming.world/wiki/Hide_The_Pain_Harold"
+   ]
+  },
+  {
+   "claim": "A car dealer advert's fee changed his wife's view",
+   "sources": [
+    "https://www.current-affairs.org/andras-arato/",
+    "https://www.hungarianconservative.com/articles/culture_society/andras-istvan-arato_aka_hide-the-pain-harold_famous_meme_hungary/"
+   ]
+  },
+  {
+   "claim": "Ads include Coca-Cola and Sheertex tights",
+   "sources": [
+    "https://www.hungarianconservative.com/articles/culture_society/andras-istvan-arato_aka_hide-the-pain-harold_famous_meme_hungary/",
+    "https://www.cbc.ca/news/canada/montreal/hide-the-pain-harold-meme-montreal-sheertex-1.6888587"
+   ]
+  },
+  {
+   "claim": "Heartburn medicine advert (Eno, Brazil)",
+   "sources": [
+    "https://www.thedrum.com/news/hide-the-pain-harold-realizes-cause-strained-face-antacid-ad"
+   ],
+   "single_source_ok": true
+  },
+  {
+   "claim": "TEDx Kyiv talk, 2018, 'Waking up as a meme hero'",
+   "sources": [
+    "https://www.ted.com/talks/andras_arato_waking_up_as_a_meme_hero/transcript",
+    "https://knowyourmeme.com/memes/hide-the-pain-harold"
+   ]
+  },
+  {
+   "claim": "Hong Kong visit, November 2023",
+   "sources": [
+    "https://news.rthk.hk/rthk/en/component/k2/1726303-20231103.htm",
+    "https://www.scmp.com/news/hong-kong/society/article/3240329/everybody-knows-me-internet-meme-sensation-hide-pain-harold-astonished-thousands-hong-kong-fans"
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "card": "title",
+   "text": "You know\nthis face.",
+   "say": "You know this face. You don't know that in the summer of twenty twenty-six, Hungarians picked it as their favourite for president.",
+   "icon": "smile"
+  },
+  {
+   "card": "fact",
+   "text": "An online poll.\nA surprise winner.",
+   "say": "Not in a real election. It was an unofficial online poll. But the winner wasn't a politician. He was a retired electrical engineer, and most of the planet knows him by a name that isn't his.",
+   "icon": "ballot",
+   "side": "left"
+  },
+  {
+   "card": "title",
+   "text": "Hide the Pain\nHarold",
+   "say": "The internet calls him Hide the Pain Harold. The polite smile. The eyes that seem to be asking for help. You've probably sent him to a friend on a bad day."
+  },
+  {
+   "card": "fact",
+   "text": "What did it pay?\nWhat did it cost?",
+   "say": "In the next few minutes, you'll see how he found out he was a meme, why he tried to make it stop, and what changed his mind. Then we'll add up the bill: what this meme paid him, and what it cost him.",
+   "icon": "money",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "What if there\nwas no pain?",
+   "say": "And there's one detail that makes it all stranger. The pain that made him famous probably wasn't pain at all. So what were we all looking at?",
+   "icon": "speech"
+  },
+  {
+   "card": "title",
+   "text": "András Arató\nElectrical engineer",
+   "say": "His real name is András Arató. He comes from Kőszeg, a small town in Hungary, and he spent his working life as an electrical engineer. Around forty years of it.",
+   "pause": 0.6
+  },
+  {
+   "card": "number",
+   "text": "40",
+   "say": "Forty years of solving problems most people never notice. If you'd met him back then, nothing about him would have said, future internet legend.",
+   "label": "years as an engineer"
+  },
+  {
+   "card": "fact",
+   "text": "He posted his\nholiday photos.",
+   "say": "Then he went on holiday. Like everybody else, he put some of the pictures online. Smiling, relaxed, nothing special. He thought his friends might look at them.",
+   "icon": "globe",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "A photographer\nwas watching.",
+   "say": "A professional photographer looked at them too. He saw something useful in that face, and got in touch with a question. Had András ever thought about posing for stock photos?",
+   "icon": "camera"
+  },
+  {
+   "card": "fact",
+   "text": "Stock photo:\na stranger for hire",
+   "say": "If you've never bought one, a stock photo is a picture made to be used by anybody. A bank needs a happy customer. A clinic needs a friendly doctor. They pay a small fee, download a stranger, and move on.",
+   "icon": "people",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "His rules:\nno politics\nno religion\nno sex",
+   "say": "András agreed, with some conditions. He didn't want his face attached to politics, religion or sex. Those subjects, he felt, were too sensitive for too many people. It was a careful, sensible list.",
+   "icon": "rules"
+  },
+  {
+   "card": "fact",
+   "text": "Missing from the list:\nno jokes",
+   "say": "Notice what isn't on that list. Nobody thought to write down, no jokes. Because in that studio, why would you?",
+   "icon": "rules",
+   "side": "left"
+  },
+  {
+   "card": "number",
+   "text": "100s",
+   "say": "So the photographer started shooting. Over about two years, he took hundreds of pictures, in one setting after another. The kind of scenes you scroll past on any company website.",
+   "label": "of photos in about two years"
+  },
+  {
+   "card": "fact",
+   "text": "\"Smile, please.\"",
+   "say": "And in every setup, the same instruction. Smile, please. Try doing that for a whole afternoon. Smile at a phone. Smile at a salad. After a while, your mouth keeps working, and your eyes clock off.",
+   "icon": "clock",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "It wasn't sadness.\nHe was tired of smiling.",
+   "say": "That's the pain. It isn't heartbreak, and it isn't a secret tragedy. It's a man who was tired of smiling. The saddest face on the internet was mostly just a long day at work.",
+   "icon": "smile"
+  },
+  {
+   "card": "title",
+   "text": "September 2011:\nFacepunch",
+   "say": "The pictures went on sale. And in September twenty eleven, they turned up somewhere nobody had planned: a web forum called Facepunch.",
+   "pause": 0.6,
+   "icon": "laptop"
+  },
+  {
+   "card": "fact",
+   "text": "They named him\nHarold.",
+   "say": "A user posted a set of the photos and gave the man in them a name. Harold. Other people joined in. They'd all noticed the same thing. The mouth was happy. The eyes hadn't been told.",
+   "icon": "speech"
+  },
+  {
+   "card": "fact",
+   "text": "To them, he was\na character.",
+   "say": "Remember, no one there was mocking a real person, as far as they knew. Harold was a character. A man with a perfect life in every picture, who looked like he was about to cry in all of them.",
+   "icon": "people",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "\"I'm fine.\"",
+   "say": "From there, the joke spread, because it fits nearly everything. Exams. Mondays. Family dinners. Any moment when you say, I'm fine, and you're not. Harold doesn't need translating.",
+   "icon": "globe"
+  },
+  {
+   "card": "title",
+   "text": "He searched\nhis own face.",
+   "say": "Meanwhile, in Hungary, András got curious. He wondered where his pictures had ended up. So he did something you could do tonight. He ran an image search on himself.",
+   "pause": 0.6,
+   "icon": "search"
+  },
+  {
+   "card": "fact",
+   "text": "He expected adverts.\nHe found memes.",
+   "say": "He was expecting adverts. A brochure, perhaps. A dentist. What he found was his own face, over and over, with captions he'd never seen, written by people he'd never met.",
+   "icon": "photo"
+  },
+  {
+   "card": "fact",
+   "text": "He wanted\nto erase it all.",
+   "say": "He has said it was a shock. He wanted to stop it, and erase all of the pictures. Think about that for a second. It's your face. You'd assume you get a vote.",
+   "icon": "laptop",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "It couldn't\nbe undone.",
+   "say": "But there was no office to call. The photos were for sale legally, and the jokes were being copied faster than anyone could count. He realized that getting rid of them simply wasn't possible.",
+   "icon": "globe"
+  },
+  {
+   "card": "fact",
+   "text": "His wife\ndisliked it.",
+   "say": "It wasn't only his problem, either. His wife disliked the meme. She felt it was intruding on their private life, and showing her husband in a bad light. She knew the real man. The internet had a stranger with his face.",
+   "icon": "house",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "Now what?",
+   "say": "So he was stuck. He couldn't take the pictures back, and he couldn't make anyone stop. All he could do was decide how to live with it.",
+   "icon": "clock"
+  },
+  {
+   "card": "title",
+   "text": "2016:\nHarold is real",
+   "say": "Then, in twenty sixteen, the mystery ended. The internet learned that Harold was a real person, with a real name. And András decided to step forward and say so himself.",
+   "pause": 0.6
+  },
+  {
+   "card": "fact",
+   "text": "It could have\ngone badly.",
+   "say": "And this is where it could have gone badly. A private person steps into the light, and the crowd turns nasty. That happens all the time.",
+   "icon": "people"
+  },
+  {
+   "card": "fact",
+   "text": "They weren't laughing\nat his pain.",
+   "say": "Instead, people were delighted. It turned out they liked Harold. They hadn't been laughing at his pain. They'd been using his face to talk about their own.",
+   "icon": "people",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "Harold gets\nan owner.",
+   "say": "So he stopped fighting the character, and picked him up. He opened a page for fans and began sharing pictures of his own. And once people saw that Harold had an owner, companies started to call.",
+   "icon": "photo"
+  },
+  {
+   "card": "fact",
+   "text": "The car advert that\nchanged her mind",
+   "say": "One of the offers was a television advert for a Hungarian car dealer. András has said that the fee for that job is what changed his wife's view of the meme. We don't know the number. We do know it was persuasive.",
+   "icon": "money",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "Soft drinks.\nTights.\nHeartburn.",
+   "say": "After that came bigger names, Coca-Cola among them. A Canadian company put him in an advert for tights. A brand of heartburn medicine used him in Brazil, which, when you think about that face, is perfect casting.",
+   "icon": "globe"
+  },
+  {
+   "card": "title",
+   "text": "Kyiv, 2018:\n\"Waking up as\na meme hero\"",
+   "say": "In twenty eighteen, he walked onto a TEDx stage in Kyiv and told the story himself. The talk is called, Waking up as a meme hero.",
+   "icon": "stage"
+  },
+  {
+   "card": "fact",
+   "text": "Hong Kong, 2023:\nhello in Cantonese",
+   "say": "He kept travelling, too. In twenty twenty-three he turned up in Hong Kong, posting pictures from the harbour and greeting local fans in Cantonese. An engineer from a small Hungarian town, recognized on the other side of the world.",
+   "icon": "globe"
+  },
+  {
+   "card": "fact",
+   "text": "Summer 2026:\nwho should be president?",
+   "say": "Which brings us back to that poll. In twenty twenty-six, Hungary's president stepped down, and the prime minister invited the public to suggest names. A blogger put the question online. And the internet did what the internet does.",
+   "icon": "ballot",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "Rule one was\n\"no politics\".",
+   "say": "András Arató came first. He wasn't an official candidate, and in Hungary, parliament chooses the president, not a website. But remember his list of rules for the photographer. No politics. Fifteen years later, politics found him anyway.",
+   "icon": "rules"
+  },
+  {
+   "card": "title",
+   "text": "The Bill",
+   "say": "So, let's settle up. This is the bill.",
+   "pause": 0.6
+  },
+  {
+   "card": "receipt",
+   "text": "",
+   "say": "What did it cost him? Control of his own face, for good. And some peace at home, for a while. What did it pay? Advertising work, trips around the world, and a stage to tell his side. In cash? We couldn't find a public figure, so we won't invent one.",
+   "rows": [
+    [
+     "COST",
+     "His own face"
+    ],
+    [
+     "COST",
+     "Privacy at home"
+    ],
+    [
+     "PAID",
+     "Ads, travel, a TEDx stage"
+    ],
+    [
+     "IN CASH",
+     "No public figure found"
+    ]
+   ]
+  },
+  {
+   "card": "fact",
+   "text": "He couldn't delete Harold.\nHe could own him.",
+   "say": "Here's what stays with you. He couldn't delete Harold. Nobody could. The only choice he had left was whether Harold would belong to strangers, or to him.",
+   "icon": "smile",
+   "side": "left"
+  },
+  {
+   "card": "fact",
+   "text": "Not broken.\nJust tired.",
+   "say": "So the next time that smile lands in your messages, you'll know what's behind it. Not a broken man. A tired one, near the end of a long shoot, who had no idea what was coming.",
+   "icon": "smile"
+  },
+  {
+   "card": "title",
+   "text": "Next case:\nDisaster Girl",
+   "say": "We don't know exactly what Harold's meme was worth. Our next case has a price. She was a little girl, smiling in front of a burning house. Years later, she sold that picture. The price is in the next file.",
+   "pause": 1.2,
+   "icon": "flame"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+.venv/
+models
+ready-to-post/
+episodes/*/output/
+__pycache__/

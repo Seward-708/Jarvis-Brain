@@ -1,0 +1,40 @@
+{
+ "title": "Working title",
+ "description": "What the video is about, with sources.",
+ "tags": [
+  "meme origin"
+ ],
+ "publish_at": "2027-01-05T19:00:00-05:00",
+ "made_with_ai": true,
+ "thumbnail": {
+  "text": "THREE WORDS MAX"
+ },
+ "short": {
+  "title": "Short title",
+  "description": "One line.",
+  "publish_at": "2027-01-06T19:00:00-05:00",
+  "scenes": [
+   {
+    "card": "title",
+    "text": "Big text",
+    "say": "Hook line."
+   }
+  ]
+ },
+ "facts": [
+  {
+   "claim": "One checkable claim",
+   "sources": [
+    "https://source-one",
+    "https://source-two"
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "card": "title",
+   "text": "Big text",
+   "say": "Hook line."
+  }
+ ]
+}

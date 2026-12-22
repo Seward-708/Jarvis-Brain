@@ -1,0 +1,9 @@
+{
+ "voice": {
+  "engine": "kokoro",
+  "kokoro_voice": "am_michael",
+  "speed": 1.0,
+  "voicestudio_engine": "voxcpm2",
+  "voicestudio_voice": ""
+ }
+}
