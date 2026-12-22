@@ -35,6 +35,12 @@ bash setup.sh
 python3 test_guard.py
 ```
 
+## What you can ask
+- "Look up the best time to post Shorts" (skill `look-up`)
+- "Sum up my film plan" (skill `sum-up`)
+- "Write a report about the channel" (skill `write-report`)
+- "What's next today?", "Show me the memes", "Ideas 2 and 4"
+
 ## Engines
 ```bash
 bash install-engines.sh

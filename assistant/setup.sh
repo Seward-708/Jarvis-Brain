@@ -8,6 +8,7 @@ command -v hermes >/dev/null || { echo "STOP: Hermes is not installed."; exit 1;
 H="${HERMES_HOME:-$HOME/.hermes}"
 if [ "${1:-}" = "--undo" ]; then
   hermes plugins disable ask-first || true
+  for s in look-up sum-up write-report; do rm -rf "$H/skills/my-assistant/$s"; done
   [ -f "$H/SOUL.md.before-assistant" ] && mv "$H/SOUL.md.before-assistant" "$H/SOUL.md"
   [ -f "$H/config.yaml.before-assistant" ] && mv "$H/config.yaml.before-assistant" "$H/config.yaml"
   echo "Undone. Restart Hermes: hermes gateway restart"; exit 0
@@ -24,6 +25,7 @@ mkdir -p "$H/plugins/ask-first"
 [ -f "$H/SOUL.md" ] && [ ! -f "$H/SOUL.md.before-assistant" ] && cp -p "$H/SOUL.md" "$H/SOUL.md.before-assistant"
 cp ask-first/plugin.yaml ask-first/__init__.py "$H/plugins/ask-first/"
 cp SOUL.md "$H/SOUL.md"
+mkdir -p "$H/skills/my-assistant" && cp -R skills/* "$H/skills/my-assistant/"
 [ -f "$H/todo.md" ] || printf '# To do\n' > "$H/todo.md"
 MEMES="$(cd ../content-studio/memes && pwd)"
 python3 - "$H/assistant.json" "$MEMES" <<'PY'
