@@ -40,7 +40,7 @@ YouTube and TikTok, through [Buffer](https://buffer.com) and its free plan. TikT
 2. In Buffer: Settings, API, make a key. Paste it on the Company page. It is saved only on this Mac (`~/.config/channel-studio/buffer.key`), never in this folder.
 
 - Your Yes sets the time: the next free time, as soon as possible, or a time you choose. The video goes to Buffer right away, so the Mac may sleep when it goes out.
-- Buffer's free plan: 3 accounts, 10 waiting posts for each, and one YouTube video a day. Two channels on both sites are 4 accounts, so that needs a second free account or a paid plan.
+- Buffer's free plan: 3 accounts, 10 waiting posts for each, and two YouTube videos a day. Two channels on both sites are 4 accounts, so that needs a second free account or a paid plan.
 - The AI label is always on, "made for kids" is off, YouTube gets it as a public Short.
 - "Stop the upload" takes it back until it is out. A video that changes after your yes is taken back by itself.
 - When an answer gets lost, it looks in Buffer first and never sends a second one on a guess.

@@ -17,7 +17,7 @@ API, UPLOADS = "https://api.buffer.com", "https://uploads.buffer.com/uploads"
 if os.environ.get("STUDIO_TEST_BUFFER", "").startswith("http://127.0.0.1:"):
     API = os.environ["STUDIO_TEST_BUFFER"]; UPLOADS = API+"/uploads"
 KEYS = Path(os.environ.get("STUDIO_KEYS") or Path.home()/".config/channel-studio")
-KEY, ACCOUNTS = KEYS/"buffer.key", KEYS/"accounts.json"
+KEY, ACCOUNTS, PAUSE = KEYS/"buffer.key", KEYS/"accounts.json", KEYS/"pause"
 LABEL = {"youtube": "YouTube", "tiktok": "TikTok"}
 now = lambda: datetime.datetime.now().astimezone().replace(microsecond=0)
 when = lambda t: datetime.datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone()
@@ -48,6 +48,8 @@ def alone():
 
 # --- Buffer ---
 def http(url, body, key, **headers):
+    if PAUSE.exists() and time.time() < float(PAUSE.read_text() or 0):
+        raise Unsure("Buffer's free limit is reached. It goes on by itself later.")
     r = urllib.request.Request(url, body, {"Authorization": "Bearer "+key, "User-Agent": "channel-studio", **headers})
     safe = ssl.create_default_context()
     if Path("/etc/ssl/cert.pem").exists():
@@ -60,8 +62,11 @@ def http(url, body, key, **headers):
         t = e.read().decode(errors="replace").replace(key, "[key]")[:300]
         if e.code in (401, 403):
             raise Refused("Buffer does not accept the key. Connect again on the Company page.")
-        if e.code == 429:
-            raise Refused("Buffer says: too many requests today. It tries again later.")
+        if e.code == 429:                              # the free plan has a limit per day: be quiet for a while, then go on by itself
+            wait = e.headers.get("Retry-After") or ""
+            KEYS.mkdir(parents=True, exist_ok=True, mode=0o700)
+            PAUSE.write_text(str(time.time()+min(86400, max(900, int(wait) if wait.isdigit() else 3600))))
+            raise Unsure("Buffer's free limit is reached. It goes on by itself later.")
         raise (Refused if e.code < 500 else Unsure)(f"Buffer error {e.code}: {t}")
     except (OSError, ValueError) as e:
         raise Unsure(f"Buffer did not answer: {e}")
@@ -128,6 +133,8 @@ def set_times(n, text):
     t = sorted({f"{int(h):02d}:{m}" for h, m in re.findall(r"\b([01]?\d|2[0-3])[:.]([0-5]\d)\b", text)})
     if not t:
         raise ValueError("Write times like 12:00, 18:00.")
+    if len(t) > 2:
+        raise ValueError("Choose at most 2 times a day. Buffer's free plan puts 2 videos a day on YouTube.")
     f = meme.channel_dir(n)/"work/times.json"; f.parent.mkdir(exist_ok=True)
     brain.write(f, t)
 
@@ -267,7 +274,9 @@ def check(i, say):
     p, changed = plan(i), False
     for site, s in p.get("sites", {}).items():
         age = (now()-when(p["at"])).total_seconds()
-        if not s.get("post") or age < 0 or s["state"] == "error" or s["state"] == "out" and (time.time()-s.get("read", 0) < 6*3600 or age > 40*86400):
+        # Buffer's free plan allows few requests a day, so new videos are looked at often and old ones rarely.
+        pause = (43200 if age < 3*86400 else 86400 if age < 14*86400 else 7*86400) if s["state"] == "out" else 0 if age < 3600 else 3600
+        if not s.get("post") or age < 0 or s["state"] == "error" or time.time()-s.get("read", 0) < pause or s["state"] == "out" and age > 40*86400:
             continue
         try:
             r = gql(ASK, {"i": {"id": s["post"]}})["post"]
@@ -277,7 +286,8 @@ def check(i, say):
         if r["status"] == "error":
             s.update(state="error", why=(r.get("error") or {}).get("message") or "Buffer gave no reason.")
             say(f"{LABEL[site]} refused {i}: {s['why']}")
-        elif r["status"] == "sent":
+        s["read"] = time.time()
+        if r["status"] == "sent":
             if s["state"] != "out":
                 meme.mark_posted(i, site)
                 say(f"{i} is out on {LABEL[site]}. {r.get('externalLink') or ''}".strip())

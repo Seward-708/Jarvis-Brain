@@ -1,34 +1,48 @@
 # Start here
 
-The channel makes one-shot office cat memes. Everything runs on your Mac for free. Claude's nightly review uses your Claude plan. **Nothing is ever uploaded for you.**
+The company makes funny cat videos on your Mac. You say yes to the idea and to the finished video. Then it uploads by itself at your time. Free.
 
-- How a meme is made: [memes/README.md](memes/README.md)
-- Who does what: [memes/TEAM.md](memes/TEAM.md)
+## 1. Put it on the Mac
 
-## Talk to the team from your phone with Hermes (optional)
+Copy this into Terminal. It only looks and changes no settings:
 
-1. Install Hermes, if `hermes --version` does not work yet:
-   ```bash
-   curl -fsSL https://hermesagent.com/install.sh | bash
-   ```
-2. Choose a free local model (many GB). A local model is weaker than Claude, so let Claude do the reviewing.
-   ```bash
-   hermes model
-   ```
-3. Give Hermes the meme team and test the approval lock:
-   ```bash
-   bash connect-hermes.sh
-   ```
-4. **Only you can do this:** in Telegram, message **@BotFather**, send `/newbot`, and copy the token. Then run this, choose Telegram, paste the token there (never in a chat), and allow only your own account:
-   ```bash
-   hermes gateway setup
-   ```
-   ```bash
-   hermes gateway install
-   ```
-5. Say hello to your bot, send `/sethome`, then ask it: "What's next for the meme team?"
+```bash
+git clone -b claude/peaceful-turing-hkcjfm https://github.com/Seward-708/Jarvis-Brain.git ~/ChannelStudio; bash ~/ChannelStudio/content-studio/tonight.sh --look
+```
 
-Hermes asks you again before anything is approved or packed. The nightly job is separate and does not need Hermes.
+No STOP line? Then install. Keep the Mac plugged in and open:
 
----
-The old slideshow studio (`studio/`, `setup.sh`, `studio.sh`, `plans/`, `knowledge/`) is paused.
+```bash
+bash ~/ChannelStudio/content-studio/tonight.sh
+```
+
+The last line must say **READY**. If not, send Claude the FIX or STOP lines.
+
+## 2. Connect YouTube and TikTok (only you can do this)
+
+1. Make a free account at [buffer.com](https://buffer.com) and connect your YouTube channel and your TikTok account.
+2. Open [publish.buffer.com/settings/api](https://publish.buffer.com/settings/api), then **Personal Access**, then **+ New Key**. Choose 1 year and leave all rights on.
+3. Open **Channel Studio**, page **Company**, and paste the key there. Never paste it in a chat.
+4. Choose the upload time, then press **Open the company**.
+
+## 3. Every day
+
+1. Say yes to one idea.
+2. Look at the finished video. Say yes, or say what is wrong.
+3. The company uploads it and tells you when it is out.
+
+## Later, if you want it on your phone
+
+Telegram: message **@BotFather**, send `/newbot`, then run this and paste the token there (never in a chat). Allow only your own account:
+
+```bash
+hermes gateway setup
+```
+
+Morning and evening messages:
+
+```bash
+bash ~/ChannelStudio/assistant/setup.sh --schedule
+```
+
+More: [how a video is made](memes/README.md), [who does what](memes/TEAM.md). The old slideshow studio (`studio/`, `setup.sh`, `studio.sh`, `plans/`, `knowledge/`) is paused.

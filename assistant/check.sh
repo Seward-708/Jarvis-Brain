@@ -8,7 +8,7 @@ command -v hermes >/dev/null; say $? "Hermes" "it is not installed"
 [ -f "$H/plugins/ask-first/__init__.py" ] && cmp -s ask-first/__init__.py "$H/plugins/ask-first/__init__.py"; say $? "Asks before it does anything" "run: bash setup.sh"
 python3 test_guard.py >/dev/null 2>&1; say $? "The lock on your private files" "run: python3 test_guard.py"
 M=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["memes"])' "$H/assistant.json" 2>/dev/null); [ "$M" = "$(cd ../content-studio/memes && pwd)" ]; say $? "Knows this studio" "it points to another folder. Run: bash setup.sh"
-python3 - "$H/.env" <<'PY'
+python3 - "$H/.env" 2>/dev/null <<'PY'
 import sys, urllib.request
 k = next(l.split("=", 1)[1].strip() for l in open(sys.argv[1]) if l.startswith("API_SERVER_KEY="))
 p = next((l.split("=", 1)[1].strip() for l in open(sys.argv[1]) if l.startswith("API_SERVER_PORT=")), "8642")

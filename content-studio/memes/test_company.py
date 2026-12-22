@@ -11,6 +11,8 @@ class Buffer(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_POST(self):
         b = self.rfile.read(int(self.headers["Content-Length"]))
+        B["asked"] = B.get("asked", 0)+1
+        if B["mode"] == "full": return self.out(429, {})
         if self.headers["Authorization"] != "Bearer "+"k"*30: return self.out(401, {})
         if self.path == "/uploads":
             B["files"] += 1; B["meta"] = self.headers["Upload-Metadata"]; B["bytes"] = len(b); B["head"] = (self.headers["Tus-Resumable"], self.headers["Upload-Length"])
@@ -101,6 +103,16 @@ try:
     B["mode"] = "ok"; c = len(B["calls"]); P.again("seven"); R(); ok("Try again sends only the one that failed", [x["channelId"] for x in B["calls"][c:]] == ["yt"])
     video("eight"); P.schedule("eight", P.next_time()); past("eight", 90); R(); ok("the Mac was off at the time: it moves to the next time and says so", P.when(P.plan("eight")["at"]) > P.now() and any("New time" in x for x in told))
     video("nine"); P.schedule("nine", P.next_time()); R(); past("nine"); [p.update(status="error", error={"message": "Bad video"}) for p in B["posts"].values() if "nine" in p["text"]]; R(); ok("a refusal at posting time is told", any("TikTok refused nine: Bad video" in x for x in told))
+    ok("more than two times a day is refused, because YouTube gets two from the free plan", "at most 2" in fails(P.set_times, "cats", "9:00, 12:00, 18:00"))
+    video("ten"); B["mode"] = "full"; P.schedule("ten", P.next_time()); R(); a = B["asked"]; R(); R()
+    ok("Buffer's daily limit: it goes quiet and calls nothing a refusal", B["asked"] == a and {x["state"] for x in P.plan("ten")["sites"].values()} == {"new"} and P.PAUSE.exists(), P.plan("ten"))
+    B["mode"] = "ok"; P.PAUSE.write_text("0"); R(); ok("and goes on by itself later", {x["state"] for x in P.plan("ten")["sites"].values()} == {"planned"}, P.plan("ten"))
+    real_now, real_time, asked, t0 = P.now, P.time, [], time.time(); P.save("count", {"at": P.now().isoformat(), "sites": {x: {"state": "out", "post": "p1"} for x in ("youtube", "tiktok")}}) if (meme.WORK/"count").mkdir() is None else 0
+    real_gql, P.gql = P.gql, lambda *a: asked.append(1) or {"post": {"status": "sent"}}
+    for h in range(0, 40*24):
+        P.now = lambda: real_now()+datetime.timedelta(hours=h); P.time = type("x", (), {"time": staticmethod(lambda: t0+h*3600)}); P.check("count", print)
+    P.now, P.time, P.gql = real_now, real_time, real_gql; shutil.rmtree(meme.WORK/"count")
+    ok("two videos a day for 40 days stay far below 250 questions a day", 2*len(asked) < 125, len(asked))
     ok("an account cannot serve two channels, or be made up", "not in Buffer" in fails(P.choose, "cats", "youtube", "other"))
 
     # the team
