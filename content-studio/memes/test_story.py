@@ -17,6 +17,12 @@ S=json.load(open(os.environ["STORY"]))
 if "It shows 12 moments" in p:
     bad = "pushes it to the front edge" in p and len([l for l in open(L) if "pushes it to the front edge" in l and "It shows 12" in l]) <= int(os.environ.get("MISS","1"))
     print(json.dumps({"happens":"x","proof_visible":not bad,"ok":True,"why":"The cup never falls." if bad else "All there."}))
+elif "16 moments" in p:
+    n=len([l for l in open(L) if "16 moments" in l]); print(json.dumps({"happens":"A cat gets a job.","ok":n>1,"bad_scene":None if n>1 else 4,"why":"The boss changes his face."}))
+elif "You are a comedy writer" in p: print(json.dumps([{"opening_line":f"q{k}","cat":"c","ending":"e"} for k in range(15)]))
+elif "hard to amuse" in p: print(json.dumps({"best":[7,2,1],"why":"x"}))
+elif "LAST spoken line" in p: print(json.dumps({"scene":4,"line":"Welcome to the board."}))
+elif "Only scene 2 must change" in p: S["scenes"][1]["see"]="The big cup lies broken on the floor already, and the cat looks down at it calmly."; print(json.dumps(S))
 elif "You are the JUDGE" in p:
     n=len(json.loads(p.split("IDEAS\n",1)[1].split("\n\nImagine")[0])); m=lambda v:{k:v for k in ("story","turn","true","talk","clear","share","makeable","fresh")}
     first="fixed" not in p.split("IDEAS\n",1)[1]
@@ -110,6 +116,17 @@ class Story(unittest.TestCase):
         self.run_("brain.py", "think")
         last = [json.loads(l)[2] for l in (self.t/"clog").read_text().splitlines() if "8 COMPLETE" in l][-1]
         self.assertIn("fixed one: not funny", last); self.assertIn("end on Monday", last)
+
+    def test_one_sentence_becomes_a_finished_video(self):
+        r = self.run_("story.py", "idea", "the cat wants a job", MISS="99")
+        q = json.loads((self.m/"queue/the-waiter.json").read_text())
+        self.assertEqual(q["scenes"][3]["line"], "Welcome to the board.", r.stdout+r.stderr)
+        self.assertIn("too hard to show", r.stdout); self.assertIn("lies broken", q["scenes"][1]["see"])          # written in a simpler way by itself
+        self.assertIn("Scene 4 spoils it", r.stdout)                                                               # the whole video was watched, one scene made again
+        self.assertEqual(r.returncode, 0); w = self.m/"work/the-waiter"
+        self.assertTrue((w/"final.mp4").exists() and json.loads((w/"seen.json").read_text())["ok"])
+        self.assertFalse((w/"approval.json").exists()); self.assertEqual((self.m/"work/typed.json").read_text(), "[]")
+        self.assertNotIn("changes", (self.m/"brain/memory.json").read_text() if (self.m/"brain/memory.json").exists() else "")
 
     def test_night_makes_a_story_and_never_approves(self):
         self.assertIn("It waits for you", self.run_("auto.py", "run").stdout)

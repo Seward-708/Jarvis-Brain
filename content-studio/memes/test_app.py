@@ -79,6 +79,9 @@ try:
     ok("stop really stops it", st["state"] == "stopped" and not list((S/"work/doctor-cat/s2").glob("take_t*.mp4")), st)
     do("rules", notes="No hospitals"); do("pause", on=True); D = json.loads(get("/data")[1])["channels"][0]; ok("rules and pause are saved", D["learned"]["owner_rules"] == "No hospitals" and D["paused"])
     s, r = do("new_channel", short="tiny-bird", name="Tiny bird", about="A bird", look="A small blue bird in a park", idea="It is brave", language="English"); ok("a new channel", s == 200 and (T/"studio/channels/tiny-bird/channel.json").exists(), r)
+    s, r = do("report"); ok("the problem report has the facts and no key or name", s == 200 and "VIDEO doctor-cat" in r["text"] and KEY not in r["text"] and str(T) not in r["text"], r)
+    s, r = do("go", thought="cat pilot"); idle(); D = json.loads(get("/data")[1]); ok("a typed idea that fails is kept and says why", s == 200 and D["jobs"][0]["state"] == "failed" and D["channels"][0]["typed"] == ["cat pilot"], D["jobs"][0])
+    do("forget", thought="cat pilot"); ok("and can be thrown away", json.loads(get("/data")[1])["channels"][0]["typed"] == [])
     ok("only the two upload pages can be opened", do("upload_page", site="https://evil.example")[0] == 400)
     js = (S/"app/app.js").read_text(); ok("text from files is never run as code", "innerHTML" not in js and "eval(" not in js)
 finally:

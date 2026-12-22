@@ -221,6 +221,47 @@ def complete(thought, say=print):
     say(f"Your story is ready: {best[0]['caption']} ({best[0]['judge']['average']} of 10).")
 
 
+def room(thought, say=print):
+    """A small writers' room for one sentence from the owner: many jokes, a cold reader picks, then the full story and a better last line."""
+    say("Thinking of 15 different jokes.")
+    who = f"{about()}\n{facts()}\nTHE OWNER TYPED: {thought}\n\n"
+    jokes = ask(f"You are a comedy writer.\n\n{who}Write 15 very different jokes on this, each as a tiny story. The first five that come to mind are what everybody would write, so do not hand them in. Different means: another thing the person wants, another cat habit, another kind of ending. "
+                'The ending must be a surprise that makes sense one second later. Prefer a person who draws a wrong but painfully human conclusion. Answer with only a JSON list: [{"opening_line": "what the person says", "cat": "what the cat does, and what we then see", "ending": "the last line or act", "why_funny": "short"}]')
+    if not isinstance(jokes, list) or not jokes:
+        raise RuntimeError("no jokes came back")
+    say(f"Choosing the funniest of {len(jokes)}.")
+    got = ask(f"You read jokes for a short-video channel. You are tired and hard to amuse, and you did not write these.\n\n{about()}\n{facts()}\nTHE OWNER TYPED: {thought}\n\nJOKES\n{json.dumps([{k: j.get(k) for k in ('opening_line', 'cat', 'ending')} for j in jokes], ensure_ascii=False)}\n\n"
+              'Which 3 would really make a stranger laugh out loud, not only smile? Throw away anything one can see coming, anything only cute, anything that needs explaining, and anything a video model cannot show. Answer with only one JSON object: {"best": [the 3 numbers, counted from 0, funniest first], "why": "short"}')
+    try:
+        top = [jokes[int(n)] for n in got["best"][:3]]
+    except (KeyError, TypeError, ValueError, IndexError):
+        top = jokes[:3]
+    say("Writing the full story.")
+    full = tidy(ask(f"You are the WRITER of funny, complete stories for a short-video channel.\n\n{who}Turn each of these 3 jokes into a complete story. Keep the joke; do not make it softer.\n{json.dumps(top, ensure_ascii=False)}\n{FIT} Answer with only a JSON list of 3 stories, each shaped like this: {SHAPE}", timeout=900))
+    if not full:
+        raise RuntimeError("no complete story came back")
+    say("A strict judge reads it.")
+    best = rank(full, judge(full))
+    if not best:
+        raise RuntimeError("the judge gave no usable answer")
+    if not good(best[0]["judge"]):
+        say("The judge is not happy. Repairing it.")
+        f = repair(best[:2])
+        best = rank(best+f, [x["judge"] for x in best]+judge(f)) if f else best
+    x = best[0]
+    say("Looking for a better last line.")
+    try:
+        g = ask(f"This story is nearly finished.\n\n{about()}\nSTORY\n{json.dumps({k: x[k] for k in KEEP if k in x}, ensure_ascii=False)}\n\nWrite 12 other versions of the LAST spoken line for yourself: shorter, drier, more human, never explaining. Compare all 13 aloud. "
+                'Answer with only one JSON object: {"scene": number of the scene with the last spoken line, "line": "the best of the 13, which may be the old one, without quote marks"}')
+        y = json.loads(json.dumps(x)); c = y["scenes"][int(g["scene"])-1]
+        if c.get("line") and int(g["scene"]) > 1:
+            c["line"] = str(g["line"]).strip()
+            x = x if faults(y) else y
+    except (RuntimeError, KeyError, TypeError, ValueError, IndexError):
+        pass                                  # the old line stays
+    return x
+
+
 def describe(i, say=print):
     m = meme.load(i)
     others = [meme.load(x).get("description", "") for x in meme.ids() if x != i and not meme.problems(x)]
@@ -233,7 +274,7 @@ def describe(i, say=print):
     say(f"New text for {i}: {m['title']}")
 
 
-def change(kind, i, wish, say=print):
+def change(kind, i, wish, say=print, note=True, only=0):
     """The owner says in plain words what must be different. Works on a new story (kind idea) and on a chosen one (kind story)."""
     ideas = read(meme.WORK/"ideas.json", [])
     x = next((x for x in ideas if key(x) == i), None) if kind == "idea" else meme.load(i)
@@ -250,9 +291,12 @@ def change(kind, i, wish, say=print):
     if not new:
         raise RuntimeError("the changed story was not complete, so I kept the old one")
     new = new[0]
-    note = read(file("memory.json"), {})
-    note.setdefault("changes", []).append({"caption": x["caption"], "why": wish[:300], "date": str(datetime.date.today())})
-    write(file("memory.json"), note)
+    if only:                                  # one scene is made simpler; the joke and every other scene stay letter by letter
+        new = {**body, "action": body["logline"], "scenes": [new["scenes"][n] if n == only-1 and n < len(new["scenes"]) else c for n, c in enumerate(body["scenes"])]}
+        if faults(new):
+            raise RuntimeError("the simpler scene did not fit the story")
+    if note:                                  # only the owner's own words are remembered
+        remember("changes", x, wish)
     if kind == "idea":
         new["judge"] = (judge([new], x["caption"]) or [None])[0]
         now = read(meme.WORK/"ideas.json", [])
@@ -263,14 +307,15 @@ def change(kind, i, wish, say=print):
     say(f"Changed: {new['logline']}")
 
 
-def accept(x):
+def accept(x, liked=True):
     """The owner chose this story. It moves to the videos to make."""
     base = i = re.sub(r"[^a-z0-9]+", "-", x["caption"].lower()).strip("-")[:32].strip("-") or "story"
     n = 2
     while (meme.QUEUE/f"{i}.json").exists() or (meme.WORK/i).exists():
         i, n = f"{base}-{n}", n+1
     write(meme.QUEUE/f"{i}.json", {k: x[k] for k in KEEP if k in x})
-    remember("liked", x)
+    if liked:
+        remember("liked", x)
     return i
 
 

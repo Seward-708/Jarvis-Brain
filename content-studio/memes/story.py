@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Makes one story video: 3 to 5 scenes that follow each other, people who speak, and a check of every scene.
 
+  story.py idea "one sentence"         does everything: writes the story, makes it, checks it, repairs it
+  story.py better ID "what is wrong"   changes a video and makes it again
   story.py check ID                    is the script complete?
   story.py make ID [--takes N]         make each scene, look at it, try again if the action did not happen, then join them
   story.py redo ID SCENE               throw away the clips of one scene; "make" then makes new ones
@@ -142,6 +144,8 @@ PROOF THAT MUST BE VISIBLE: {s['must']}
 WHO IS THERE: {json.dumps([{k: p[k] for k in ('name', 'look')} for p in m['cast']], ensure_ascii=False)}
 Refuse it if the proof is not visible, if a person or animal has extra or melting parts, if things appear from nothing, or if someone looks like a different person than planned.
 Answer with only one JSON object: {{"happens": "what really happens, one sentence", "proof_visible": true or false, "broken": "what looks wrong, or empty", "ok": true or false, "why": "one short plain sentence for the owner"}}""", "Read", 300, cwd=d)
+    if not isinstance(v, dict):
+        raise RuntimeError("the checker gave no usable answer")
     ok = v.get("ok") is True and v.get("proof_visible") is True
     return ok, str(v.get("why") or v.get("happens") or "")[:300], words
 
@@ -298,13 +302,87 @@ def use(i, n, seed):
         join(i)
 
 
-def locked():
+def typed(add="", done=""):
+    """Sentences that are not a story yet, so nothing is lost when the app closes."""
+    f = meme.WORK/"typed.json"
+    t = [x for x in load_json(f, []) if x != done]+([add] if add and add not in load_json(f, []) else [])
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(t, ensure_ascii=False))
+
+
+def idea(thought, say=print):
+    import brain
+    typed(add=thought)
+    x = brain.room(thought, say)
+    i = brain.accept(x, liked=False)
+    typed(done=thought)
+    say(f"STORY {i}")
+    say(f"The story: {x['logline']}")
+    return i
+
+
+def finish(i, say=print, rounds=3):
+    """Makes a story until it is good. A scene that the video model cannot do is written in a simpler way, not left to the owner."""
+    import brain
+    for r in range(rounds):
+        if make(i, 4, say=say):
+            say("Watching the whole video.")
+            try:
+                v = whole(i)
+            except (RuntimeError, subprocess.TimeoutExpired) as e:
+                say(f"The whole video was not checked: {e}"); return True
+            (meme.WORK/i/"seen.json").write_text(json.dumps(v, ensure_ascii=False))
+            n = v.get("bad_scene")
+            if v.get("ok") is True or not isinstance(n, int) or not 1 <= n <= len(meme.load(i)["scenes"]) or r == rounds-1:
+                return True
+            say(f"Scene {n} spoils it: {v.get('why', '')} Making it again.")
+            redo(i, n)
+            continue
+        m = meme.load(i)
+        n = next((n for n in range(1, len(m["scenes"])+1) if not picked(i, m, n)), None)
+        bad = [k["why"] for k in clips(i, m, n) if k["ok"] is False] if n else []
+        if not bad or r == rounds-1:
+            break
+        say(f"Scene {n} is too hard to show. Writing it in a simpler way.")
+        brain.change("story", i, f"Only scene {n} must change. The video model failed {len(bad)} times on it. What went wrong: {' / '.join(bad)[:900]}. Show the same moment with a simpler, bigger, slower action, or show its result. Keep the joke and leave the other scenes alone.", say, note=False, only=n)
+    (meme.WORK/i/"needs-you").touch()
+    say("I could not make this one well enough.")
+    return False
+
+
+def whole(i):
+    """A fresh Claude sees the finished video without the script, like a viewer without sound."""
+    import brain
+    from PIL import Image, ImageDraw
+    m, f, d = meme.load(i), meme.WORK/i/"final.mp4", meme.WORK/i
+    dur, cw, ch, t = meme.probe(f)["dur"], 250, 444, 0
+    im = Image.new("RGB", (cw*8, (ch+26)*2), "white")
+    ends = []
+    for s in m["scenes"]:
+        t += s["seconds"]; ends.append(t)
+    for k in range(16):
+        t, one = (dur-0.2)*k/15, d/"_one.png"
+        meme.ff("-ss", f"{t:.2f}", "-i", f, "-frames:v", 1, "-vf", f"scale={cw}:{ch}", one)
+        n = next((j for j, e in enumerate(ends, 1) if t < e), len(ends))
+        x, y = k % 8*cw, k//8*(ch+26)
+        im.paste(Image.open(one), (x, y+26)); ImageDraw.Draw(im).text((x+6, y+2), f"scene {n}  {t:.1f}s", fill="black", font=meme.font(18))
+        one.unlink()
+    im.save(d/"whole.jpg", quality=88)
+    v = brain.ask("""Read the picture whole.jpg in this folder: 16 moments, in order, of one short video of a cat with a human job. You do not know the script.
+Tell what happens as a normal viewer would. Then look for what spoils it: an action that does not really happen, a cat, person or room that changes from scene to scene, extra or melting parts, an ending that does not land. Small flaws that a viewer would not notice are fine.
+Answer with only one JSON object: {"happens": "the story you saw, two sentences", "ok": true or false, "bad_scene": number of the one scene that must be made again, or null, "why": "one short plain sentence"}""", "Read", 300, cwd=d)
+    if not isinstance(v, dict):
+        raise RuntimeError("the checker gave no usable answer")
+    return v
+
+
+def locked(wait=False):
     """One video at a time on this Mac, together with the night job."""
     f = meme.HERE/"work/auto.lock"
     f.parent.mkdir(exist_ok=True)
     h = open(f, "w")
     try:
-        fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(h, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
     except BlockingIOError:
         meme.die("the Mac is already making a video")
     return h
@@ -318,6 +396,9 @@ if __name__ == "__main__":
         if k == "make": x.add_argument("--takes", type=int, default=4)
         if k in ("redo", "use"): x.add_argument("scene", type=int)
         if k == "use": x.add_argument("seed", type=int)
+    s.add_parser("idea").add_argument("thought")
+    x = s.add_parser("better"); x.add_argument("id"); x.add_argument("wish")
+    s.add_parser("finish").add_argument("id")
     s.add_parser("setup")
     o = a.parse_args()
     if o.cmd == "setup":
@@ -325,6 +406,17 @@ if __name__ == "__main__":
         subprocess.run([sys.executable, "-m", "venv", str(v)], check=True)
         subprocess.run([str(v/"bin/pip"), "install", "-q", "faster-whisper"], check=True)
         print("The free local listener is installed. It loads its speech model once, the first time."); sys.exit()
+    out = lambda t: print(t, flush=True)
+    if o.cmd in ("idea", "finish", "better"):
+        try:
+            if o.cmd == "better":
+                import brain
+                brain.change("story", o.id, o.wish, out)
+            i = idea(" ".join(o.thought.split()), out) if o.cmd == "idea" else o.id
+            lock = locked(wait=True)
+            sys.exit(0 if finish(i, out) else 3)
+        except (RuntimeError, subprocess.TimeoutExpired) as e:
+            meme.die(str(e))
     m = meme.load(o.id)
     if "scenes" not in m:
         meme.die(f"{o.id} is an old one-shot clip, not a story")

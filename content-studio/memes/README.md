@@ -8,18 +8,19 @@ Free and local: LTX-2.3 on your Mac, ffmpeg and Pillow. Claude writes and checks
 ## Channel Studio, the app
 Double-click `Install Channel Studio.command` (one folder up) once. After that, open **Channel Studio** from Applications.
 
-| What you do there | What happens |
-|---|---|
-| Write stories | A writer makes 8 full stories, a strict judge refuses the weak ones ([BRAIN.md](BRAIN.md)). Or you give a rough thought. |
-| Read a story | Say yes, edit it, tell the writer what to change, or say no with a reason. It learns from that. |
-| Make this video | The Mac makes it scene by scene. After every clip Claude looks: did the cup really fall? If not, it tries again, up to 4 times. |
-| Fix a scene | Watch the clips, choose one, or make only that scene again. |
-| Yes, this one is good | The file, title and description are ready. **You** upload it with the AI label on. |
-| Numbers | You type in the views; the writer reads them before new stories. |
+Type one sentence, for example "the cat is a doctor and does not listen", and press Enter. Everything else happens by itself:
+
+1. Fifteen jokes, a cold reader picks, a full story, a strict judge, a better last line ([BRAIN.md](BRAIN.md)).
+2. The Mac makes each scene. Claude looks at every clip: did it really happen? If not, again. After 4 bad clips the scene is written in a simpler way.
+3. The whole video is watched once more without the script. A scene that spoils it is made again.
+4. The finished video shows up. **You** press Yes, or say what is wrong and press "Make it better". It never posts.
+
+If something breaks: "Copy the problem for Claude", then paste it into the chat. "Get the newest version" updates the app.
+"Scripts, numbers and settings" opens the studio behind it: read and edit scripts, choose clips, enter views, channels, night job.
 
 Closing the app stops the work. Finished clips are kept, and "Make" goes on from there.
 
-The same without the app: `python3 brain.py think`, `python3 brain.py show`, `python3 story.py make ID`, `python3 story.py show ID`, then `meme.py report`, `approve` and `pack`.
+The same without the app: `python3 story.py idea "one sentence"`. Step by step: `python3 brain.py think`, `python3 brain.py show`, `python3 story.py make ID`, `python3 story.py show ID`, then `meme.py report`, `approve` and `pack`.
 `python3 story.py setup` installs a free local listener. With it, a clip in which the wrong words are spoken is refused, and subtitles follow the voice.
 
 The six old one-shot clips still work with `meme.py night`, `pick` and `report`.

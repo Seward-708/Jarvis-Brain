@@ -62,6 +62,8 @@ def one(i, posted):
         out["story"] = {k: m[k] for k in brain.KEEP if k in m}
         out["changed"] = final.exists() and not bad and not story.fresh(i, m)
         out["clips"] = []
+        out["stuck"] = (d/"needs-you").exists()
+        out["seen"] = brain.read(d/"seen.json", {})
         for n in range(1, len(m["scenes"])+1 if not bad else 1):
             k = story.picked(i, m, n)
             wait = n > 1 and m["scenes"][n-1].get("start") != "new" and not story.picked(i, m, n-1)
@@ -77,9 +79,9 @@ def channel(n):
         nums, w = numbers(), meme.WORK
         read = lambda f: json.loads(f.read_text()) if f.exists() else []
         return {"id": n, "name": info["name"], "about": info["about"], "paused": channels.paused(n), "numbers": nums, "run": last_run(),
-                "videos": [one(i, {x["meme"] for x in nums}) for i in meme.ids()], "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "plan": info, "learned": brain.learned()}
+                "videos": [one(i, {x["meme"] for x in nums}) for i in meme.ids()], "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "plan": info, "learned": brain.learned()}
     except Exception as e:                    # one broken channel must not hide the others
-        return {"id": n, "name": n, "about": "", "paused": False, "error": f"Could not read this channel: {e}", "numbers": [], "run": None, "videos": [], "ideas": [], "plan": {}, "learned": {}}
+        return {"id": n, "name": n, "about": "", "paused": False, "error": f"Could not read this channel: {e}", "numbers": [], "run": None, "videos": [], "ideas": [], "typed": [], "plan": {}, "learned": {}}
 
 
 def working():
@@ -133,7 +135,10 @@ def advance(lane):
 def follow(lane, j):
     for line in j["p"].stdout:
         if line.strip():
-            j["lines"] = j["lines"][-30:]+[line.strip()[:400]]
+            if line.startswith("STORY "):
+                j["about"] = line.split()[1]
+            else:
+                j["lines"] = j["lines"][-30:]+[line.strip()[:400]]
     rc = j["p"].wait()
     with JL:
         j["state"] = "stopped" if j["state"] == "stopping" else "done" if rc == 0 else "failed"
@@ -200,13 +205,47 @@ def script(new, old):
     return x
 
 
+def report():
+    """Everything Claude needs to find a problem, for the owner to paste. No names, no keys."""
+    run = lambda *a: (lambda r: (r.stdout+r.stderr).strip())(subprocess.run(a, cwd=meme.HERE, capture_output=True, text=True, timeout=60))
+    log = meme.HERE/"work/app.log"
+    out = ["CHANNEL STUDIO PROBLEM REPORT", "version "+run("git", "log", "-1", "--format=%h %cs"), run(sys.executable, "meme.py", "doctor")]
+    for j in jobs()[:6]:
+        out.append(f"\nJOB {j['label']} ({j['state']})\n"+"\n".join(j["lines"][-14:]))
+    for i in meme.ids():
+        m = meme.load(i)
+        if "scenes" in m and not meme.problems(i) and (meme.WORK/i).exists():
+            out.append(f"\nVIDEO {i}, joined: {(meme.WORK/i/'final.mp4').exists()}")
+            for k in range(1, len(m["scenes"])+1):
+                out += [f"  scene {k} clip {c['seed']}: {c['ok']} {c['why']}" for c in story.clips(i, m, k)]
+    out.append("\nLOG\n"+(re.sub(r"#[\w-]{20,}", "#key", log.read_text())[-2500:] if log.exists() else "none"))
+    return "\n".join(out).replace(str(Path.home()), "~").replace(Path.home().name, "me")[:20000]
+
+
 def do(what, n, q):
     """One button press. Runs under LOCK with the right channel selected."""
     i = str(q.get("id") or "")
-    video = {"make", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers"}
+    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers"}
     if what in video and q.get("kind") != "idea" and i not in meme.ids():
         raise ValueError("That video is not in this channel.")
-    if what == "think":
+    if what == "go":                          # the one box
+        t = " ".join(text(q, "thought", 1500).split())
+        start("make", n, t, ["story.py", "idea", "--", t], "typed:"+t)
+    elif what == "forget":
+        story.typed(done=str(q.get("thought") or ""))
+    elif what == "finish":
+        (meme.WORK/i/"needs-you").unlink(missing_ok=True)
+        start("make", n, meme.load(i)["caption"], ["story.py", "finish", i], i)
+    elif what == "better":
+        busy(i); start("make", n, meme.load(i)["caption"], ["story.py", "better", "--", i, text(q, "wish", 1500)], i)
+    elif what == "report":
+        return {"text": report()}
+    elif what == "update":
+        r = subprocess.run(["git", "pull", "--ff-only"], cwd=meme.HERE, capture_output=True, text=True, timeout=90)
+        if r.returncode:
+            raise ValueError("Could not get it: "+r.stderr.strip()[-300:])
+        return {"new": "up to date" not in r.stdout.lower()}
+    elif what == "think":
         w = text(q, "wish", need=False)
         start("write", n, "Writing new stories", ["brain.py", "think", "--wish", w] if w else ["brain.py", "think"])
     elif what == "complete":

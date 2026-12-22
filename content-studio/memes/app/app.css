@@ -105,3 +105,33 @@ h1 { font-size: clamp(1.7rem, 1.2rem + 1.3vw, 2.4rem); font-weight: 560; line-he
   .scene.clip { grid-template-columns: 22px minmax(0, 1fr); }
   .scene.clip .words { grid-column: 2; }
 }
+
+/* the front: one box and the videos */
+.front { grid-template-columns: minmax(0, 1fr); }
+.front aside, .front #work { display: none; }
+#back { padding: 0 10px; }
+.front main > * { max-width: 1120px; margin-inline: auto; }
+.box { padding-top: clamp(10px, 6vh, 70px); }
+.box h1 { margin-bottom: 18px; }
+.box > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: stretch; }
+.box textarea { font-size: 1.25rem; line-height: 1.4; padding: 14px 16px; border-radius: 14px; }
+.box textarea::placeholder { color: var(--soft); opacity: 1; }
+.box .act { padding-inline: 26px; border-radius: 14px; font-size: 1.1rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 24px; margin-top: 44px; }
+.card { display: grid; gap: 12px; align-content: start; }
+.card h3 { font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+.card p { font-size: 15px; color: var(--soft); margin-top: 3px; }
+.card .acts { margin: 10px 0 0; }
+.pic { display: grid; place-items: center; width: 100%; aspect-ratio: 9/16; border-radius: 16px; overflow: hidden; background: #0d0e0e; color: #d6d7d4; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic p { color: inherit; }
+.ready h3 + p { color: var(--mark); font-weight: 600; }
+.wrong p { color: var(--mark); }
+.more { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 56px; }
+.more .link { color: var(--soft); font-weight: 500; }
+.front .box + .empty { margin-top: 26px; }
+.watch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; margin-top: 12px; }
+.watch video { height: min(82vh, 860px); aspect-ratio: 9/16; border-radius: 18px; background: #0d0e0e; display: block; }
+.watch .acts .main { min-width: 120px; text-align: center; }
+@media (max-width: 760px) { .box > div, .watch { grid-template-columns: minmax(0, 1fr); } .watch video { height: auto; width: 100%; } .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+.front main > .link { display: block; width: 100%; }
