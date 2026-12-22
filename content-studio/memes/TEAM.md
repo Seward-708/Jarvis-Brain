@@ -17,6 +17,8 @@
 3. Free and local tools only. No MiniMax H3: its free licence excludes the US.
 4. No real or famous people, brands, or copied clips and characters.
 5. Say what is bad. A clean technical check does not mean funny.
-6. Three memes waiting for the owner means stop making more.
+6. Something must happen in the first second. No slow start.
+7. Do not become a template machine. YouTube does not pay for generic or repetitive content, so vary the joke, place and action, and let the owner choose. A few good ones beat one every day.
+8. Three memes waiting for the owner means stop making more.
 
 **First goal:** 10 memes in two weeks, then look at the numbers and decide.

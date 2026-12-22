@@ -17,10 +17,20 @@ Free and local: LTX-2.3 on your Mac, ffmpeg and Pillow. **It never uploads anyth
 
 Stopped halfway? Run `night` again: finished takes are kept. `night last-day --hq` remakes one in high quality.
 
+## Nightly automation (OFF until you turn it on)
+```bash
+python3 auto.py on
+```
+Every night at 01:30 it renders up to 2 new memes, Claude rejects or picks the takes, and `work/morning.html` shows the result. It stops when 3 memes wait for you. It cannot approve or post. The Mac must be awake and logged in; the reviewer uses some of your Claude plan. Change `start`, `memes_per_night` or `reviewer` in `config.local.json`, then run `on` again.
+```bash
+python3 auto.py off
+```
+On a Mac where Pillow is only in LTX's Python, use that Python instead of `python3` in every command here.
+
 ## Setup on a new Mac
 1. Copy your own paths into `config.local.json` (it stays on your Mac): `ltx`, `model`, `gpu_lock`, `env`.
 2. Run `python3 meme.py doctor`. Every line should say OK.
-3. Run `python3 test_meme.py`. It needs no GPU.
+3. Run `python3 test_meme.py` and `python3 test_auto.py`. They need no GPU.
 
 ## Rules for Claude
 - Only the owner's own message counts as approval. Never write `approval.json` yourself.

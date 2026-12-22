@@ -7,6 +7,8 @@
                                          render missing takes for the queue, then make sheets
   meme.py sheet ID                       still-frame sheet of every take
   meme.py pick ID SEED [START END]       choose a take (seconds are optional) and build the video
+  meme.py frames ID SEED [START END]     12 bigger frames of one take, for a close look
+  meme.py drop ID "reason"               give up on a meme and remember why
   meme.py report ID                      what the owner sees before deciding
   meme.py approve ID --words "..."       save the owner's own approval message
   meme.py pack ID                        copy an approved video to ready-to-post (never uploads)
@@ -186,11 +188,41 @@ def sheet(i):
     return d/"sheet.jpg"
 
 
+def find_take(i, seed):
+    src = next((t for t in (WORK/i/f"take_hq{seed}.mp4", WORK/i/f"take_t{seed}.mp4") if t.exists()), None)
+    return src or die(f"{i} has no take with seed {seed}")
+
+
+def frames_sheet(i, seed, a=None, b=None):
+    from PIL import Image, ImageDraw
+    src = find_take(i, seed)
+    end = probe(src)["dur"]-0.1
+    a, b = max(0, a or 0), min(b or end, end)
+    if a >= b:
+        die("the end must come after the start")
+    out, cw, ch = WORK/i/f"frames_{seed}.jpg", 330, 600
+    im = Image.new("RGB", (cw*6, (ch+26)*2), "white")
+    for k in range(12):
+        t, f = a+(b-a)*k/11, WORK/i/"_frame.png"
+        ff("-ss", f"{t:.2f}", "-i", src, "-frames:v", 1, "-vf", f"scale={cw}:{ch}", f)
+        x, y = k % 6*cw, k//6*(ch+26)
+        im.paste(Image.open(f), (x, y+26)); ImageDraw.Draw(im).text((x+6, y+2), f"{t:.2f}s", fill="black", font=font(20))
+        f.unlink()
+    im.save(out, quality=90)
+    return out
+
+
+def drop(i, why):
+    ids([i]); (WORK/i).mkdir(parents=True, exist_ok=True)
+    if approved(i):
+        die("the owner approved this one; only they can drop it")
+    (WORK/i/"dropped.txt").write_text(why)
+    print(f"Dropped {i}. To bring it back, delete {WORK/i/'dropped.txt'}")
+
+
 def build(i, seed, a=None, b=None):
     m, d = load(i), WORK/i
-    src = next((t for t in (d/f"take_hq{seed}.mp4", d/f"take_t{seed}.mp4") if t.exists()), None)
-    if not src:
-        die(f"{i} has no take with seed {seed}")
+    src = find_take(i, seed)
     p = probe(src)
     a, b = a or 0.0, min(b or p["dur"], p["dur"])
     if not 0 <= a < b or b-a < 2:
@@ -202,7 +234,7 @@ def build(i, seed, a=None, b=None):
     ff("-ss", a, "-t", b-a, "-i", src, "-i", cap, "-filter_complex", vf, "-map", "[o]", *au,
        "-c:v", "libx264", "-crf", 17, "-preset", "slow", "-movflags", "+faststart", out)
     cap.unlink()
-    (d/"approval.json").unlink(missing_ok=True)
+    (d/"approval.json").unlink(missing_ok=True); (d/"dropped.txt").unlink(missing_ok=True)
     (d/"pick.json").write_text(json.dumps({"seed": seed, "take": src.name, "from": a, "to": b}, indent=1))
     return out
 
@@ -378,8 +410,10 @@ def main():
     x = s.add_parser("night"); x.add_argument("ids", nargs="*")
     x.add_argument("--takes", type=int, default=config()["takes"]); x.add_argument("--hq", action="store_true")
     x.add_argument("--hours", type=float, default=5)
-    x = s.add_parser("pick"); x.add_argument("id"); x.add_argument("seed", type=int)
-    x.add_argument("start", type=float, nargs="?"); x.add_argument("end", type=float, nargs="?")
+    x = s.add_parser("drop"); x.add_argument("id"); x.add_argument("why")
+    for n in ("pick", "frames"):
+      x = s.add_parser(n); x.add_argument("id"); x.add_argument("seed", type=int)
+      x.add_argument("start", type=float, nargs="?"); x.add_argument("end", type=float, nargs="?")
     for n in ("sheet", "report", "pack", "approve"):
         x = s.add_parser(n); x.add_argument("id")
         if n == "approve":
@@ -393,6 +427,8 @@ def main():
     elif o.cmd == "night": night(o.ids, o.takes, o.hq, o.hours)
     elif o.cmd == "sheet": print(sheet(o.id))
     elif o.cmd == "pick": print(build(o.id, o.seed, o.start, o.end)); print("Checks:", "; ".join(technical(o.id)) or "passed")
+    elif o.cmd == "frames": print(frames_sheet(o.id, o.seed, o.start, o.end))
+    elif o.cmd == "drop": drop(o.id, o.why)
     elif o.cmd == "report": report(o.id)
     elif o.cmd == "approve": approve(o.id, o.words)
     elif o.cmd == "pack": pack(o.id)
@@ -400,7 +436,7 @@ def main():
     elif o.cmd == "results": results()
     elif o.cmd == "status":
         for i in ids():
-            st = "packed" if approved(i) and (READY/i).exists() else "approved, not packed" if approved(i) else "waiting for your OK" if (WORK/i/"final.mp4").exists() else "pick a take" if takes(i) else "not rendered"
+            st = "dropped" if (WORK/i/"dropped.txt").exists() else "packed" if approved(i) and (READY/i).exists() else "approved, not packed" if approved(i) else "waiting for your OK" if (WORK/i/"final.mp4").exists() else "pick a take" if takes(i) else "not rendered"
             print(f"{i:20} {len(takes(i))} takes   {st}")
 
 

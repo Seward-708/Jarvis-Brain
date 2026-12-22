@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Nightly automation: render new memes, have the takes reviewed, write a morning page. Never approves or posts.
+
+  auto.py run      do tonight's work now
+  auto.py on       check this Mac, then start it every night
+  auto.py off      stop it
+  auto.py status   on or off, and what the last run said
+"""
+import datetime, fcntl, html, json, os, plistlib, shutil, subprocess, sys
+from pathlib import Path
+import meme
+
+HERE, WORK = meme.HERE, meme.WORK
+LABEL = "local.meme-studio.nightly"
+PLIST = Path.home()/"Library/LaunchAgents"/f"{LABEL}.plist"
+CHECK, RESULT = WORK/"check-only", WORK/"check-result.txt"
+MAX_WAITING = 3
+TOOLS = ["Read", "Glob"] + [f"Bash(python3 meme.py {c}:*)" for c in ("status", "check", "frames", "sheet", "pick", "drop", "report")]
+PROMPT = """You are the Reviewer in TEAM.md. Read .claude/skills/meme-review/SKILL.md one folder up, or ../.claude/skills/meme-review/SKILL.md, then review these memes: {ids}.
+This is an unattended job, so nobody can answer questions. For each meme:
+1. Read work/ID/sheet.jpg, then run `python3 meme.py frames ID SEED START END` for the promising takes and Read the image it prints.
+2. Say what happens in the take before reading its prompt. Be strict: a wrong paw, melting object, fake text, missing action or unclear joke means reject.
+3. If a take is good, run `python3 meme.py pick ID SEED START END`. If none is good, run `python3 meme.py drop ID "short reason"`.
+Never approve or pack. Do not render. Run each command alone, without cd. Finish with one plain line per meme: its name, picked or dropped, and its weakest point. Say you could not hear the sound."""
+
+
+def cfg():
+    return {"start": "01:30", "memes_per_night": 2, "hours": 3, "reviewer": "claude", "python": sys.executable, **meme.config()}
+
+
+def state(i):
+    d = WORK/i
+    if (d/"dropped.txt").exists(): return "dropped"
+    if meme.approved(i): return "approved"
+    if (d/"final.mp4").exists(): return "waiting"
+    return "takes" if meme.takes(i) else "new"
+
+
+def by(s):
+    return [i for i in meme.ids() if state(i) == s]
+
+
+def review(todo, c):
+    if not c["reviewer"]:
+        return "Reviewer is off. Look at the takes and choose one."
+    exe = shutil.which(meme.path(c["reviewer"]))
+    if not exe:
+        return "Reviewer not found, so nothing was picked."
+    cmd = [exe, "-p", PROMPT.format(ids=", ".join(todo)), "--no-session-persistence", "--strict-mcp-config",
+           "--permission-mode", "default", "--tools", "Read,Glob,Bash", "--allowedTools", *TOOLS,
+           "--disallowedTools", "Bash(python3 meme.py approve:*)", "Bash(python3 meme.py pack:*)"]
+    env = {**os.environ, "PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}   # python3 = this one, which has Pillow
+    try:
+        r = subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True, timeout=2400, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return "Reviewer took over 40 minutes and was stopped."
+    return r.stdout.strip() if r.returncode == 0 else f"Reviewer failed: {(r.stderr or r.stdout).strip()[-400:]}"
+
+
+def page(note, lines):
+    e, out = html.escape, []
+    for i in by("waiting"):
+        out.append(f'<section><h2>{e(meme.load(i)["caption"])}</h2><video src="{i}/final.mp4" controls playsinline loop></video>'
+                   f'<p>If you like it, reply to Claude: <b>approve {i}</b></p></section>')
+    for i in by("takes"):
+        out.append(f'<section><h2>{e(meme.load(i)["caption"])}</h2><p>No take chosen yet.</p><img src="{i}/sheet.jpg" alt="takes"></section>')
+    dropped = "".join(f"<li>{e(i)}: {e((WORK/i/'dropped.txt').read_text())}</li>" for i in by("dropped"))
+    f = WORK/"morning.html"
+    f.write_text(f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Meme morning page</title>
+<style>body{{font:17px/1.5 -apple-system,sans-serif;max-width:900px;margin:32px auto;padding:0 16px}}video{{width:300px;max-width:100%}}img{{max-width:100%}}pre{{white-space:pre-wrap;font:inherit;background:#f3f3f3;padding:12px}}</style>
+<h1>{datetime.date.today():%A, %B %d}</h1><p>{len(by("waiting"))} waiting for you. Nothing has been posted.</p>
+{''.join(out) or '<p>No new meme to show.</p>'}
+{'<h2>Dropped</h2><ul>'+dropped+'</ul>' if dropped else ''}
+<h2>Reviewer's notes</h2><pre>{e(note)}</pre><h2>Log</h2><pre>{e(chr(10).join(lines))}</pre>""")
+    return f
+
+
+def notify(text):
+    if sys.platform == "darwin":
+        subprocess.run(["osascript", "-e", "on run a", "-e", 'display notification (item 1 of a) with title "Meme studio"',
+                        "-e", "end run", text], capture_output=True)
+
+
+def run():
+    WORK.mkdir(exist_ok=True)
+    if CHECK.exists():                       # "on" asks: does this work when launchd starts it?
+        CHECK.unlink()
+        r = subprocess.run([sys.executable, str(HERE/"meme.py"), "doctor"], capture_output=True, text=True)
+        RESULT.write_text(f"{r.returncode}\n{r.stdout}{r.stderr}")
+        return
+    lock = open(WORK/"auto.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit("Already running.")
+    c, lines, note = cfg(), [], "Nothing to review."
+    def say(t):
+        lines.append(f"{datetime.datetime.now():%H:%M} {t}"); print(lines[-1], flush=True)
+    waiting = by("waiting")
+    room = MAX_WAITING-len(waiting)
+    if room <= 0:
+        say(f"{len(waiting)} memes already wait for your answer, so nothing new was made.")
+    else:
+        todo = by("takes")[:room]            # finish yesterday's work before starting more
+        new = [i for i in by("new") if not meme.problems(i)][:min(c["memes_per_night"], room-len(todo))]
+        if new:
+            say(f"Rendering {', '.join(new)}")
+            r = subprocess.run([sys.executable, str(HERE/"meme.py"), "night", *new, "--takes", str(c["takes"]), "--hours", str(c["hours"])],
+                               capture_output=True, text=True)
+            say("Rendering finished." if r.returncode == 0 else f"Rendering stopped: {(r.stdout+r.stderr).strip()[-300:]}")
+            for i in new:
+                if not meme.takes(i):
+                    say(f"{i}: rendering FAILED, no take. See work/{i}/*.log")
+        elif not todo:
+            say("No unused ideas left. Ask Claude for new ones: /meme-ideas")
+        todo += [i for i in new if meme.takes(i)]
+        for i in todo:
+            if not (WORK/i/"sheet.jpg").exists():
+                meme.sheet(i)
+        if todo:
+            note = review(todo, c)
+            for i in todo:
+                say(f"{i}: {dict(waiting='picked, waiting for your OK', dropped='dropped', takes='no take picked').get(state(i), state(i))}")
+    f = page(note, lines)
+    with open(WORK/"auto.log", "a") as h:
+        h.write(f"--- {datetime.datetime.now():%Y-%m-%d %H:%M}\n" + "\n".join(lines) + "\n")
+    notify(f"{len(by('waiting'))} memes wait for your OK.")
+    print(f"Morning page: {f}")
+
+
+def ctl(*a):
+    return subprocess.run(["launchctl", *a], capture_output=True, text=True)
+
+
+def off(quiet=False):
+    ctl("bootout", f"gui/{os.getuid()}/{LABEL}")
+    PLIST.unlink(missing_ok=True)
+    if not quiet:
+        print("Nightly automation is OFF.")
+
+
+def on():
+    import time
+    if not shutil.which("launchctl"):
+        meme.die("this only works on a Mac")
+    c = cfg()
+    try:
+        t = datetime.datetime.strptime(c["start"], "%H:%M")
+    except ValueError:
+        meme.die('"start" must look like 01:30')
+    WORK.mkdir(exist_ok=True); PLIST.parent.mkdir(parents=True, exist_ok=True)
+    off(quiet=True)
+    dirs = [str(Path(shutil.which(x)).parent) for x in ("ffmpeg", "claude", "python3") if shutil.which(x)]
+    PLIST.write_bytes(plistlib.dumps({
+        "Label": LABEL, "WorkingDirectory": str(HERE), "ProcessType": "Interactive",
+        "ProgramArguments": ["/usr/bin/caffeinate", "-i", meme.path(c["python"]), str(HERE/"auto.py"), "run"],
+        "StartCalendarInterval": {"Hour": t.hour, "Minute": t.minute},
+        "EnvironmentVariables": {"PATH": ":".join(dict.fromkeys(dirs+["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]))},
+        "StandardOutPath": str(WORK/"launchd.log"), "StandardErrorPath": str(WORK/"launchd.log")}))
+    RESULT.unlink(missing_ok=True); CHECK.touch()
+    r = ctl("bootstrap", f"gui/{os.getuid()}", str(PLIST))
+    if r.returncode == 0:
+        ctl("kickstart", f"gui/{os.getuid()}/{LABEL}")
+        for _ in range(60):
+            if RESULT.exists() and RESULT.read_text().strip(): break
+            time.sleep(0.5)
+    got = RESULT.read_text() if RESULT.exists() else f"no answer from the scheduled job. {r.stderr}"
+    CHECK.unlink(missing_ok=True)
+    if not got.startswith("0\n"):
+        off(quiet=True)
+        meme.die("the check failed, so the automation stays OFF:\n"+got)
+    print(f"Nightly automation is ON at {c['start']}. The Mac must be awake and logged in. Stop it with: python3 auto.py off")
+
+
+def status():
+    print("Nightly automation is " + ("ON" if PLIST.exists() else "OFF"))
+    f = WORK/"auto.log"
+    if f.exists():
+        print("---" + f.read_text().split("---")[-1].rstrip())
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:] or ["help"]
+    {"run": run, "on": on, "off": off, "status": status}.get(a[0], lambda: print(__doc__))()
