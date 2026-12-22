@@ -1,13 +1,13 @@
 # The team
 
-**Channel:** an orange cat in a navy tie works in an office and behaves like all of us. One shot, about 5 seconds, one joke.
+**Channel:** the same orange cat has a new job in every video. A story of 12 to 20 seconds: a question, a cat action with a visible result, an ending nobody expected. The rules are in BRAIN.md.
 
 | Member | Job | Hands over to |
 |---|---|---|
 | Manager `meme-team` | Finds the next step | everyone |
-| Ideas writer `meme-ideas` | 12 ideas, keeps 5 | **You pick** |
-| Maker `meme-make` | Renders takes on the Mac | Reviewer |
-| Reviewer `meme-review` | Rejects bad takes, picks the best | **You say yes or no** |
+| Ideas writer `meme-ideas` | Full stories, checked by a strict judge | **You pick** |
+| Maker `meme-make` | Makes every scene on the Mac | Reviewer |
+| Reviewer `meme-review` | Checks that every action really happened | **You say yes or no** |
 | Post helper `meme-post` | Prepares video, title and text | **You upload** |
 | Results `meme-results` | Records views, says what worked | Ideas writer |
 

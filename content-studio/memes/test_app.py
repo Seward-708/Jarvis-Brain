@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Tests Channel Studio in a temporary copy: right data, buttons that do what they say, and nobody else can press them."""
+import http.client, json, os, shutil, subprocess, sys, tempfile, time
+from pathlib import Path
+T = Path(tempfile.mkdtemp(prefix="watchtest_")); S = T/"studio/memes"; P = 8797
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__"))
+C = T/"studio/channels/robot"; (C/"queue").mkdir(parents=True); (C/"channel.json").write_text("{broken"); (T/"studio/secret.txt").write_text("secret")
+d = S/"work/friday-459"; d.mkdir(parents=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=24:d=1", "-f", "lavfi", "-i", "sine=d=1", "-shortest", "-pix_fmt", "yuv420p", "-preset", "ultrafast", str(d/"final.mp4")], check=True)
+(S/"work/meeting").mkdir(); (S/"work/meeting/dropped.txt").write_text("<b>bad</b>")
+(S/"results.csv").write_text("date,meme,site,views,percent_watched\n2026-12-01,last-day,youtube,100,60\n2026-12-02,last-day,youtube,900,82\n")
+snap = lambda: sorted((str(f.relative_to(T)), f.stat().st_mtime_ns) for f in T.rglob("*") if f.is_file() and "__pycache__" not in str(f))
+(T/"ltx").write_text(f'''#!{sys.executable}
+import sys,subprocess,os,time
+a=sys.argv; g=lambda k:a[a.index(k)+1]; d=int(g("-f"))/24
+if os.path.exists(r"{T}/slow"): time.sleep(20)
+subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"testsrc2=s=704x1280:r=24:d={{d}}","-f","lavfi","-i",f"sine=d={{d}}","-shortest","-pix_fmt","yuv420p","-preset","ultrafast",g("-o")],check=True)
+''')
+(T/"claude").write_text(f'''#!{sys.executable}
+print('{{"proof_visible": true, "ok": true, "why": "good"}}')
+''')
+for x in ("ltx", "claude"): (T/x).chmod(0o755)
+(S/"config.local.json").write_text(json.dumps({"ltx": str(T/"ltx"), "reviewer": str(T/"claude"), "model": "/m"}))
+srv = subprocess.Popen([sys.executable, "-B", "app.py", "--no-open", "--port", str(P)], cwd=S, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, "HOME": str(T), "PYTHONDONTWRITEBYTECODE": "1"})
+KEY = ""
+def get(path, method="GET", **h):
+    h.setdefault("X_Key", KEY); c = http.client.HTTPConnection("127.0.0.1", P, timeout=20); c.request(method, path, headers={k.replace("_", "-"): v for k, v in h.items()}); r = c.getresponse(); return r.status, r.read(), r
+res = []
+def ok(name, cond, info=""):
+    res.append(bool(cond)); print(("PASS  " if cond else "FAIL  ")+name+("" if cond else f"\n      {str(info)[:500]}"))
+try:
+    for _ in range(50):
+        try: get("/"); break
+        except OSError: time.sleep(.1)
+    KEY = json.loads((S/"work/app.json").read_text())["key"]
+    def do(what, key=None, host="127.0.0.1", **q):
+        c = http.client.HTTPConnection("127.0.0.1", P, timeout=60); c.request("POST", "/do", json.dumps({"do": what, "channel": "cats", **q}), {"X-Key": KEY if key is None else key, "Host": host})
+        r = c.getresponse(); b = r.read(); return r.status, json.loads(b) if b[:1] == b"{" else b
+    def idle():
+        for _ in range(300):
+            if not any(j["state"] in ("working", "waiting") for j in json.loads(get("/data")[1])["jobs"]): return
+            time.sleep(.2)
+    before = snap(); s, b, _ = get("/data"); D = json.loads(b); ch = {c["id"]: c for c in D["channels"]}; v = {x["id"]: x for x in ch["cats"]["videos"]}
+    ok("shows each video's real state", (v["friday-459"]["state"], v["meeting"]["state"], v["last-day"]["state"], v["bank-account"]["state"]) == ("waiting", "dropped", "posted", "new"), v)
+    ok("a broken channel is reported and hides nothing", "error" in ch["robot"] and len(v) == 7, ch["robot"])
+    ok("uses only the newest numbers", [n["views"] for n in ch["cats"]["numbers"]] == [900])
+    ok("night job is shown as off and idle", D["night"]["on"] is False and D["night"]["working"] is None)
+    f = S/"work/running.json"; f.write_text(json.dumps({"pid": os.getpid(), "channel": "cats", "since": time.time()})); on = json.loads(get("/data")[1])["night"]["working"]
+    f.write_text(json.dumps({"pid": 99999999, "channel": "cats", "since": 1})); off = json.loads(get("/data")[1])["night"]["working"]; f.unlink()
+    ok("shows work in progress, but not after a crash", on and off is None, (on, off))
+    size = (d/"final.mp4").stat().st_size; s, b, r = get("/video/cats/friday-459", Range="bytes=0-1"); s2, b2, _ = get("/video/cats/friday-459", Range="bytes=-5")
+    ok("video parts work, which Safari needs", s == s2 == 206 and len(b) == 2 and len(b2) == 5 and r.getheader("Content-Range") == f"bytes 0-1/{size}")
+    ok("bad range is refused", get("/video/cats/friday-459", Range=f"bytes={size}-")[0] == 416)
+    s, b, _ = get("/poster/cats/friday-459"); ok("makes a small picture", s == 200 and b[:2] == b"\xff\xd8")
+    ok("cannot reach other files", all(get(p)[0] == 404 for p in ("/video/cats/../../secret.txt", "/%2e%2e/%2e%2e/secret.txt", "/config.json", "/sheet/../x", "/app.py", "/video/nope/friday-459")))
+    ok("other websites cannot read it", get("/data", Host="evil.example")[0] == 403)
+    ok("watching changed no file", snap() == before, set(snap()) ^ set(before))
+    ok("without the app's own key: no data and no buttons", get("/data", X_Key="")[0] == 403 and do("approve", key="x", id="friday-459")[0] == 403 and do("approve", host="evil.example", id="friday-459")[0] == 403 and get("/do", method="DELETE")[0] == 501)
+    ok("the key file is private", oct((S/"work/app.json").stat().st_mode)[-3:] == "600")
+    ok("tricky names are refused", all(do("approve", id=x)[0] == 400 for x in ("../x", "nope", "")) and do("approve", channel="nope", id="friday-459")[0] == 400 and do("rm")[0] == 400)
+    s, r = do("approve", id="friday-459"); a = d/"approval.json"
+    ok("yes: approved and prepared for upload", s == 200 and a.exists() and "clicked in Channel Studio" in a.read_text() and (S/"ready-to-post/friday-459/friday-459.mp4").exists(), r)
+    do("unapprove", id="friday-459"); ok("a yes can be taken back", not a.exists() and not (S/"ready-to-post/friday-459").exists() and (d/"final.mp4").exists())
+    do("reject", id="friday-459", why="not funny"); ok("no: refused with the reason, the writer learns it", "not funny" in json.dumps(json.loads(get("/data")[1])["channels"][0]["learned"]["refused"]))
+    I, one = S/"work/ideas.json", {**json.loads((S/"queue/job-interview.json").read_text()), "caption": "Doctor cat", "action": "a"}; I.write_text(json.dumps([one, {**one, "caption": "Judge cat"}]))
+    ids = [x["id"] for x in json.loads(get("/data")[1])["channels"][0]["ideas"]]
+    s, r = do("save", kind="idea", id=ids[0], story={**one, "scenes": one["scenes"][:1]}); ok("an incomplete edit is refused and nothing is lost", s == 400 and "3 to 5 scenes" in r["why"] and len(json.loads(I.read_text())[0]["scenes"]) == 4, r)
+    e = json.loads(json.dumps(one)); e["scenes"][3]["line"] = "You start on Monday."; e["evil"] = 1; s, r = do("save", kind="idea", id=ids[0], story=e)
+    ok("an edit is saved, unknown fields are not", s == 200 and json.loads(I.read_text())[0]["scenes"][3]["line"] == "You start on Monday." and "evil" not in I.read_text(), r)
+    do("refuse", id=ids[1], why="boring"); ok("a refused story leaves the list", len(json.loads(I.read_text())) == 1 and "boring" in (S/"brain/memory.json").read_text())
+    s, r = do("accept", id=r["id"]); s2, _ = do("save", kind="story", id="doctor-cat", story=one); idle(); V = {x["id"]: x for x in json.loads(get("/data")[1])["channels"][0]["videos"]}["doctor-cat"]
+    ok("a chosen story is made at once and waits for the owner", s == 200 and V["state"] == "waiting" and [c["chosen"] for c in V["clips"]] == [11]*4, V)
+    ok("the script is locked while the Mac makes it", s2 == 400)
+    ok("every clip can be watched", get(V["clips"][1]["all"][0]["url"], Range="bytes=0-1")[0] == 206)
+    do("save", kind="story", id="doctor-cat", story=one); s, r = do("approve", id="doctor-cat"); ok("a video that no longer fits its script cannot be approved", s == 400 and "script changed" in r["why"], r)
+    c = subprocess.run([sys.executable, "meme.py", "approve", "doctor-cat", "--words", "approve doctor-cat"], cwd=S, capture_output=True, text=True); ok("also not from outside the app", c.returncode and "changed after" in c.stderr, c.stderr)
+    do("make", id="doctor-cat"); idle(); s, r = do("approve", id="doctor-cat"); ok("made again, then approved", s == 200, r)
+    (T/"slow").touch(); do("redo", id="doctor-cat", scene=2); j = json.loads(get("/data")[1])["jobs"][0]; do("stop", job=j["id"]); (T/"slow").unlink(); idle(); st = json.loads(get("/data")[1])["jobs"][0]
+    ok("stop really stops it", st["state"] == "stopped" and not list((S/"work/doctor-cat/s2").glob("take_t*.mp4")), st)
+    do("rules", notes="No hospitals"); do("pause", on=True); D = json.loads(get("/data")[1])["channels"][0]; ok("rules and pause are saved", D["learned"]["owner_rules"] == "No hospitals" and D["paused"])
+    s, r = do("new_channel", short="tiny-bird", name="Tiny bird", about="A bird", look="A small blue bird in a park", idea="It is brave", language="English"); ok("a new channel", s == 200 and (T/"studio/channels/tiny-bird/channel.json").exists(), r)
+    ok("only the two upload pages can be opened", do("upload_page", site="https://evil.example")[0] == 400)
+    js = (S/"app/app.js").read_text(); ok("text from files is never run as code", "innerHTML" not in js and "eval(" not in js)
+finally:
+    srv.terminate(); srv.wait(); shutil.rmtree(T)
+print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(not all(res))

@@ -1,0 +1,455 @@
+#!/usr/bin/env python3
+"""Channel Studio: the app to read and change stories, make and redo scenes, approve, upload and learn.
+
+  app.py [--port 8765] [--browser] [--no-open]
+
+It runs only on this Mac. The owner's click is the owner's yes. It never posts: it opens the upload page.
+"""
+import argparse, collections, csv, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, webbrowser
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+import auto, brain, channels, meme, story
+
+PAGE = meme.HERE/"app"
+POSTERS = Path(tempfile.mkdtemp(prefix="channel-watch-"))
+LOCK = threading.Lock()                       # meme.py works on one channel at a time
+HERMES = {"state": "checking"}
+KEY = secrets.token_urlsafe(24)              # only the window that this program opens knows it
+
+
+def use(n):
+    meme.CHANNEL, meme.ROOT = n, meme.channel_dir(n)
+    meme.QUEUE, meme.WORK, meme.READY = (meme.ROOT/x for x in ("queue", "work", "ready-to-post"))
+
+
+def numbers():
+    f, latest = meme.ROOT/"results.csv", {}
+    if f.exists():
+        for r in csv.DictReader(open(f)):
+            latest[r["meme"], r["site"]] = {"meme": r["meme"], "site": r["site"], "date": r["date"], "views": int(r["views"]), "watched": float(r["percent_watched"])}
+    return sorted(latest.values(), key=lambda r: -r["watched"])
+
+
+def last_run():
+    f = meme.WORK/"auto.log"
+    if not f.exists():
+        return None
+    head, *lines = f.read_text().split("--- ")[-1].strip().splitlines()
+    return {"when": head, "lines": lines}
+
+
+def one(i, posted):
+    d = meme.WORK/i
+    try:
+        m = json.loads((meme.QUEUE/f"{i}.json").read_text())
+    except ValueError:
+        m = {}
+    final, ok = d/"final.mp4", meme.approved(i)
+    state = ("dropped" if (d/"dropped.txt").exists() else "posted" if i in posted else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
+             else "waiting" if final.exists() else "takes" if meme.takes(i) or list(d.glob("s*/take_t*.mp4")) else "new")
+    out = {"id": i, "state": state, "takes": len(meme.takes(i)), **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
+    if final.exists():
+        t = final.stat().st_mtime
+        out.update(video=f"/video/{meme.CHANNEL}/{i}?{t:.0f}", poster=f"/poster/{meme.CHANNEL}/{i}?{t:.0f}", made=t)
+    if (d/"sheet.jpg").exists():
+        out["sheet"] = f"/sheet/{meme.CHANNEL}/{i}?{(d/'sheet.jpg').stat().st_mtime:.0f}"
+    if state == "dropped":
+        out["why"] = (d/"dropped.txt").read_text()[:400]
+    bad = meme.problems(i)
+    if bad:
+        out["problem"] = "; ".join(bad)
+    if "scenes" in m:
+        out["story"] = {k: m[k] for k in brain.KEEP if k in m}
+        out["changed"] = final.exists() and not bad and not story.fresh(i, m)
+        out["clips"] = []
+        for n in range(1, len(m["scenes"])+1 if not bad else 1):
+            k = story.picked(i, m, n)
+            wait = n > 1 and m["scenes"][n-1].get("start") != "new" and not story.picked(i, m, n-1)
+            out["clips"].append({"chosen": k and k["seed"], "waits": bool(wait), "all": [
+                {"seed": x["seed"], "ok": x["ok"], "why": x["why"], "url": f"/clip/{meme.CHANNEL}/{i}/{n}/{x['seed']}"} for x in story.clips(i, m, n)]})
+    return out
+
+
+def channel(n):
+    try:
+        info = channels.info(n)
+        use(n)
+        nums, w = numbers(), meme.WORK
+        read = lambda f: json.loads(f.read_text()) if f.exists() else []
+        return {"id": n, "name": info["name"], "about": info["about"], "paused": channels.paused(n), "numbers": nums, "run": last_run(),
+                "videos": [one(i, {x["meme"] for x in nums}) for i in meme.ids()], "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "plan": info, "learned": brain.learned()}
+    except Exception as e:                    # one broken channel must not hide the others
+        return {"id": n, "name": n, "about": "", "paused": False, "error": f"Could not read this channel: {e}", "numbers": [], "run": None, "videos": [], "ideas": [], "plan": {}, "learned": {}}
+
+
+def working():
+    """What the night job is doing now, or None. A leftover note from a crash does not count."""
+    try:
+        r = json.loads((meme.HERE/"work/running.json").read_text())
+        os.kill(r["pid"], 0)
+    except (OSError, ValueError, KeyError):
+        return None
+    f = meme.channel_dir(r["channel"])/"work/night.log"
+    r["line"] = f.read_text().strip().splitlines()[-1][:200] if f.exists() and f.stat().st_mtime > r["since"] and f.stat().st_size else ""
+    return r
+
+
+def data():
+    with LOCK:
+        ch = [channel(n) for n in channels.names()]
+        use(meme.CATS)
+        c = auto.cfg()
+        return {"now": time.time(), "night": {"on": auto.PLIST.exists(), "start": c["start"], "working": working()}, "hermes": HERMES["state"],
+                "jobs": jobs(), "hears": os.access(meme.path(c.get("hear_python") or str(meme.HERE/".hear/bin/python")), os.X_OK), "free_gb": round(shutil.disk_usage(meme.HERE).free/1e9), "channels": ch}
+
+
+# --- work that takes longer: Claude writes in one lane, the Mac makes videos in the other ---
+LANES = {"write": None, "make": None}
+WAIT = {"write": collections.deque(), "make": collections.deque()}
+DONE = collections.deque(maxlen=12)
+JL = threading.RLock()
+
+
+def start(lane, n, label, cmd, about=""):
+    j = {"id": secrets.token_hex(4), "lane": lane, "channel": n, "label": label, "about": about, "cmd": cmd, "lines": [], "state": "waiting", "since": time.time()}
+    with JL:
+        if any(x and x["cmd"] == cmd and x["channel"] == n for x in [LANES[lane], *WAIT[lane]]):
+            raise ValueError("That is already being done.")
+        WAIT[lane].append(j)
+    advance(lane)
+
+
+def advance(lane):
+    with JL:
+        if LANES[lane] or not WAIT[lane]:
+            return
+        j = LANES[lane] = WAIT[lane].popleft()
+        j.update(state="working", since=time.time())
+        j["p"] = subprocess.Popen([sys.executable, *j["cmd"]], cwd=meme.HERE, env={**os.environ, "MEME_CHANNEL": j["channel"], "PYTHONUNBUFFERED": "1"}, stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    threading.Thread(target=follow, args=(lane, j), daemon=True).start()
+
+
+def follow(lane, j):
+    for line in j["p"].stdout:
+        if line.strip():
+            j["lines"] = j["lines"][-30:]+[line.strip()[:400]]
+    rc = j["p"].wait()
+    with JL:
+        j["state"] = "stopped" if j["state"] == "stopping" else "done" if rc == 0 else "failed"
+        j["ended"] = time.time()
+        DONE.appendleft(j)
+        LANES[lane] = None
+    advance(lane)
+
+
+def stop(ident):
+    with JL:
+        for lane in LANES:
+            for j in list(WAIT[lane]):
+                if j["id"] == ident:
+                    WAIT[lane].remove(j); return
+            j = LANES[lane]
+            if j and j["id"] == ident and j["p"].poll() is None:
+                j["state"] = "stopping"
+                os.killpg(j["p"].pid, signal.SIGTERM)
+
+
+def jobs():
+    with JL:
+        out = [x for l in LANES for x in [LANES[l], *WAIT[l]] if x]+list(DONE)
+        return [{k: v for k, v in j.items() if k not in ("p", "cmd")} for j in out]
+
+
+# --- what the buttons do ---
+def tell(*a):
+    """meme.py keeps its own rules, for example that a changed video needs a new yes."""
+    r = subprocess.run([sys.executable, str(meme.HERE/"meme.py"), *a, "--channel", meme.CHANNEL], cwd=meme.HERE, capture_output=True, text=True)
+    if r.returncode:
+        raise ValueError((r.stderr or r.stdout).strip().removeprefix("STOP: "))
+
+
+def text(q, k, most=600, need=True):
+    v = str(q.get(k) or "").strip()
+    if need and not v:
+        raise ValueError("Please write something first.")
+    return v[:most]
+
+
+def busy(i):
+    j = LANES["make"]
+    if j and j["about"] == i and j["channel"] == meme.CHANNEL:
+        raise ValueError("This video is being made right now. Stop it first.")
+
+
+def take_idea(k):
+    f = meme.WORK/"ideas.json"
+    ideas = brain.read(f, [])
+    x = next((x for x in ideas if brain.key(x) == k), None)
+    if not x:
+        raise ValueError("That story is not in the list any more.")
+    return x, lambda: brain.write(f, [y for y in ideas if brain.key(y) != k])
+
+
+def script(new, old):
+    """The owner's own edits. Only the story fields, and only a complete story is saved."""
+    x = {**old, **{k: new[k] for k in brain.KEEP if k in new}}
+    bad = story.check(x)
+    if bad:
+        raise ValueError("Not saved: "+"; ".join(bad)+".")
+    return x
+
+
+def do(what, n, q):
+    """One button press. Runs under LOCK with the right channel selected."""
+    i = str(q.get("id") or "")
+    video = {"make", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers"}
+    if what in video and q.get("kind") != "idea" and i not in meme.ids():
+        raise ValueError("That video is not in this channel.")
+    if what == "think":
+        w = text(q, "wish", need=False)
+        start("write", n, "Writing new stories", ["brain.py", "think", "--wish", w] if w else ["brain.py", "think"])
+    elif what == "complete":
+        start("write", n, "Building a story from your thought", ["brain.py", "complete", "--", text(q, "thought", 1500)])
+    elif what == "change":
+        if q.get("kind") != "idea": busy(i)
+        start("write", n, "Changing a story", ["brain.py", "change", "--", "idea" if q.get("kind") == "idea" else "story", i, text(q, "wish", 1500)], i)
+    elif what == "describe":
+        start("write", n, "Writing a title and description", ["brain.py", "describe", i], i)
+    elif what == "save":
+        if q.get("kind") == "idea":
+            x, _ = take_idea(i)
+            new = script(q["story"], x)
+            f = meme.WORK/"ideas.json"
+            if new != x:
+                new.pop("judge", None)         # those marks were for the old words
+                new["action"] = new["logline"]
+            brain.write(f, [new if brain.key(y) == i else y for y in brain.read(f, [])])
+            return {"id": brain.key(new)}
+        busy(i)
+        m = meme.load(i)
+        brain.write(meme.QUEUE/f"{i}.json", script(q["story"], m) if "scenes" in m else {**m, **{k: text(q["story"], k, 1000) for k in ("title", "description")}})
+    elif what == "accept":
+        x, gone = take_idea(i)
+        if "scenes" not in x:
+            raise ValueError("This is an old short idea. Use 'Build a story from it'.")
+        new = brain.accept(x); gone()
+        start("make", n, f"Making {x['caption']}", ["story.py", "make", new], new)
+        return {"id": new}
+    elif what == "refuse":
+        x, gone = take_idea(i)
+        brain.remember("refused", x, text(q, "why", need=False)); gone()
+    elif what == "make":
+        (meme.WORK/i/"needs-you").unlink(missing_ok=True)
+        start("make", n, f"Making {meme.load(i)['caption']}", ["story.py", "make", i, "--takes", str(max(1, min(12, int(q.get("takes") or 4))))], i)
+    elif what == "redo":
+        busy(i); story.redo(i, int(q["scene"]))
+        start("make", n, f"Making {meme.load(i)['caption']}", ["story.py", "make", i], i)
+    elif what == "use":
+        busy(i); story.use(i, int(q["scene"]), int(q["seed"]))
+        m = meme.load(i)
+        if not all(story.picked(i, m, k) for k in range(1, len(m["scenes"])+1)):     # the Mac goes on with the next scene
+            start("make", n, f"Making {m['caption']}", ["story.py", "make", i], i)
+    elif what == "approve":
+        m = meme.load(i)
+        if "scenes" in m and not story.fresh(i, m):
+            raise ValueError("The script changed after this video was made. Press Make first.")
+        tell("approve", i, "--words", f"approve {i} (clicked in Channel Studio)"); tell("pack", i)
+    elif what == "unapprove":
+        (meme.WORK/i/"approval.json").unlink(missing_ok=True)
+        shutil.rmtree(meme.READY/i, ignore_errors=True)
+    elif what == "reject":
+        busy(i); why = text(q, "why", need=False)
+        tell("drop", i, f"owner said no: {why or 'no reason given'}")
+    elif what == "bring_back":
+        (meme.WORK/i/"dropped.txt").unlink(missing_ok=True)
+    elif what == "numbers":
+        tell("log", i, "tiktok" if q.get("site") == "tiktok" else "youtube", str(int(q["views"])), str(float(q["watched"])))
+    elif what == "rules":
+        f = brain.file("memory.json")
+        brain.write(f, {**brain.read(f, {}), "notes": text(q, "notes", 2000, need=False)})
+    elif what == "plan":
+        c = channels.info(n)
+        brain.write(meme.ROOT/"channel.json", {**c, **{k: text(q, k) for k in ("name", "about", "look", "idea", "language")}})
+    elif what == "pause":
+        f = meme.ROOT/"work/paused"; f.parent.mkdir(exist_ok=True)
+        f.touch() if q.get("on") else f.unlink(missing_ok=True)
+    elif what == "new_channel":
+        r = subprocess.run([sys.executable, "channels.py", "new", *(f"--{a}={text(q, b)}" for a, b in (("title", "name"), ("about", "about"), ("look", "look"), ("idea", "idea"), ("language", "language"))), "--", text(q, "short", 31)],
+                           cwd=meme.HERE, capture_output=True, text=True)
+        if r.returncode:
+            raise ValueError((r.stderr or r.stdout).strip().splitlines()[-1].removeprefix("STOP: "))
+    elif what == "night":
+        r = subprocess.run([sys.executable, "auto.py", "on" if q.get("on") else "off"], cwd=meme.HERE, capture_output=True, text=True, timeout=60)
+        if r.returncode:
+            raise ValueError((r.stderr or r.stdout).strip().removeprefix("STOP: "))
+    elif what == "show_file":
+        f = meme.READY/i/f"{i}.mp4"
+        if not f.exists():
+            raise ValueError("Approve it first.")
+        if sys.platform == "darwin":
+            subprocess.run(["open", "-R", str(f)])
+        return {"file": str(f)}
+    elif what == "upload_page":                # a fixed list: the page can not open anything else
+        subprocess.run(["open" if sys.platform == "darwin" else "true", {"youtube": "https://www.youtube.com/upload", "tiktok": "https://www.tiktok.com/upload"}[q["site"]]])
+    elif what == "stop":
+        stop(str(q["job"]))
+    else:
+        raise ValueError("Unknown button.")
+    return {}
+
+
+def ask_hermes():
+    while True:
+        exe = shutil.which("hermes") or shutil.which(str(Path.home()/".local/bin/hermes"))
+        try:
+            r = subprocess.run([exe, "gateway", "service-status"], capture_output=True, text=True, timeout=30) if exe else None
+            j = json.loads(r.stdout.strip().splitlines()[-1]) if r else None
+            HERMES["state"] = "missing" if not exe else "on" if j.get("installed") else "off"
+        except Exception:
+            HERMES["state"] = "unknown"
+        time.sleep(120)
+
+
+def media(kind, n, i, scene=None, seed=None):
+    if n not in channels.names() or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", i):
+        return None
+    d = meme.channel_dir(n)/"work"/i
+    if kind == "clip":
+        return d/f"s{scene}"/f"take_t{seed}.mp4"
+    if kind == "sheet":
+        return d/"sheet.jpg"
+    v = d/"final.mp4"
+    if kind == "video" or not v.exists():
+        return v
+    p = POSTERS/f"{n}--{i}-{v.stat().st_mtime:.0f}.jpg"
+    if not p.exists():
+        part = p.with_suffix(f".{threading.get_ident()}.jpg")
+        meme.ff("-i", v, "-frames:v", 1, "-vf", "scale=540:-2", "-q:v", 3, part)
+        part.rename(p)
+    return p
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    log_message = lambda *a: None
+
+    def reply(self, code, body=b"", kind="text/plain; charset=utf-8", **extra):
+        self.send_response(code)
+        for k, v in {"Content-Type": kind, "Content-Length": len(body), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                     "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src data:; frame-ancestors 'none'", **extra}.items():
+            self.send_header(k.replace("_", "-"), str(v))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def trusted(self):
+        return secrets.compare_digest(self.headers.get("X-Key", ""), KEY)
+
+    def do_POST(self):
+        size = int(self.headers.get("Content-Length") or 0)
+        if self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost") or not self.trusted() or size > 200_000:
+            self.close_connection = True
+            return self.reply(403, b"Not allowed.")
+        try:
+            q = json.loads(self.rfile.read(size))
+            what, n = str(q["do"]), str(q.get("channel") or meme.CATS)
+            if n not in channels.names():
+                raise ValueError("There is no such channel.")
+            with LOCK:
+                use(n)
+                out = do(what, n, q)
+            code, out = 200, {"ok": True, **(out or {})}
+        except (ValueError, KeyError, TypeError, RuntimeError, OSError) as e:
+            code, out = 400, {"ok": False, "why": str(e) or "That did not work."}
+        self.reply(code, json.dumps(out, ensure_ascii=False).encode(), "application/json")
+
+    def do_GET(self):
+        if self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost"):
+            return self.reply(403, b"This page only works on this Mac.")   # stops other websites from reading it
+        path = unquote(urlsplit(self.path).path)
+        try:
+            if path == "/data":
+                if not self.trusted():
+                    return self.reply(403, b"Open this from the Channel Studio app.")
+                return self.reply(200, json.dumps(data(), ensure_ascii=False).encode(), "application/json")
+            files = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css")}
+            if path in files:
+                return self.reply(200, (PAGE/files[path][0]).read_bytes(), files[path][1])
+            m = re.fullmatch(r"/(video|poster|sheet)/([a-z0-9-]+)/([a-z0-9-]+)", path) or re.fullmatch(r"/(clip)/([a-z0-9-]+)/([a-z0-9-]+)/(\d)/(\d+)", path)
+            f = media(*m.groups()) if m else None
+            if not f or not f.exists():
+                return self.reply(404, b"Not found")
+            self.file(f, "video/mp4" if m[1] in ("video", "clip") else "image/jpeg")
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as e:
+            self.reply(500, f"Problem: {e}".encode())
+
+    def file(self, f, kind):
+        size, r = f.stat().st_size, re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
+        a, b = 0, size-1
+        if r and (r[1] or r[2]):              # Safari plays video only when parts can be requested
+            a, b = (int(r[1]), min(int(r[2] or size-1), size-1)) if r[1] else (max(0, size-int(r[2])), size-1)
+            if a > b:
+                return self.reply(416, Content_Range=f"bytes */{size}")
+        with open(f, "rb") as h:
+            h.seek(a)
+            body = h.read(b-a+1)
+        self.reply(206 if r else 200, body, kind, Accept_Ranges="bytes", **({"Content_Range": f"bytes {a}-{b}/{size}"} if r else {}))
+
+
+def window(url):
+    """A real window when pywebview is installed (the app installs it). Otherwise the browser."""
+    try:
+        import webview
+    except ImportError:
+        return False
+    try:
+        webview.create_window("Channel Studio", url, width=1440, height=940, min_size=(900, 640), text_select=True)
+        webview.start()
+    except Exception as e:
+        print(f"No window, so I use the browser: {e}", flush=True)
+        return False
+    return True
+
+
+if __name__ == "__main__":
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("--port", type=int, default=8765); a.add_argument("--no-open", action="store_true"); a.add_argument("--browser", action="store_true")
+    o = a.parse_args()
+    note = meme.HERE/"work/app.json"
+    note.parent.mkdir(exist_ok=True)
+    s, first = None, o.port
+    while not s:
+        try:
+            s = http.server.ThreadingHTTPServer(("127.0.0.1", o.port), Handler)
+        except OSError:
+            k = brain.read(note, {})
+            if k.get("port") == o.port:       # already open: show the same one again
+                print("Channel Studio is already open.")
+                o.no_open or webbrowser.open(f"http://127.0.0.1:{o.port}/#{k['key']}")
+                sys.exit()
+            o.port += 1                       # another program uses this port
+            if o.port > first+20:
+                sys.exit("No free port.")
+    note.unlink(missing_ok=True)
+    with os.fdopen(os.open(note, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h:
+        json.dump({"port": o.port, "key": KEY}, h)
+    url = f"http://127.0.0.1:{o.port}/#{KEY}"
+    threading.Thread(target=ask_hermes, daemon=True).start()
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    print(f"Channel Studio: {url}\nClose this window to stop it.", flush=True)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit())
+    try:
+        if o.no_open or o.browser or not window(url):
+            o.no_open or webbrowser.open(url)
+            while True:
+                time.sleep(3600)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for l in LANES:                       # no half-made work goes on unseen
+            WAIT[l].clear()
+            j = LANES[l]
+            j and stop(j["id"])
+        shutil.rmtree(POSTERS, ignore_errors=True); note.unlink(missing_ok=True)

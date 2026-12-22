@@ -80,6 +80,9 @@ def problems(i):
         m = load(i)
     except json.JSONDecodeError as e:
         return [f"the file is not valid JSON ({e})"]
+    if "scenes" in m:                         # a story with scenes; story.py makes these
+        import story
+        return story.check(m)
     bad = []
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", i):
         bad.append("file name may use only small letters, numbers and dashes")
@@ -303,6 +306,10 @@ def approve(i, words):
     if not (WORK/i/"final.mp4").exists():
         die("nothing to approve yet")
     bad = problems(i) + technical(i)
+    if "scenes" in load(i):
+        import story
+        if not story.fresh(i, load(i)):
+            bad.append("the script or a clip changed after this video was made; make it again first")
     if bad:
         die("cannot approve: " + "; ".join(bad))
     if not re.search(rf"\bapprove {re.escape(i)}(?![\w-])", words.lower()):
@@ -363,7 +370,11 @@ def results():
 
 def night(chosen, n, hq, hours):
     c, todo = config(), ids(chosen)
+    if not chosen:
+        todo = [i for i in todo if "scenes" not in load(i)]
     for i in todo:
+        if "scenes" in load(i):
+            die(f"{i} is a story: use story.py make {i}")
         if problems(i):
             die(f"{i}: " + "; ".join(problems(i)))
     end, fails, WORKLOG = time.time()+hours*3600, 0, WORK/"night.log"
@@ -455,7 +466,7 @@ def main():
     elif o.cmd == "results": results()
     elif o.cmd == "status":
         for i in ids():
-            st = "dropped" if (WORK/i/"dropped.txt").exists() else "packed" if approved(i) and (READY/i).exists() else "approved, not packed" if approved(i) else "waiting for your OK" if (WORK/i/"final.mp4").exists() else "pick a take" if takes(i) else "not rendered"
+            st = "dropped" if (WORK/i/"dropped.txt").exists() else "packed" if approved(i) and (READY/i).exists() else "approved, not packed" if approved(i) else "waiting for your OK" if (WORK/i/"final.mp4").exists() else "a scene needs your choice in Channel Studio" if (WORK/i/"needs-you").exists() else "pick a take" if takes(i) else "not rendered"
             print(f"{i:20} {len(takes(i))} takes   {st}")
 
 

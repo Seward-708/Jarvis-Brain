@@ -1,0 +1,19 @@
+{
+ "caption": "Why should we hire you?",
+ "title": "He had one question. The cat had one answer.",
+ "description": "The interview took 16 seconds. The cup did not make it.\n\n#cat #jobinterview #officehumor #aivideo",
+ "logline": "A boss asks a cat why he should hire it. The cat looks into his eyes and pushes his cup off the table, and the boss sees a born manager.",
+ "truth": "The person who breaks things with full confidence gets the top job.",
+ "share": "Sent to a colleague with the words: this is how he got promoted.",
+ "place": "A small plain meeting room with a light wood table in the middle, seen from the side at table height, wide enough to show the front edge of the table and the grey hard floor below it",
+ "cast": [
+  {"name": "The cat", "look": "a chubby orange tabby cat with a small navy blue necktie, sitting upright on a chair at the left side of the table, front paws on the table"},
+  {"name": "The boss", "look": "a tired man of about fifty with short grey hair, a white shirt and a dark tie, sitting at the right side of the table with a closed folder in front of him", "voice": "a calm, low, tired voice"}
+ ],
+ "scenes": [
+  {"start": "new", "seconds": 4, "see": "One white coffee cup stands on the table near the front edge, close to the cat. The boss leans forward, looks at the cat and asks his question. The cat looks back at him without moving.", "who": "The boss", "line": "So, why should we hire you?", "sound": "quiet room, a chair creaks", "must": "The cat, the boss and one white cup near the edge of the table are all visible, and the boss moves his mouth"},
+  {"start": "last", "seconds": 5, "see": "The cat keeps looking at the boss, puts one front paw against the white cup and slowly pushes it to the front edge of the table. The cup tips over the edge, falls and breaks on the hard floor. The boss does not move.", "who": "", "line": "", "sound": "a cup slides slowly on wood, then loudly smashes on a hard floor", "must": "At the end the table has no cup on it, and pieces of the cup lie on the floor"},
+  {"start": "last", "seconds": 3, "see": "Silence. The boss slowly looks down at the broken cup on the floor, then back up at the cat. The cat stares at him and blinks once.", "who": "", "line": "", "sound": "silence, one short flat meow", "must": "The boss looks down and then at the cat, and the cat still sits on its chair"},
+  {"start": "last", "seconds": 4, "see": "The boss nods slowly with deep respect, still looking at the cat, and says his line with a serious face. The cat sits very straight.", "who": "The boss", "line": "You are management material.", "sound": "quiet room", "must": "The boss nods and speaks with a serious face, and the cat sits upright"}
+ ]
+}

@@ -25,19 +25,19 @@ Each channel has its own character, ideas, videos, approvals and numbers. They n
 | "friday-459 got 1200 views, 70% watched on YouTube" | Saves the numbers; Claude uses them for new ideas |
 | "Pause the robot channel" | The night job skips it; nothing is deleted |
 
-- It makes short one-shot clips with a caption. Long videos and talking narrators are not built.
+- It makes stories of 12 to 20 seconds in which people speak and the cat does not. Long videos and narrators are not built.
 - The night time (3 hours) is shared, so more channels means fewer videos each. Three active channels is a good maximum.
 - Every channel must be really different. The same videos on many channels can lose their income as repeated content.
 - Your channel plans stay on your Mac. They are not in this public repository.
 
 ## Watch it on your Mac
-Double-click **`content-studio/Open Channel Watch.command`**. It shows every channel: videos waiting, ideas, last night and numbers. It only looks and refreshes by itself. "Copy my yes" copies the words to send to Hermes or Claude. It works only on this Mac, not on your phone; there, ask Hermes "How are my channels?".
+Double-click **`content-studio/Install Channel Studio.command`** once, then open **Channel Studio** from Applications. There you read and change stories, make videos, redo one scene, say yes or no, get everything ready to upload, and enter numbers. It never posts.
 
 ## Claude and Hermes together
 
 | When | Who | What |
 |---|---|---|
-| 1:30 AM | Claude | Turns the ideas you picked into memes |
+| 1:30 AM | Claude | Makes the stories you chose, scene by scene, and checks each one |
 | Night | Your Mac | Makes the clips |
 | Night | Claude | Checks every take and drops bad ones. Low on ideas? Writes 5 new ones |
 | 8:30 AM | Hermes | Sends you the videos and the ideas |

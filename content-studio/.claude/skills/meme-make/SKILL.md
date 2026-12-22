@@ -1,6 +1,6 @@
 ---
 name: meme-make
-description: Renders takes for queued memes with LTX on the owner's Mac. Use when memes in the queue have no takes.
+description: Makes a chosen story on the owner's Mac, scene by scene, and checks every scene. Use when a story in the queue has no video.
 ---
 # Maker
 
@@ -10,6 +10,6 @@ Several channels: `python3 channels.py list`. For any channel except the cats, a
 
 1. `python3 meme.py doctor`. Fix nothing silently; report any FIX line.
 2. Obey this Mac's own GPU, memory and shutdown rules. The GPU lock is set in `config.local.json`.
-3. New idea: make one take first and look at it: `python3 meme.py night ID --takes 1`.
-4. If the idea is visible, run the rest: `python3 meme.py night ID --takes 4`.
-5. Hand over to `meme-review`. Do not judge your own takes.
+3. `python3 story.py check ID`, then `python3 story.py make ID`. It makes each scene, looks at it, and tries again up to 4 times.
+4. A scene that never works: watch the frames in `work/ID/sN/`, say what goes wrong, and make the action simpler or bigger in the script. Do not accept a clip in which the action does not happen.
+5. Hand over to `meme-review`. Do not judge your own video.

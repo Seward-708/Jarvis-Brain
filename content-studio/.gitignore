@@ -8,3 +8,6 @@ memes/ready-to-post/
 memes/config.local.json
 memes/results.csv
 channels/
+memes/brain/
+memes/.hear/
+memes/.app-venv/

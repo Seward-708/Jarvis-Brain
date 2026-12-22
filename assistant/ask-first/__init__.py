@@ -249,7 +249,8 @@ def pick_ideas(args=None, **_):
         return json.dumps({"error": f"Numbers must be from 1 to {len(ideas)}."})
     if n:
         add_picked(f.parent, [ideas[x-1] for x in n])
-    f.unlink()
+    rest = [x for k, x in enumerate(ideas, 1) if n and k not in n]      # an empty list means: I like none of them
+    f.write_text(json.dumps(rest, ensure_ascii=False)) if rest else f.unlink()
     return json.dumps({"ok": True, "channel": ch, "picked": [ideas[x-1]["caption"] for x in n],
                        "next": "Made on the next night run, if the night job is on." if n else "Claude writes new ideas on the next night run."})
 
@@ -262,7 +263,7 @@ def add_idea(args=None, **_):
     if not cap or not act or len(cap) > 60 or len(act) > 300:
         return json.dumps({"error": "It needs a caption of at most 60 letters and one sentence about what happens."})
     add_picked(root(ch)/"work", [{"caption": cap, "action": act}])
-    return json.dumps({"ok": True, "channel": ch, "next": "Made on the next night run, if the night job is on."})
+    return json.dumps({"ok": True, "channel": ch, "next": "Claude writes a full story from it on the next night run. The owner reads it before it is made."})
 
 
 def new_channel(args=None, **_):
