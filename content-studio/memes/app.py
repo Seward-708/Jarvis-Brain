@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Channel Studio: the app to read and change stories, make and redo scenes, approve, upload and learn.
 
-  app.py [--port 8765] [--browser] [--no-open]
+  app.py [--port 8765] [--browser] [--no-open | --serve]
 
 It runs only on this Mac. The owner's click is the owner's yes. It never posts: it opens the upload page.
+The work runs in a server without a window (--serve), so closing the window stops nothing. It ends by itself when nothing is left to do.
 """
-import argparse, collections, csv, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, webbrowser
+import argparse, collections, csv, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-import auto, brain, channels, meme, story
+import auto, brain, channels, helper, meme, story
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.mkdtemp(prefix="channel-watch-"))
@@ -38,16 +39,16 @@ def last_run():
     return {"when": head, "lines": lines}
 
 
-def one(i, posted):
-    d = meme.WORK/i
+def one(i):
+    d, posted = meme.WORK/i, meme.posted(i)
     try:
         m = json.loads((meme.QUEUE/f"{i}.json").read_text())
     except ValueError:
         m = {}
     final, ok = d/"final.mp4", meme.approved(i)
-    state = ("dropped" if (d/"dropped.txt").exists() else "posted" if i in posted else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
+    state = ("dropped" if (d/"dropped.txt").exists() else "posted" if len(posted) == len(meme.SITES) else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
              else "waiting" if final.exists() else "takes" if meme.takes(i) or list(d.glob("s*/take_t*.mp4")) else "new")
-    out = {"id": i, "state": state, "takes": len(meme.takes(i)), **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
+    out = {"id": i, "state": state, "posted": posted, "takes": len(meme.takes(i)), **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
     if final.exists():
         t = final.stat().st_mtime
         out.update(video=f"/video/{meme.CHANNEL}/{i}?{t:.0f}", poster=f"/poster/{meme.CHANNEL}/{i}?{t:.0f}", made=t)
@@ -79,7 +80,7 @@ def channel(n):
         nums, w = numbers(), meme.WORK
         read = lambda f: json.loads(f.read_text()) if f.exists() else []
         return {"id": n, "name": info["name"], "about": info["about"], "paused": channels.paused(n), "numbers": nums, "run": last_run(),
-                "videos": [one(i, {x["meme"] for x in nums}) for i in meme.ids()], "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "plan": info, "learned": brain.learned()}
+                "videos": [one(i) for i in meme.ids()], "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "plan": info, "learned": brain.learned()}
     except Exception as e:                    # one broken channel must not hide the others
         return {"id": n, "name": n, "about": "", "paused": False, "error": f"Could not read this channel: {e}", "numbers": [], "run": None, "videos": [], "ideas": [], "typed": [], "plan": {}, "learned": {}}
 
@@ -101,19 +102,24 @@ def data():
         ch = [channel(n) for n in channels.names()]
         use(meme.CATS)
         c = auto.cfg()
-        return {"now": time.time(), "night": {"on": auto.PLIST.exists(), "start": c["start"], "working": working()}, "hermes": HERMES["state"],
+        return {"now": time.time(), "night": {"on": auto.PLIST.exists(), "start": c["start"], "working": working()}, "hermes": HERMES["state"], "chat": helper.state(),
                 "jobs": jobs(), "hears": os.access(meme.path(c.get("hear_python") or str(meme.HERE/".hear/bin/python")), os.X_OK), "free_gb": round(shutil.disk_usage(meme.HERE).free/1e9), "channels": ch}
 
 
 # --- work that takes longer: Claude writes in one lane, the Mac makes videos in the other ---
 LANES = {"write": None, "make": None}
 WAIT = {"write": collections.deque(), "make": collections.deque()}
-DONE = collections.deque(maxlen=12)
+PAST = meme.HERE/"work/jobs.json"
+DONE = collections.deque(brain.read(PAST, []), maxlen=12)
+LAST = {"seen": time.time()}
 JL = threading.RLock()
 
 
+TELL = threading.local()                       # set while the assistant starts something: it wants to hear when it is ready
+
+
 def start(lane, n, label, cmd, about=""):
-    j = {"id": secrets.token_hex(4), "lane": lane, "channel": n, "label": label, "about": about, "cmd": cmd, "lines": [], "state": "waiting", "since": time.time()}
+    j = {"tell": getattr(TELL, "on", False), "id": secrets.token_hex(4), "lane": lane, "channel": n, "label": label, "about": about, "cmd": cmd, "lines": [], "state": "waiting", "since": time.time()}
     with JL:
         if any(x and x["cmd"] == cmd and x["channel"] == n for x in [LANES[lane], *WAIT[lane]]):
             raise ValueError("That is already being done.")
@@ -143,9 +149,28 @@ def follow(lane, j):
     with JL:
         j["state"] = "stopped" if j["state"] == "stopping" else "done" if rc == 0 else "failed"
         j["ended"] = time.time()
-        DONE.appendleft(j)
+        DONE.appendleft({k: v for k, v in j.items() if k not in ("p", "cmd")})
+        brain.write(PAST, list(DONE))
         LANES[lane] = None
     advance(lane)
+    if j["tell"] and j["state"] != "stopped":
+        ready(j)
+
+
+def ready(j):
+    """Tells the owner, and nobody else: in the chat of the app, and on Telegram when Hermes has it."""
+    v = channels.meme.channel_dir(j["channel"])/"work"/j["about"]/"final.mp4" if re.fullmatch(r"[a-z0-9][a-z0-9-]*", j["about"]) else None
+    good = j["state"] == "done"
+    t = (f"New stories are ready for {j['channel']}." if j["lane"] == "write" else f"Your video is ready: {j['about']} ({j['channel']}). Say yes or no to it.") if good else f"This did not work: {j['label']}. {(j['lines'] or [''])[-1]}"
+    show = good and v and v.exists()
+    helper.add("assistant", t, videos=[{"channel": j["channel"], "id": j["about"]}] if show else [])
+    exe = shutil.which("hermes") or shutil.which(str(Path.home()/".local/bin/hermes"))
+    if exe:
+        try:
+            r = subprocess.run([exe, "send", "--quiet", "--to", "telegram", t+(f"\nMEDIA:{v}" if show else "")], capture_output=True, text=True, timeout=180)
+            r.returncode and print("Telegram:", (r.stderr or r.stdout).strip()[-200:], flush=True)
+        except subprocess.TimeoutExpired:
+            print("Telegram: it took too long.", flush=True)
 
 
 def stop(ident):
@@ -225,7 +250,7 @@ def report():
 def do(what, n, q):
     """One button press. Runs under LOCK with the right channel selected."""
     i = str(q.get("id") or "")
-    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers"}
+    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers", "posted"}
     if what in video and q.get("kind") != "idea" and i not in meme.ids():
         raise ValueError("That video is not in this channel.")
     if what == "go":                          # the one box
@@ -302,6 +327,8 @@ def do(what, n, q):
         tell("drop", i, f"owner said no: {why or 'no reason given'}")
     elif what == "bring_back":
         (meme.WORK/i/"dropped.txt").unlink(missing_ok=True)
+    elif what == "posted":
+        tell("posted", i, q["site"])
     elif what == "numbers":
         tell("log", i, "tiktok" if q.get("site") == "tiktok" else "youtube", str(int(q["views"])), str(float(q["watched"])))
     elif what == "rules":
@@ -340,14 +367,11 @@ def do(what, n, q):
 
 def ask_hermes():
     while True:
-        exe = shutil.which("hermes") or shutil.which(str(Path.home()/".local/bin/hermes"))
         try:
-            r = subprocess.run([exe, "gateway", "service-status"], capture_output=True, text=True, timeout=30) if exe else None
-            j = json.loads(r.stdout.strip().splitlines()[-1]) if r else None
-            HERMES["state"] = "missing" if not exe else "on" if j.get("installed") else "off"
-        except Exception:
-            HERMES["state"] = "unknown"
-        time.sleep(120)
+            helper.call("/v1/toolsets"); HERMES["state"] = "on"
+        except ValueError:
+            HERMES["state"] = "off" if shutil.which("hermes") or shutil.which(str(Path.home()/".local/bin/hermes")) else "missing"
+        time.sleep(15)
 
 
 def media(kind, n, i, scene=None, seed=None):
@@ -382,6 +406,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def trusted(self):
+        LAST["seen"] = time.time()
         return secrets.compare_digest(self.headers.get("X-Key", ""), KEY)
 
     def do_POST(self):
@@ -394,9 +419,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             what, n = str(q["do"]), str(q.get("channel") or meme.CATS)
             if n not in channels.names():
                 raise ValueError("There is no such channel.")
-            with LOCK:
-                use(n)
-                out = do(what, n, q)
+            if what in ("say", "answer", "hush", "new_chat"):        # the chat waits for nothing else
+                out = {"say": lambda: helper.say(text(q, "text", 4000)), "answer": lambda: helper.answer(str(q["id"]), q["yes"] is True), "hush": helper.stop, "new_chat": helper.fresh}[what]()
+            else:
+                with LOCK:
+                    use(n); TELL.on = q.get("tell") is True
+                    out = do(what, n, q)
             code, out = 200, {"ok": True, **(out or {})}
         except (ValueError, KeyError, TypeError, RuntimeError, OSError) as e:
             code, out = 400, {"ok": False, "why": str(e) or "That did not work."}
@@ -437,6 +465,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.reply(206 if r else 200, body, kind, Accept_Ranges="bytes", **({"Content_Range": f"bytes {a}-{b}/{size}"} if r else {}))
 
 
+def alive(note):
+    """The studio that already runs, or nothing."""
+    k = brain.read(note, {})
+    try:
+        r = urllib.request.Request(f"http://127.0.0.1:{int(k['port'])}/data", headers={"X-Key": k["key"]})
+        urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=20).read()
+        return k
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+
+
 def window(url):
     """A real window when pywebview is installed (the app installs it). Otherwise the browser."""
     try:
@@ -454,20 +493,32 @@ def window(url):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--port", type=int, default=8765); a.add_argument("--no-open", action="store_true"); a.add_argument("--browser", action="store_true")
+    a.add_argument("--port", type=int, default=8765); a.add_argument("--no-open", action="store_true"); a.add_argument("--serve", action="store_true"); a.add_argument("--browser", action="store_true")
     o = a.parse_args()
     note = meme.HERE/"work/app.json"
     note.parent.mkdir(exist_ok=True)
+    if not (o.no_open or o.serve):            # the window: it only shows what the server does
+        k = alive(note)
+        if not k:
+            with open(meme.HERE/"work/app.log", "a") as log:
+                subprocess.Popen([sys.executable, __file__, "--serve", "--port", str(o.port)], cwd=meme.HERE, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+            for _ in range(60):
+                time.sleep(0.25); k = alive(note)
+                if k: break
+            else:
+                sys.exit("The studio did not start. See work/app.log.")
+        url = f"http://127.0.0.1:{k['port']}/#{k['key']}"
+        threading.Thread(target=lambda: [(alive(note), time.sleep(20)) for _ in iter(int, 1)], daemon=True).start()
+        if o.browser or not window(url):
+            webbrowser.open(url)              # an open page keeps the server awake
+        sys.exit()
+    if o.serve and alive(note):
+        sys.exit("Channel Studio is already running.")
     s, first = None, o.port
     while not s:
         try:
             s = http.server.ThreadingHTTPServer(("127.0.0.1", o.port), Handler)
         except OSError:
-            k = brain.read(note, {})
-            if k.get("port") == o.port:       # already open: show the same one again
-                print("Channel Studio is already open.")
-                o.no_open or webbrowser.open(f"http://127.0.0.1:{o.port}/#{k['key']}")
-                sys.exit()
             o.port += 1                       # another program uses this port
             if o.port > first+20:
                 sys.exit("No free port.")
@@ -477,13 +528,11 @@ if __name__ == "__main__":
     url = f"http://127.0.0.1:{o.port}/#{KEY}"
     threading.Thread(target=ask_hermes, daemon=True).start()
     threading.Thread(target=s.serve_forever, daemon=True).start()
-    print(f"Channel Studio: {url}\nClose this window to stop it.", flush=True)
+    print(f"Channel Studio: {url}", flush=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit())
     try:
-        if o.no_open or o.browser or not window(url):
-            o.no_open or webbrowser.open(url)
-            while True:
-                time.sleep(3600)
+        while not o.serve or time.time()-LAST["seen"] < 150 or any(LANES.values()) or any(WAIT.values()) or helper.NOW["busy"]:
+            time.sleep(5)
     except KeyboardInterrupt:
         pass
     finally:

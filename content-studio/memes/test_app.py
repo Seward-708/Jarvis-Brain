@@ -8,6 +8,7 @@ C = T/"studio/channels/robot"; (C/"queue").mkdir(parents=True); (C/"channel.json
 d = S/"work/friday-459"; d.mkdir(parents=True)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=24:d=1", "-f", "lavfi", "-i", "sine=d=1", "-shortest", "-pix_fmt", "yuv420p", "-preset", "ultrafast", str(d/"final.mp4")], check=True)
 (S/"work/meeting").mkdir(); (S/"work/meeting/dropped.txt").write_text("<b>bad</b>")
+(S/"work/last-day").mkdir(parents=True, exist_ok=True); (S/"work/last-day/posted.json").write_text('{"tiktok": "2026-12-01"}')
 (S/"results.csv").write_text("date,meme,site,views,percent_watched\n2026-12-01,last-day,youtube,100,60\n2026-12-02,last-day,youtube,900,82\n")
 snap = lambda: sorted((str(f.relative_to(T)), f.stat().st_mtime_ns) for f in T.rglob("*") if f.is_file() and "__pycache__" not in str(f))
 (T/"ltx").write_text(f'''#!{sys.executable}

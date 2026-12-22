@@ -1,0 +1,31 @@
+#!/bin/bash
+# Is the whole assistant ready? Changes nothing. Shows no keys.
+cd "$(dirname "$0")"; H="${HERMES_HOME:-$HOME/.hermes}"; bad=0
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
+say() { if [ "$1" = 0 ]; then echo "OK    $2"; else echo "FIX   $2: $3"; bad=1; fi; }
+opt() { if [ "$1" = 0 ]; then echo "OK    $2"; else echo "LATER $2: $3"; fi; }
+command -v hermes >/dev/null; say $? "Hermes" "it is not installed"
+[ -f "$H/plugins/ask-first/__init__.py" ] && cmp -s ask-first/__init__.py "$H/plugins/ask-first/__init__.py"; say $? "Asks before it does anything" "run: bash setup.sh"
+python3 test_guard.py >/dev/null 2>&1; say $? "The lock on your private files" "run: python3 test_guard.py"
+M=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["memes"])' "$H/assistant.json" 2>/dev/null); [ "$M" = "$(cd ../content-studio/memes && pwd)" ]; say $? "Knows this studio" "it points to another folder. Run: bash setup.sh"
+python3 - "$H/.env" <<'PY'
+import sys, urllib.request
+k = next(l.split("=", 1)[1].strip() for l in open(sys.argv[1]) if l.startswith("API_SERVER_KEY="))
+p = next((l.split("=", 1)[1].strip() for l in open(sys.argv[1]) if l.startswith("API_SERVER_PORT=")), "8642")
+urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(f"http://127.0.0.1:{p}/v1/toolsets", headers={"Authorization": "Bearer "+k}), timeout=10).read()
+PY
+say $? "Is running, and the app can talk to it" "run: hermes gateway install --if-missing --start-now --start-on-login" 2>/dev/null
+echo "      Asking its brain one question..."
+A=$(python3 - <<'PY'
+import subprocess
+try:
+    r = subprocess.run(["hermes", "-z", "Answer with only the word READY."], capture_output=True, text=True, timeout=240); print(r.stdout if r.returncode == 0 else "")
+except (subprocess.TimeoutExpired, OSError): pass
+PY
+); grep -qi ready <<<"$A"; say $? "Its brain answers" "the local AI model does not answer. Run: hermes doctor"
+command -v claude >/dev/null; say $? "Claude, who writes and checks" "Claude Code is not found"
+grep -qE '^TELEGRAM_BOT_TOKEN=.+' "$H/.env" 2>/dev/null; opt $? "Telegram" "run: hermes gateway setup"
+hermes cron list 2>/dev/null | grep -q assistant-morning; opt $? "Morning and evening message" "after Telegram, run: bash setup.sh --schedule"
+grep -q '"mail": true' "$H/assistant.json" 2>/dev/null; opt $? "Reads mail and calendar" "run: bash setup.sh --mail"
+[ $bad = 0 ] && echo "The assistant is ready." || echo "Not ready. See the FIX lines."
+exit $bad

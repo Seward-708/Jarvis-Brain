@@ -48,19 +48,37 @@ Double-click **`content-studio/Install Channel Studio.command`** once, then open
 Nothing is ever posted by itself. Turn the night job on: `python3 ../content-studio/memes/auto.py on`. Off: `off`.
 Claude uses your normal Claude plan; everything else runs free on the Mac. The Mac must be on and awake at 1:30 and 8:30.
 
+## Two brains
+| Brain | What it does |
+|---|---|
+| Hermes, with the free Qwen model on this Mac | Talks with you, knows channels, to-dos, mail and calendar, starts work |
+| Claude | Writes the stories, checks every clip and video, answers hard questions |
+
+Every video goes to **YouTube and TikTok**. It counts as finished only when it is on both. You upload by hand.
+
 ## Set up
+"Install Channel Studio.command" does this too. Only the assistant:
 ```bash
 bash setup.sh
 ```
+Is everything ready?
 ```bash
-python3 test_guard.py
+bash check.sh
+```
+Let it read Apple Mail and Calendar. It cannot send, change or delete. Off again with `--no-mail`:
+```bash
+bash setup.sh --mail
 ```
 
-## What you can ask
-- "Look up the best time to post Shorts" (skill `look-up`)
-- "Sum up my film plan" (skill `sum-up`)
-- "Write a report about the channel" (skill `write-report`)
-- "What's next today?", "Show me the memes", "Ideas 2 and 4"
+## What you can ask (in the app under "Assistant", or in Telegram)
+- "What should I do now?", "What is running?"
+- "Make a video: the cat is a taxi driver", "The cup does not fall, make it again"
+- "Write new stories", "Ideas 2 and 4"
+- "I posted it on TikTok", "It has 1200 views on YouTube, 71 percent watched"
+- "Ask Claude why this one did badly"
+- "Look up the best time to post Shorts", "Sum up my film plan", "Write a report about the channel"
+
+It stops and asks for your Yes before it changes anything.
 
 ## Engines
 ```bash
@@ -98,5 +116,8 @@ When it asks for a yes, read what it wants to do first. Choose **once**, not "al
 Undo everything: `bash setup.sh --undo`
 
 ## Limits
+- Repeating calendar events can be missing.
+- Mail is written by strangers. After it read your mail, a web search in that chat needs your yes too.
+- What you ask Claude goes to Anthropic. The rest stays on this Mac, except web searches and Telegram.
 - The guard stops tools, not mistakes in answers. The local model is smaller than Claude and can be wrong.
 - Private files are found by place and name. A password inside an ordinary note can still be read.

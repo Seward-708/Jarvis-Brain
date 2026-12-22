@@ -135,3 +135,26 @@ h1 { font-size: clamp(1.7rem, 1.2rem + 1.3vw, 2.4rem); font-weight: 560; line-he
 .watch .acts .main { min-width: 120px; text-align: center; }
 @media (max-width: 760px) { .box > div, .watch { grid-template-columns: minmax(0, 1fr); } .watch video { height: auto; width: 100%; } .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 .front main > .link { display: block; width: 100%; }
+
+/* the assistant */
+.tabs { display: flex; gap: 26px; }
+.tabs .tab { font: inherit; font-weight: 600; font-size: 1.1rem; color: var(--soft); background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 0; cursor: pointer; }
+main .tabs [aria-current] { color: var(--ink); border-color: var(--mark); }
+.chat { display: grid; gap: 16px; justify-items: start; padding-top: clamp(24px, 6vh, 64px); max-width: 760px !important; }
+.chat .box { width: 100%; padding: 14px 0 0; }
+.msg { max-width: 62ch; overflow-wrap: anywhere; }
+.msg p { white-space: pre-wrap; }
+.msg .pic { width: 200px; margin-top: 12px; border: 0; padding: 0; cursor: pointer; }
+.msg.you { justify-self: end; background: var(--line); padding: 10px 16px; border-radius: 14px; }
+.msg.note { color: var(--soft); font-size: 15px; }
+.yesno { width: 100%; border: 2px solid var(--mark); border-radius: 14px; padding: 16px 18px; overflow-wrap: anywhere; }
+.yesno p { white-space: pre-wrap; } .yesno .acts { margin: 14px 0 0; }
+.off { color: var(--mark); }
+
+/* two places for every video */
+.sites { display: grid; gap: 26px; width: 100%; margin-bottom: 12px; }
+.sites h2 { font-size: 1.15rem; } .sites .acts { margin: 10px 0 0; }
+table { border-collapse: collapse; width: 100%; max-width: 760px; margin-top: 26px; }
+th, td { text-align: left; padding: 12px 18px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { color: var(--soft); font-weight: 500; font-size: 15px; } tbody th { font-weight: 600; }
+td b, td span { display: block; } td span { color: var(--soft); font-size: 15px; }

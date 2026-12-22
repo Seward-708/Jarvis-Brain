@@ -13,6 +13,7 @@
   meme.py approve ID --words "..."       save the owner's own approval message
   meme.py pack ID                        copy an approved video to ready-to-post (never uploads)
   meme.py status
+  meme.py posted ID youtube|tiktok        the owner uploaded it there
   meme.py log ID youtube|tiktok VIEWS PERCENT_WATCHED
                                          record real numbers after posting
   meme.py results                        what worked, best first
@@ -336,10 +337,33 @@ def pack(i):
     dest.mkdir(parents=True)
     shutil.copy2(WORK/i/"final.mp4", dest/f"{i}.mp4")
     (dest/"text-to-paste.txt").write_text(
-        f"TITLE\n{m['title']}\n\nDESCRIPTION\n{m['description']}\n\n"
+        f"YOUTUBE TITLE\n{m['title']}\n\nYOUTUBE DESCRIPTION\n{m['description']}\n\nTIKTOK CAPTION\n{m['description']}\n\n"
         "BEFORE YOU POST\n- YouTube: answer Yes to the altered or synthetic content question.\n"
         "- TikTok: turn ON the AI-generated content label.\n- Set audience: not made for kids, unless it is.\n")
     print(f"Ready to upload by hand: {dest}")
+
+
+SITES = ("youtube", "tiktok")
+
+
+def posted(i):
+    """Where the owner uploaded it. Every video goes to both; numbers from a site prove it is there too."""
+    f, r = WORK/i/"posted.json", ROOT/"results.csv"
+    on = json.loads(f.read_text()) if f.exists() else {}
+    if r.exists():
+        for x in csv.DictReader(open(r)):
+            if x["meme"] == i:
+                on.setdefault(x["site"], x["date"])
+    return {k: on[k] for k in SITES if k in on}
+
+
+def mark_posted(i, site):
+    ids([i])
+    if not (READY/i).exists():
+        die(f"{i} is not approved and packed")
+    (WORK/i/"posted.json").write_text(json.dumps({**posted(i), site: str(datetime.date.today())}))
+    left = [k for k in SITES if k not in posted(i)]
+    print(f"Saved. Still to upload: {', '.join(left)}" if left else "Saved. It is on both.")
 
 
 def log(i, site, views, watched):
@@ -434,6 +458,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = a.add_subparsers(dest="cmd", required=True)
     s.add_parser("doctor"); s.add_parser("status"); s.add_parser("results")
+    x = s.add_parser("posted"); x.add_argument("id"); x.add_argument("site", choices=SITES)
     x = s.add_parser("log"); x.add_argument("id"); x.add_argument("site", choices=["youtube", "tiktok"])
     x.add_argument("views", type=int); x.add_argument("watched", type=float)
     x = s.add_parser("check"); x.add_argument("ids", nargs="*")
@@ -462,6 +487,7 @@ def main():
     elif o.cmd == "report": report(o.id)
     elif o.cmd == "approve": approve(o.id, o.words)
     elif o.cmd == "pack": pack(o.id)
+    elif o.cmd == "posted": mark_posted(o.id, o.site)
     elif o.cmd == "log": log(o.id, o.site, o.views, o.watched)
     elif o.cmd == "results": results()
     elif o.cmd == "status":

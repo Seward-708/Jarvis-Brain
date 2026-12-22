@@ -135,8 +135,11 @@ function storyPage(x, v) {                                   // x: the story. v:
   out.push(el("div", { className: "cols" }, left, side));
   return out;
 }
-const uploadActs = v => [btn("Copy title", () => copy(v.title, "Title copied."), "act main"), btn("Copy description", () => copy(v.description, "Description copied.")), btn("Show the file", async () => { const r = await send("show_file", { id: v.id }); r && tell(r.file); }),
-  btn("Open YouTube", () => send("upload_page", { site: "youtube" }, "YouTube: say Yes to altered or synthetic content.")), btn("Open TikTok", () => send("upload_page", { site: "tiktok" }, "TikTok: turn on the AI-generated label.")), btn("I posted it", () => go("numbers")), btn("Take back my yes", () => send("unapprove", { id: v.id }, "It waits for you again."), "link")];
+const LABEL = { youtube: "YouTube", tiktok: "TikTok" };
+const uploadActs = v => [el("div", { className: "sites" }, ["youtube", "tiktok"].map(x => el("section", {}, el("h2", {}, LABEL[x]), v.posted[x] ? el("p", {}, `Posted, ${v.posted[x]}.`) : [
+    el("p", {}, x === "youtube" ? "Say Yes to altered or synthetic content." : "Turn on the AI-generated content label."),
+    el("div", { className: "acts" }, btn("Open " + LABEL[x], () => send("upload_page", { site: x }), "act main"), x === "youtube" && btn("Copy title", () => copy(v.title, "Title copied.")), btn(x === "youtube" ? "Copy description" : "Copy caption", () => copy(v.description, "Copied.")), btn("I posted it here", () => send("posted", { id: v.id, site: x }, "Saved.")))]))),
+  btn("Show the file", async () => { const r = await send("show_file", { id: v.id }); r && tell(r.file); }), btn("Take back my yes", () => send("unapprove", { id: v.id }, "It waits for you again."), "link")];
 
 function oldPage(v) {                                        // one-shot clips from before, and rough ideas
   const st = stage(v), a = { waiting: [btn("Yes, this one is good", () => send("approve", { id: v.id }, "Approved. It is ready to upload."), "act main"), btn("No", () => send("reject", { id: v.id }, "Refused."))], upload: uploadActs(v), dropped: [btn("Bring it back", () => send("bring_back", { id: v.id }, "It is back."))] }[st] || [];
@@ -155,13 +158,14 @@ function writePage() {
       (() => { const t = field("Your rules for every story", k.owner_rules, true); return el("div", { className: "form" }, t, el("div", {}, btn("Save my rules", () => send("rules", { notes: t.querySelector("textarea").value }, "Saved. The writer puts your rules above all others.")))); })())];
 }
 function numbersPage() {
-  const c = C(), top = Math.max(1, ...c.numbers.map(n => n.watched)), done = c.videos.filter(v => ["upload", "posted"].includes(stage(v)));
+  const c = C(), done = c.videos.filter(v => Object.keys(v.posted || {}).length);
   const pick = el("select", {}, done.map(v => el("option", { value: v.id }, v.caption))), site = el("select", {}, el("option", { value: "youtube" }, "YouTube"), el("option", { value: "tiktok" }, "TikTok"));
   const views = field("Views", "", false, { type: "number", min: 0, required: true }), pct = field("Average watched, percent", "", false, { type: "number", min: 0, max: 200, required: true });
   return [el("h1", {}, "Numbers"), el("p", { className: "lead" }, c.numbers.length < 10 ? `${c.numbers.length} of 10 numbers. The writer reads them already, but wait for 10 before you judge.` : "The writer reads these before every new story."),
-    el("div", { style: "margin-top:26px" }, c.numbers.map((n, k) => el("div", { className: "bar" + (k ? "" : " top") }, el("div", {}, el("span", {}, `${c.videos.find(v => v.id === n.meme)?.caption || n.meme}, ${n.site === "tiktok" ? "TikTok" : "YouTube"}`), el("b", {}, `${n.watched}% watched, ${n.views.toLocaleString()} views`)), el("i", { style: `width:${n.watched / top * 100}%` })))),
+    c.numbers.length > 0 && el("table", {}, el("thead", {}, el("tr", {}, ["Video", "YouTube", "TikTok"].map(x => el("th", {}, x)))), el("tbody", {}, [...new Set(c.numbers.map(n => n.meme))].map(i => el("tr", {}, el("th", {}, c.videos.find(v => v.id === i)?.caption || i),
+      ["youtube", "tiktok"].map(x => { const n = c.numbers.find(n => n.meme === i && n.site === x); return el("td", {}, n ? [el("b", {}, `${n.watched}% watched`), el("span", {}, `${n.views.toLocaleString()} views`)] : "No numbers"); }))))),
     el("section", { className: "block" }, el("h2", {}, "Add numbers"), done.length ? el("form", { className: "form", onsubmit: async e => { e.preventDefault(); if (await send("numbers", { id: pick.value, site: site.value, views: views.querySelector("input").value, watched: pct.querySelector("input").value }, "Saved.")) redraw(); } },
-      el("label", {}, "Video", pick), el("label", {}, "Where", site), views, pct, el("div", {}, el("button", { className: "act main" }, "Save"))) : el("p", { className: "empty" }, "Approve and post a video first."))];
+      el("label", {}, "Video", pick), el("label", {}, "Where", site), views, pct, el("div", {}, el("button", { className: "act main" }, "Save"))) : el("p", { className: "empty" }, "Post a video first, then press I posted it here."))];
 }
 const PLAN = [["name", "Name"], ["about", "What the channel is about"], ["look", "What is the same in every video"], ["idea", "What makes a story right for this channel"], ["language", "Language"]];
 function planForm(plan, extra, b, run) {
@@ -196,18 +200,36 @@ function homePage() {
     ...live.map(j => { const v = mine.find(x => x.id === j.about); return card(blank(j.state === "waiting" ? "Next in line" : "Working"), v ? v.caption : j.label, j.state === "waiting" ? "It starts by itself." : `${j.lines.at(-1) || "Starting."} Started ${mins(j.since)}.`, [btn("Stop", () => send("stop", { job: j.id }), "link")], "live"); }),
     ...dead.map(j => card(blank("Stopped"), j.label, (j.lines.at(-1) || "It stopped without a message.").replace("STOP: ", ""), [btn("Try again", async () => { open["seen" + j.id] = 1; await send(j.about.startsWith("typed:") ? "go" : "finish", { id: j.about, thought: j.about.slice(6) }); redraw(); }, "act main"), report()], "wrong")),
     ...at("waiting").map(v => card(pic(v), v.caption, "Ready. Watch it.", null, "ready")),
+    ...at("upload").map(v => card(pic(v), v.caption, `Approved. Upload it to ${["youtube", "tiktok"].filter(x => !v.posted[x]).map(x => LABEL[x]).join(" and ")}.`, null)),
     ...mine.filter(v => ["stuck", "changed", "new"].includes(stage(v)) && !on(v.id) && !dead.some(j => j.about === v.id)).map(v => card(blank(v.stuck ? "Not good enough" : "Not finished"), v.caption, v.stuck ? "The clips never showed the action well, so I did not give you a bad video." : v.logline || "Ready to make.", [btn(v.stuck ? "Try again" : "Make it", () => send("finish", { id: v.id }), "act main"), btn("Throw away", () => send("reject", { id: v.id }), "link")])),
     ...(c.typed || []).filter(x => !on("typed:" + x) && !dead.some(j => j.about === "typed:" + x)).map(x => card(blank("Not started"), x, "The app was closed before this was written.", [btn("Go on", () => send("go", { thought: x }), "act main"), btn("Throw away", () => send("forget", { thought: x }), "link")])),
-    ...at("upload").map(v => card(pic(v), v.caption, "Approved. Upload it.", null)), ...at("posted").map(v => card(pic(v), v.caption, "Posted.", null))];
-  return [el("form", { className: "box", onsubmit: e => { e.preventDefault(); run(); } }, el("h1", {}, "What happens to the cat today?"), el("div", {}, t, el("button", { className: "act main" }, "Make the video"))),
+    ...at("posted").map(v => card(pic(v), v.caption, "On YouTube and TikTok.", null))];
+  return [tabs(), el("form", { className: "box", onsubmit: e => { e.preventDefault(); run(); } }, el("h1", {}, "What happens to the cat today?"), el("div", {}, t, el("button", { className: "act main" }, "Make the video"))),
     cards.length ? el("div", { className: "cards" }, cards) : el("p", { className: "empty" }, "Type one sentence. The story, the scenes, the voices and the check happen by themselves. The finished video shows up here."),
     el("p", { className: "more" }, btn("Scripts, numbers and settings", () => go("write"), "link"), Object.assign(report(), { className: "link" }), btn("Get the newest version", async () => { const r = await send("update"); r && tell(r.new ? "New version is here. Close the app and open it again." : "You have the newest version."); }, "link"))];
+}
+// --- the assistant ---
+const tabs = () => el("nav", { className: "tabs", ariaLabel: "Pages" }, ["", "chat"].map(v => { const b = btn(v ? "Assistant" : "Videos", () => go(v), "tab"); if (view === v) b.setAttribute("aria-current", "page"); return b; }));
+function chatPage() {
+  const h = D.chat, t = el("textarea", { rows: 1, id: "box", ariaLabel: "Message to the assistant", placeholder: "What should I do now?" });
+  const say = async w => { const said = w || t.value; t.value = ""; if (!await send("say", { text: said })) $("box").value = said; };
+  t.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); say(); } };
+  const clip = x => { const v = D.channels.find(c => c.id === x.channel)?.videos.find(v => v.id === x.id); if (!v?.video) return null; const b = btn("", () => { chan = x.channel; go("watch:" + v.id); }, "pic"); b.append(el("img", { src: v.poster, alt: "" })); b.ariaLabel = "Watch " + v.caption; return b; };
+  const off = D.hermes === "missing" ? "Hermes is not installed on this Mac." : D.hermes === "off" ? "The assistant is not running yet. Run the install line again, or ask Claude." : "";
+  return [tabs(), el("div", { className: "chat" },
+    !h.said.length && el("div", {}, el("h1", {}, "What do you need?"), el("p", { className: "lead" }, "It knows your channels and to-dos. It asks before it changes anything."), el("div", { className: "acts" }, ["What should I do now?", "Make a video: the cat is a taxi driver", "What is running?", "Sum up my emails"].map(x => btn(x, () => say(x), "act")))),
+    off && el("p", { className: "off" }, off),
+    h.said.map(m => el("div", { className: "msg " + m.who }, el("p", {}, m.text), (m.videos || []).map(clip))),
+    h.ask ? el("div", { className: "yesno" }, el("p", { className: "small" }, "It wants to do this:"), el("p", {}, h.ask.text), el("div", { className: "acts" }, btn("Yes", () => send("answer", { id: h.ask.id, yes: true }), "act main"), btn("No", () => send("answer", { id: h.ask.id, yes: false }), "act")))
+      : h.busy && el("p", { className: "msg note" }, "Thinking on your Mac. ", btn("Stop", () => send("hush"), "link")),
+    el("form", { className: "box", onsubmit: e => { e.preventDefault(); say(); } }, el("div", {}, t, el("button", { className: "act main", disabled: h.busy }, "Send"))),
+    h.said.length > 0 && !h.busy && btn("Start a new chat", () => send("new_chat"), "link"))];
 }
 function watchPage(v) {
   const st = stage(v), s = v.story, w = el("textarea", { rows: 2, placeholder: "the cup does not really fall" });
   const judge = st === "waiting" ? [el("p", { className: "lead" }, "Is it good enough to post?"), el("div", { className: "acts" }, btn("Yes", () => send("approve", { id: v.id }, "Approved. Now upload it."), "act main")),
       el("div", { className: "ask", style: "margin-top:26px" }, el("label", {}, "No? Say what is wrong.", w), el("div", { className: "acts", style: "margin:0" }, btn("Make it better", async () => { if (await send("better", { id: v.id, wish: w.value }, "Working on it.")) go(""); }), btn("Throw it away", async () => { if (await send("reject", { id: v.id, why: w.value }, "Gone. The next ones learn from your reason.")) go(""); }, "link")))]
-    : st === "upload" ? [el("p", { className: "lead" }, "You said yes. Upload it by hand, with the AI label on."), el("div", { className: "acts" }, uploadActs(v))]
+    : st === "upload" ? [el("p", { className: "lead" }, "You said yes. Upload it to both by hand."), el("div", { className: "acts" }, uploadActs(v))]
     : st === "making" ? [el("p", { className: "lead" }, "It is being made again.")] : [el("p", { className: "lead" }, st === "posted" ? "Posted." : "The script changed after this video."), el("div", { className: "acts" }, st !== "posted" && btn("Make it again", async () => { if (await send("finish", { id: v.id })) go(""); }, "act main"))];
   return [btn("Back to my videos", () => go(""), "link"), el("div", { className: "watch" }, el("video", { src: v.video, poster: v.poster, controls: true, autoplay: st === "waiting", playsInline: true }), el("div", {}, el("h1", {}, v.caption), judge,
     v.seen?.why && st === "waiting" && el("p", { className: "small", style: "margin-top:26px" }, "What the checker saw: " + (v.seen.ok ? v.seen.happens : v.seen.why)), el("p", { style: "margin-top:14px" }, btn("Open the scenes", () => go("video:" + v.id), "link"))))];
@@ -216,22 +238,23 @@ function watchPage(v) {
 function draw() {
   if (!D) return;
   const c = C(); let [k, id] = view.split(/:(.*)/), x = k === "idea" ? c.ideas.find(i => i.id === id) : ["video", "watch"].includes(k) ? c.videos.find(v => v.id === id) : null;
-  if (["idea", "video", "watch"].includes(k) && (!x || (k === "watch" && !x.video)) || k && k !== "watch" && !STUDIO.includes(k)) {
+  if (["idea", "video", "watch"].includes(k) && (!x || (k === "watch" && !x.video)) || k && !["watch", "chat"].includes(k) && !STUDIO.includes(k)) {
     if (edit) { edit = null; tell("This story changed, so your open edit was closed."); }
     view = k === "watch" || !k ? "" : "write"; return draw();
   }
   document.body.classList.toggle("front", !STUDIO.includes(k));
   if (STUDIO.includes(k)) { drawSide(); drawWork(); } else $("work").replaceChildren();
-  const sig = JSON.stringify([view, open, k || [D.jobs, c.videos, c.typed, Math.floor(Date.now() / 60000)], !!edit, edit?.scenes.length, x && [x, stage(x), jobOf(x)?.id], x ? 0 : [c.numbers, c.learned, c.plan, c.paused, D.night.on]]);
+  const sig = JSON.stringify([view, open, k === "chat" ? [D.chat, D.hermes] : k || [D.jobs, c.videos, c.typed, Math.floor(Date.now() / 60000)], !!edit, edit?.scenes.length, x && [x, stage(x), jobOf(x)?.id], x ? 0 : [c.numbers, c.learned, c.plan, c.paused, D.night.on]]);
   if (sig === drawn) return;
   const typing = $("main").contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName), playing = [...$("main").querySelectorAll("video")].some(v => !v.paused);
   if (drawn && ((typing && document.activeElement.id !== "box") || playing || edit)) return;             // never pull a page away from under the owner; go() and buttons clear this
   const kept = $("box")?.value, held = document.activeElement?.id === "box";
   drawn = sig;
-  $("main").replaceChildren(...(c.error ? [el("p", { className: "do bad" }, c.error)] : !k ? homePage() : k === "watch" ? watchPage(x) : k === "write" ? writePage() : k === "numbers" ? numbersPage() : k === "settings" ? settingsPage() : k === "new" ? newPage()
+  $("main").replaceChildren(...(c.error ? [el("p", { className: "do bad" }, c.error)] : !k ? homePage() : k === "chat" ? chatPage() : k === "watch" ? watchPage(x) : k === "write" ? writePage() : k === "numbers" ? numbersPage() : k === "settings" ? settingsPage() : k === "new" ? newPage()
     : x.scenes || x.story ? storyPage(x.story || x, k === "video" ? x : null)
     : k === "video" ? oldPage(x) : [el("h1", {}, x.caption), el("p", { className: "lead" }, x.action || ""), el("p", { className: "do" }, "This is an old short idea, not a full story."), el("div", { className: "acts" }, btn("Build a story from it", async () => { await send("complete", { thought: x.caption + ". " + (x.action || "") }, "The writer is on it."); await send("refuse", { id, why: "" }); }, "act main"), btn("Remove", () => send("refuse", { id, why: "it was not a full story" })))]).flat().filter(Boolean));
   if (kept && $("box")) $("box").value = kept;
+  if (k === "chat" && D.chat.said.length) $("box").scrollIntoView({ block: "end" });
   if (held) $("box")?.focus({ preventScroll: true });
 }
 $("back").onclick = () => go("");
@@ -243,6 +266,6 @@ async function load(once) {
     if (r.status === 403) { $("main").replaceChildren(el("p", { className: "do" }, "Open this from the Channel Studio app.")); return; }
     D = await r.json(); draw();
   } catch { if (D) $("work").replaceChildren(el("div", {}, el("p", { className: "bad" }, "Channel Studio is closed. Open it again."))); }
-  wait = setTimeout(load, D?.jobs.some(j => j.state === "working") ? 2000 : 6000);
+  wait = setTimeout(load, view === "chat" && D?.chat.busy ? 800 : D?.jobs.some(j => j.state === "working") ? 2000 : 6000);
 }
 load();

@@ -42,6 +42,22 @@ more.update({"two channels: no guessing which one": B(meme="cat")["action"] == "
  "tricky channel names are blocked": B(meme="cat", channel="../memes")["action"] == "block",
  "own idea and picked idea are both kept, in the right channel": [x["caption"] for x in P] == ["Mine", "R1"] and "Mine" not in (m/"work/picked.json").read_text(),
  "my_day shows every channel": [x["channel"] for x in day["channels"]] == ["cats", "robot"]})
+for i in ("one", "both"): (m/"ready-to-post"/i).mkdir(parents=True); (m/"work"/i).mkdir(); (m/"queue"/f"{i}.json").write_text("{}")
+(m/"work/one/posted.json").write_text('{"youtube": "x"}'); (m/"work/both/posted.json").write_text('{"youtube": "x"}'); (m/"results.csv").write_text("date,meme,site,views,percent_watched\nx,both,tiktok,5,50\n")
+up = g.one_channel("cats"); B2 = T/"bin"; B2.mkdir(); (B2/"claude").write_text("#!/bin/bash\nprintf '%s ' \"$@\""); (B2/"claude").chmod(0o755); os.environ["PATH"] = f"{B2}:{os.environ['PATH']}"
+said = json.loads(g.ask_claude({"question": "why?"})).get("claude_says", "")
+more.update({"a video is finished only when it is on both places": up.get("to_upload") == [{"meme": "one", "still_missing_on": ["tiktok"]}],
+ "Claude as second brain: asks first, gets no tools": g.guard(tool_name="ask_claude", args={"question": "why?"})["action"] == "approve" and "Anthropic" in g.guard(tool_name="ask_claude", args={"question": "why?"})["message"] and "--strict-mcp-config --tools" in said and "why?" in said})
+S = lambda t, sid, **a: (g.guard(tool_name=t, args=a, session_id=sid) or {"action": "free"})
+free = S("web_search", "a", query="x")["action"]; S("tool_call", "a", name="my_mail", arguments={})
+mv = S("make_video", "b", channel="robot", idea="it cooks")
+more.update({"after reading mail, a web search needs a yes, in that chat only": free == "free" and S("web_search", "a", query="x")["action"] == "approve" and S("web_search", "b", query="x")["action"] == "free" and S("tool_call", "a", name="web_search", arguments={"query": "x"})["action"] == "approve",
+ "mail stays off until the owner turns it on": "Not connected" in g.my_mail({}),
+ "making a video asks in plain words, a new yes each time": mv["action"] == "approve" and "it cooks" in mv["message"] and "robot" in mv["message"] and mv["rule_key"] != S("make_video", "b", channel="robot", idea="it cooks")["rule_key"],
+ "changing a video and stopping work ask too": S("change_video", "b", meme="cat")["action"] == S("write_stories", "b")["action"] == S("stop_work", "b")["action"] == "approve",
+ "hidden extra words in a request are shown": "evil" in S("make_video", "b", idea="x", other="evil")["message"],
+ "the key of the app window is private": S("read_file", "b", path=str(m/"work/app.json"))["action"] == "block",
+ "the mail scripts hold no word that sends or deletes": not any(w in (g.mac.MAIL+g.mac.CALENDAR).lower() for w in ("send(", "delete ", ".delete(", "make(", "reply", "forward", "readstatus =", ".set("))})
 for name, r2 in more.items(): bad += not r2; print("PASS " if r2 else "FAIL ", name)
 W += [0]*len(more)
 print(f"\n{len(W)+2-bad}/{len(W)+2} passed"); sys.exit(bool(bad))
