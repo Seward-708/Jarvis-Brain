@@ -30,6 +30,9 @@ Each channel has its own character, ideas, videos, approvals and numbers. They n
 - Every channel must be really different. The same videos on many channels can lose their income as repeated content.
 - Your channel plans stay on your Mac. They are not in this public repository.
 
+## Watch it on your Mac
+Double-click **`content-studio/Open Channel Watch.command`**. It shows every channel: videos waiting, ideas, last night and numbers. It only looks and refreshes by itself. "Copy my yes" copies the words to send to Hermes or Claude. It works only on this Mac, not on your phone; there, ask Hermes "How are my channels?".
+
 ## Claude and Hermes together
 
 | When | Who | What |

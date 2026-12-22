@@ -192,6 +192,7 @@ def run():
         share = max(0.0, end-time.time())/3600/(len(todo)-k)
         if len(todo) > 1:
             print(f"== {n}", flush=True)
+        (HOME/"running.json").write_text(json.dumps({"pid": os.getpid(), "channel": n, "since": time.time()}))     # for watch.py
         r = subprocess.run([sys.executable, str(HERE/"auto.py"), "one"], env={**os.environ, "MEME_CHANNEL": n, "MEME_HOURS": f"{share:.3f}"},
                            stderr=subprocess.PIPE, text=True)
         if r.returncode:
@@ -200,6 +201,7 @@ def run():
             print(f"{n} STOPPED: {why}", flush=True)
             with open(d/"auto.log", "a") as h:
                 h.write(f"--- {datetime.datetime.now():%Y-%m-%d %H:%M}\nThis channel STOPPED with an error: {why}\n")
+    (HOME/"running.json").unlink(missing_ok=True)
     e = html.escape
     rows, total = "", 0
     for n in channels.names():

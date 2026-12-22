@@ -218,6 +218,15 @@ def approve_meme(args=None, **_):
     return json.dumps({"ok": code == 0, "said": said, "note": "Not posted. The owner uploads it by hand with the AI label on."})
 
 
+def drop_meme(args=None, **_):
+    ch = channel(args)
+    i = valid(ch, (args or {}).get("meme"))
+    if not i:
+        return unclear() if not ch else json.dumps({"error": f"No meme with that name on {ch}."})
+    code, said = studio("meme.py", "drop", i, "The owner said no: "+(" ".join(str((args or {}).get("why") or "").split())[:200] or "no reason given"), "--channel", ch)
+    return json.dumps({"ok": code == 0, "said": said})
+
+
 def add_picked(w, ideas):
     f = w/"picked.json"
     w.mkdir(exist_ok=True)
@@ -287,6 +296,7 @@ TOOLS = [
      {"channel": T("Only this channel. Leave out for all.")}, []),
     (approve_meme, "Only when the owner says to approve a named meme. Hermes then asks them to confirm. Prepares it for upload, never posts.",
      {"channel": CH, "meme": T("Short name, for example friday-459")}, ["channel", "meme"]),
+    (drop_meme, "Only when the owner says no to a named meme. The files stay on the Mac.", {"channel": CH, "meme": T("Short name"), "why": T("Their reason, if they gave one")}, ["channel", "meme"]),
     (pick_ideas, "Only when the owner chooses ideas by number. An empty list means they like none and want new ones.",
      {"channel": CH, "numbers": {"type": "array", "items": {"type": "integer"}}}, ["channel", "numbers"]),
     (add_idea, "Save the owner's own video idea.", {"channel": CH, "caption": T("Words on the video, at most 60 letters"), "action": T("What happens, one sentence in English")}, ["channel", "caption", "action"]),

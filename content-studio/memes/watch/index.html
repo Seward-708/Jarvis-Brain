@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Channel watch</title>
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="app.css">
+<header>
+  <nav id="tabs" aria-label="Channels"></nav>
+  <p id="status" role="status">Loading</p>
+</header>
+<main>
+  <section class="spot" aria-labelledby="name">
+    <div class="screen" id="screen"></div>
+    <div class="side">
+      <p id="where"></p>
+      <h1 id="name">Loading your channels</h1>
+      <p id="next"></p>
+      <div id="say"></div>
+      <div id="facts"></div>
+    </div>
+    <div class="queue" id="queue"></div>
+  </section>
+  <div class="below">
+    <section id="ideas" aria-labelledby="h-ideas"><h2 id="h-ideas">Ideas to choose from</h2><div></div></section>
+    <section id="night" aria-labelledby="h-night"><h2 id="h-night">Last night</h2><div></div></section>
+    <section id="numbers" aria-labelledby="h-numbers"><h2 id="h-numbers">How much people watched</h2><div></div></section>
+  </div>
+</main>
+<div id="told" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</html>
