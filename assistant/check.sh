@@ -14,7 +14,7 @@ k = next(l.split("=", 1)[1].strip() for l in open(sys.argv[1]) if l.startswith("
 p = next((l.split("=", 1)[1].strip() for l in open(sys.argv[1]) if l.startswith("API_SERVER_PORT=")), "8642")
 urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(f"http://127.0.0.1:{p}/v1/toolsets", headers={"Authorization": "Bearer "+k}), timeout=10).read()
 PY
-say $? "Is running, and the app can talk to it" "run: hermes gateway install --if-missing --start-now --start-on-login" 2>/dev/null
+say $? "Is running, and the app can talk to it" "run: hermes gateway install --start-now --start-on-login" 2>/dev/null
 echo "      Asking its brain one question..."
 A=$(python3 - <<'PY'
 import subprocess
@@ -23,7 +23,7 @@ try:
 except (subprocess.TimeoutExpired, OSError): pass
 PY
 ); grep -qi ready <<<"$A"; say $? "Its brain answers" "the local AI model does not answer. Run: bash $PWD/brain.sh"
-command -v claude >/dev/null; say $? "Claude, who writes and checks" "Claude Code is not found"
+claude auth status 2>/dev/null | grep -q '"loggedIn": *true'; say $? "Claude, who writes and checks" "it is signed out. Open Terminal, type claude and sign in"
 grep -qE '^TELEGRAM_BOT_TOKEN=.+' "$H/.env" 2>/dev/null; opt $? "Telegram" "run: hermes gateway setup"
 hermes cron list 2>/dev/null | grep -q assistant-morning; opt $? "Morning and evening message" "after Telegram, run: bash setup.sh --schedule"
 grep -q '"mail": true' "$H/assistant.json" 2>/dev/null; opt $? "Reads mail and calendar" "run: bash setup.sh --mail"

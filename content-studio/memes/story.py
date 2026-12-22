@@ -12,7 +12,8 @@
 
 Add --channel NAME for another channel. It never approves or posts anything.
 """
-import argparse, difflib, fcntl, hashlib, json, os, re, subprocess, sys, time
+import argparse, difflib, fcntl, hashlib, json, os, re, subprocess, sys, time, urllib.parse, urllib.request
+from pathlib import Path
 import meme
 
 NEGATIVE = ("subtitles, captions, on-screen text, letters, watermark, username, logo, extra limbs, extra paws, extra fingers, two cats, deformed face, "
@@ -174,7 +175,26 @@ def last_picture(i, m, n):
     return out
 
 
+def free_memory():
+    """Hermes's own model holds about 27 GB. Give it back before a clip, unless Hermes is answering right now. It loads again by itself."""
+    try:
+        k = json.loads((Path(os.environ.get("HERMES_HOME") or Path.home()/".hermes")/"runtimes/llamacpp/server.json").read_text())
+        base = k["base_url"].rstrip("/").removesuffix("/v1")
+        if not base.startswith("http://127.0.0.1:"):
+            return
+        def ask(p, body=None):
+            r = urllib.request.Request(base+p, json.dumps(body).encode() if body else None, {"Authorization": "Bearer "+k["api_key"], "Content-Type": "application/json"})
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=20) as h:
+                return json.loads(h.read())
+        for x in ask("/models")["data"]:
+            if x["status"]["value"] in ("loaded", "ready") and not any(s["is_processing"] for s in ask("/slots?"+urllib.parse.urlencode({"model": x["id"], "autoload": "false"}))):
+                ask("/models/unload", {"model": x["id"]})
+    except (OSError, ValueError, KeyError, TypeError):
+        pass                                              # Hermes is off or different: the video does not depend on it
+
+
 def render(i, m, n, seed, c):
+    free_memory()
     d = folder(i, n)
     d.mkdir(parents=True, exist_ok=True)
     out, tmp, start = d/f"take_t{seed}.mp4", d/f"part_{seed}.mp4", None

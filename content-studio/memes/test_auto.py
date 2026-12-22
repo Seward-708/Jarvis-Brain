@@ -3,7 +3,7 @@
 import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="autotest_")); S = T/"memes"; B = T/"bin"; HOME = T/"home"
-shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__"))
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv"))
 B.mkdir(); HOME.mkdir(); (T/"model").mkdir()
 def tool(name, body):
     f = B/name; f.write_text(f"#!{sys.executable}\nimport sys,subprocess,os,json,re\nT=r'{T}'\n{body}"); f.chmod(0o755); return f

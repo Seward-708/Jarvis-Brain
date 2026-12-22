@@ -3,7 +3,7 @@
 import base64, datetime, http.server, json, os, shutil, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="companytest_")); S = T/"studio/memes"
-shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__"))
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv"))
 B = {"posts": {}, "files": 0, "mode": "ok", "calls": [], "meta": ""}
 
 
@@ -70,6 +70,14 @@ def later(i):
     p = P.plan(i); [s.update(tried=0) for s in p["sites"].values()]; P.save(i, p)
 R = lambda: P.run(told.append)
 try:
+    L = {"busy": True, "off": []}
+    class Local(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_GET(self): Buffer.out(self, 200, {"data": [{"id": "Qwen", "status": {"value": "loaded"}}, {"id": "Old", "status": {"value": "unloaded"}}]} if self.path == "/models" else [{"is_processing": L["busy"]}])
+        def do_POST(self): L["off"].append(json.loads(self.rfile.read(int(self.headers["Content-Length"])))["model"]); Buffer.out(self, 200, {"success": True})
+    story.free_memory(); eng = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Local); threading.Thread(target=eng.serve_forever, daemon=True).start()
+    os.environ["HERMES_HOME"] = str(T/"hermes"); (T/"hermes/runtimes/llamacpp").mkdir(parents=True); (T/"hermes/runtimes/llamacpp/server.json").write_text(json.dumps({"base_url": f"http://127.0.0.1:{eng.server_port}/v1", "api_key": "x"}))
+    story.free_memory(); a = list(L["off"]); L["busy"] = False; story.free_memory(); ok("Hermes gives its memory back before a clip, but not in the middle of an answer", a == [] and L["off"] == ["Qwen"], L)
     P.use("cats")
     video("one"); ok("the fake approval is accepted by the studio itself", meme.approved("one"))
     ok("without Buffer nothing can be planned", "not connected" in fails(P.schedule, "one", P.next_time())); R()

@@ -38,7 +38,7 @@ else:
 class Story(unittest.TestCase):
     def setUp(self):
         self.t = Path(tempfile.mkdtemp()); self.m = self.t/"studio/memes"
-        shutil.copytree(HERE, self.m, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "__pycache__", "results.csv", ".hear"))
+        shutil.copytree(HERE, self.m, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv"))
         for n, code in (("ltx", LTX), ("claude", CLAUDE)):
             (self.t/n).write_text(code); (self.t/n).chmod(0o755)
         (self.m/"config.local.json").write_text(json.dumps({"ltx": str(self.t/"ltx"), "reviewer": str(self.t/"claude"), "model": "/m"}))
