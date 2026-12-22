@@ -1,0 +1,4 @@
+name: ask-first
+version: 1.0.0
+description: The assistant may only read and answer. Everything else needs the owner's yes, and password files are never opened.
+hooks: [pre_tool_call, transform_tool_result]

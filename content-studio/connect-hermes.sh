@@ -11,10 +11,7 @@ for s in .claude/skills/meme-*/; do
   sed -e "s|{{STUDIO}}|$HERE|g" -e "s|python3 meme.py|$PY meme.py|g" "$s/SKILL.md" > "$DEST/$n/SKILL.md"
 done
 echo "Skills installed: $(ls "$DEST" | wc -l | tr -d ' ')"
-# The lock: Hermes itself must ask you before a meme is approved or packed.
-hermes config set approvals.tools '{"terminal(command=*meme.py*approve*)": "ask", "terminal(command=*meme.py*pack*)": "ask", "execute_code": "ask"}' >/dev/null
-for c in "$PY meme.py approve last-day --words x" "cd memes && $PY meme.py pack last-day"; do
-  code=0; hermes approvals test --tool terminal --args "{\"command\": \"$c\"}" >/dev/null 2>&1 || code=$?
-  [ "$code" = 2 ] || { echo "STOP: the approval lock is not working (code $code)."; exit 1; }
-done
-echo "Approval lock works. The nightly job is separate: memes/auto.py."
+# The lock is the ask-first guard in ../assistant. It works on Hermes 1.0.8, which has no per-tool approval setting.
+G="${HERMES_HOME:-$HOME/.hermes}/plugins/ask-first/__init__.py"
+if [ -f "$G" ]; then echo "Ask-first guard is installed."; else echo "STOP: no guard yet. Run: bash ../assistant/setup.sh"; exit 1; fi
+echo "No schedule was created."
