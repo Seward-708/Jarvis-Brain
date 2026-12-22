@@ -68,12 +68,13 @@ def decide(tool, args):
                 inside = {"unreadable": inside}
         return decide(inner, inside) if inner and inner != "tool_call" else ask(tool, args)
     if tool == "approve_meme":                                  # the yes counts for this exact video only
-        i = valid(args.get("meme"))
-        v = work()/i/"final.mp4" if i else None
+        ch = channel(args)
+        i = valid(ch, args.get("meme"))
+        v = root(ch)/"work"/i/"final.mp4" if i else None
         if not v or not v.exists():
-            return block("There is no finished meme with that name.")
-        mark = hashlib.sha256(v.read_bytes()+(work().parent/"queue"/f"{i}.json").read_bytes()).hexdigest()[:24]
-        return {"action": "approve", "message": f"Approve the meme '{i}' and prepare it for upload? Nothing is posted.", "rule_key": f"ask-first:approve_meme:{mark}"}
+            return block("There is no finished meme with that name on that channel.")
+        mark = hashlib.sha256(ch.encode()+v.read_bytes()+(root(ch)/"queue"/f"{i}.json").read_bytes()).hexdigest()[:24]
+        return {"action": "approve", "message": f"Approve '{i}' for the channel '{ch}' and prepare it for upload? Nothing is posted.", "rule_key": f"ask-first:approve_meme:{mark}"}
     if tool == "read_file":
         return block("That file is private.") if private(args.get("path")) else None
     if tool == "search_files":
@@ -130,58 +131,106 @@ def conf():
     return json.loads(f.read_text()) if f.exists() else {}
 
 
-def studio(*a):
+def studio(prog, *a):
     c = conf()
-    r = subprocess.run([os.path.expanduser(c.get("python", "python3")), "meme.py", *a], cwd=os.path.expanduser(c["memes"]),
+    r = subprocess.run([os.path.expanduser(c.get("python", "python3")), prog, *a], cwd=memes(),
                        capture_output=True, text=True, timeout=120)
     return r.returncode, (r.stdout+r.stderr).strip()[-3000:]
 
 
-def work():
-    return Path(os.path.expanduser(conf()["memes"]))/"work"
+def memes():
+    return Path(os.path.expanduser(conf()["memes"]))
 
 
-def valid(i):
+NAME = r"[a-z0-9][a-z0-9-]{0,30}"
+
+
+def root(ch):
+    return memes() if ch == "cats" else memes().parent/"channels"/ch
+
+
+def names():
+    return ["cats"]+sorted(p.parent.name for p in (memes().parent/"channels").glob("*/channel.json") if re.fullmatch(NAME, p.parent.name))
+
+
+def channel(args):
+    """The channel the owner means. None when it is not clear: never guess between channels."""
+    ch, all_ = str((args or {}).get("channel") or "").strip().casefold(), names()
+    if ch:
+        return ch if ch in all_ else None
+    return all_[0] if len(all_) == 1 else None
+
+
+def unclear():
+    return json.dumps({"error": "Which channel? Ask the owner. Channels: "+", ".join(names())})
+
+
+def valid(ch, i):
     i = str(i or "")
-    return i if re.fullmatch(r"[a-z0-9][a-z0-9-]*", i) and (work().parent/"queue"/f"{i}.json").exists() else None
+    return i if ch and re.fullmatch(r"[a-z0-9][a-z0-9-]*", i) and (root(ch)/"queue"/f"{i}.json").exists() else None
+
+
+def one_channel(ch):
+    d, w = {"channel": ch}, root(ch)/"work"
+    try:
+        info = json.loads((root(ch)/"channel.json").read_text())
+        d.update(name=info["name"], about=info["about"], state="paused" if (w/"paused").exists() else "active")
+        code, st = studio("meme.py", "status", "--channel", ch)
+        if code:
+            raise RuntimeError(st[-300:])
+        rows = [l.split(None, 1)[0] for l in st.splitlines() if l.endswith("waiting for your OK")]
+        d["videos_waiting_for_ok"] = [{"meme": i, "file": str(w/i/"final.mp4")} for i in rows]
+        d["ready_to_upload"] = [l.split()[0] for l in st.splitlines() if l.endswith("  packed")]
+        d["not_made_yet"] = sum(l.endswith("not rendered") for l in st.splitlines())
+        if (w/"ideas.json").exists():
+            d["ideas_to_pick"] = [f"{n}. {x['caption']}: {x['action']}" for n, x in enumerate(json.loads((w/"ideas.json").read_text()), 1)]
+        log = w/"auto.log"
+        d["last_night"] = log.read_text().split("--- ")[-1][-700:] if log.exists() else "The nightly job has not run yet."
+        d["results"] = studio("meme.py", "results", "--channel", ch)[1][-500:]
+    except Exception as e:
+        d["problem"] = f"Could not check: {e}"
+    return d
 
 
 def my_day(args=None, **_):
-    """To-do list, memes, ideas and what happened last night. Reads only."""
+    """To-do list and every channel: videos, ideas, last night and numbers. Reads only."""
     c, out = conf(), {}
     todo = resolve(c.get("todo", "~/.hermes/todo.md"))
     out["todo"] = todo.read_text()[:4000] if todo.exists() else "No to-do list yet."
     if c.get("memes"):
-        try:
-            out["memes"] = studio("status")[1]
-            w = work()
-            out["videos_waiting_for_ok"] = [{"meme": l.split()[0], "file": str(w/l.split()[0]/"final.mp4")}
-                                            for l in out["memes"].splitlines() if l.endswith("waiting for your OK")]
-            if (w/"ideas.json").exists():
-                out["ideas_to_pick"] = [f"{n}. {x['caption']}: {x['action']}" for n, x in enumerate(json.loads((w/"ideas.json").read_text()), 1)]
-            log = w/"auto.log"
-            out["last_night"] = log.read_text().split("--- ")[-1][-1500:] if log.exists() else "The nightly job has not run yet."
-        except Exception as e:
-            out["memes"] = f"Could not check: {e}"
-    out["not_connected"] = ["email", "calendar"]
+        only = str((args or {}).get("channel") or "").strip().casefold()
+        if only and only not in names():
+            return unclear()
+        out["channels"] = [one_channel(n) for n in ([only] if only else names())]
+    out["not_connected"] = ["email", "calendar", "YouTube and TikTok numbers (the owner tells you them)"]
     return json.dumps(out, ensure_ascii=False)
 
 
+# Everything below runs only after the owner tapped yes: the guard stops every call first.
 def approve_meme(args=None, **_):
-    """Runs only after the owner tapped yes: the guard stops every call first."""
-    i = valid((args or {}).get("meme"))
+    ch = channel(args)
+    i = valid(ch, (args or {}).get("meme"))
     if not i:
-        return json.dumps({"error": "No meme with that name."})
-    code, said = studio("approve", i, "--words", f"approve {i} (owner's yes to Hermes)")
+        return unclear() if not ch else json.dumps({"error": f"No meme with that name on {ch}."})
+    code, said = studio("meme.py", "approve", i, "--words", f"approve {i} (owner's yes to Hermes)", "--channel", ch)
     if code == 0:
-        code, more = studio("pack", i); said += "\n"+more
+        code, more = studio("meme.py", "pack", i, "--channel", ch); said += "\n"+more
     return json.dumps({"ok": code == 0, "said": said, "note": "Not posted. The owner uploads it by hand with the AI label on."})
 
 
+def add_picked(w, ideas):
+    f = w/"picked.json"
+    w.mkdir(exist_ok=True)
+    f.write_text(json.dumps((json.loads(f.read_text()) if f.exists() else [])+ideas, ensure_ascii=False))
+
+
 def pick_ideas(args=None, **_):
-    f = work()/"ideas.json"
+    ch = channel(args)
+    if not ch:
+        return unclear()
+    f = root(ch)/"work/ideas.json"
     if not f.exists():
-        return json.dumps({"error": "There are no ideas waiting."})
+        return json.dumps({"error": f"There are no ideas waiting on {ch}."})
     ideas = json.loads(f.read_text())
     try:
         n = sorted({int(x) for x in (args or {}).get("numbers") or []})
@@ -190,20 +239,71 @@ def pick_ideas(args=None, **_):
     if any(not 1 <= x <= len(ideas) for x in n):
         return json.dumps({"error": f"Numbers must be from 1 to {len(ideas)}."})
     if n:
-        (work()/"picked.json").write_text(json.dumps([ideas[x-1] for x in n], ensure_ascii=False))
+        add_picked(f.parent, [ideas[x-1] for x in n])
     f.unlink()
-    return json.dumps({"ok": True, "picked": [ideas[x-1]["caption"] for x in n], "next": "Claude writes them and the Mac renders them tonight." if n else "Claude will write new ideas tonight."})
+    return json.dumps({"ok": True, "channel": ch, "picked": [ideas[x-1]["caption"] for x in n],
+                       "next": "Made on the next night run, if the night job is on." if n else "Claude writes new ideas on the next night run."})
+
+
+def add_idea(args=None, **_):
+    a, ch = args or {}, channel(args)
+    if not ch:
+        return unclear()
+    cap, act = (" ".join(str(a.get(k) or "").split()) for k in ("caption", "action"))
+    if not cap or not act or len(cap) > 60 or len(act) > 300:
+        return json.dumps({"error": "It needs a caption of at most 60 letters and one sentence about what happens."})
+    add_picked(root(ch)/"work", [{"caption": cap, "action": act}])
+    return json.dumps({"ok": True, "channel": ch, "next": "Made on the next night run, if the night job is on."})
+
+
+def new_channel(args=None, **_):
+    a = {k: str((args or {}).get(k) or "") for k in ("channel", "title", "about", "look", "idea", "language")}
+    code, said = studio("channels.py", "new", "--title="+a["title"], "--about="+a["about"], "--look="+a["look"], "--idea="+a["idea"],
+                        "--language="+(a["language"] or "English"), "--", a["channel"])
+    return json.dumps({"ok": code == 0, "said": said})
+
+
+def pause_channel(args=None, **_):
+    ch = channel(args)
+    if not ch:
+        return unclear()
+    code, said = studio("channels.py", "pause" if (args or {}).get("paused") is not False else "resume", ch)
+    return json.dumps({"ok": code == 0, "said": said})
+
+
+def log_numbers(args=None, **_):
+    a, ch = args or {}, channel(args)
+    i = valid(ch, a.get("meme"))
+    if not i:
+        return unclear() if not ch else json.dumps({"error": f"No meme with that name on {ch}."})
+    code, said = studio("meme.py", "log", i, str(a.get("site")), str(a.get("views")), str(a.get("percent_watched")), "--channel", ch)
+    return json.dumps({"ok": code == 0, "said": said})
+
+
+T = lambda d, **k: {"type": "string", "description": d, **k}
+CH = T("Short channel name from my_day. Ask the owner if it is not clear.")
+TOOLS = [
+    (my_day, "The owner's to-do list and every channel: videos waiting for a yes, ideas to pick, last night and numbers. Read only. Use for 'what's next', plans and summaries.",
+     {"channel": T("Only this channel. Leave out for all.")}, []),
+    (approve_meme, "Only when the owner says to approve a named meme. Hermes then asks them to confirm. Prepares it for upload, never posts.",
+     {"channel": CH, "meme": T("Short name, for example friday-459")}, ["channel", "meme"]),
+    (pick_ideas, "Only when the owner chooses ideas by number. An empty list means they like none and want new ones.",
+     {"channel": CH, "numbers": {"type": "array", "items": {"type": "integer"}}}, ["channel", "numbers"]),
+    (add_idea, "Save the owner's own video idea.", {"channel": CH, "caption": T("Words on the video, at most 60 letters"), "action": T("What happens, one sentence in English")}, ["channel", "caption", "action"]),
+    (new_channel, "Start a new channel. First load the skill new-channel and ask its questions.",
+     {"channel": T("Short name: small letters, numbers, dashes"), "title": T("Public name"), "about": T("What the channel is, one or two sentences"),
+      "look": T("Main character, place and light, the same in every video. In English."), "idea": T("What makes a good video here. In English."), "language": T("Language of captions and titles")},
+     ["channel", "title", "about", "look", "idea", "language"]),
+    (pause_channel, "Pause a channel (paused true) or start it again (paused false). Deletes nothing.", {"channel": CH, "paused": {"type": "boolean"}}, ["channel", "paused"]),
+    (log_numbers, "Save real numbers the owner tells you. Never estimate.",
+     {"channel": CH, "meme": T("Short name"), "site": T("Where", enum=["youtube", "tiktok"]), "views": {"type": "integer"}, "percent_watched": {"type": "number"}},
+     ["channel", "meme", "site", "views", "percent_watched"]),
+]
 
 
 def register(ctx):
     ctx.register_hook("pre_tool_call", guard)
     ctx.register_hook("transform_tool_result", clean)
-    ctx.register_tool(name="my_day", toolset="assistant", handler=my_day, schema={
-        "name": "my_day", "description": "The owner's to-do list, memes waiting for a yes, ideas to pick, and what happened last night. Read only. Use for 'what's next', plans and summaries.",
-        "parameters": {"type": "object", "properties": {}}})
-    ctx.register_tool(name="approve_meme", toolset="assistant", handler=approve_meme, schema={
-        "name": "approve_meme", "description": "Only when the owner says to approve a named meme. Hermes then asks them to confirm. Prepares it for upload, never posts.",
-        "parameters": {"type": "object", "properties": {"meme": {"type": "string", "description": "Short name, for example friday-459"}}, "required": ["meme"]}})
-    ctx.register_tool(name="pick_ideas", toolset="assistant", handler=pick_ideas, schema={
-        "name": "pick_ideas", "description": "Only when the owner chooses ideas by number. An empty list means they like none and want new ones.",
-        "parameters": {"type": "object", "properties": {"numbers": {"type": "array", "items": {"type": "integer"}}}, "required": ["numbers"]}})
+    for f, what, props, need in TOOLS:
+        ctx.register_tool(name=f.__name__, toolset="assistant", handler=f, schema={
+            "name": f.__name__, "description": what, "parameters": {"type": "object", "properties": props, "required": need}})

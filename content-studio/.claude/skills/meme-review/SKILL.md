@@ -6,6 +6,8 @@ description: Strict reviewer who looks at every take, rejects the bad ones and p
 
 Work in `{{STUDIO}}/memes` (if you see curly brackets here, it means the `content-studio` folder of this project). Review with fresh eyes: if you wrote or rendered this meme, give the job to a new agent and do not tell it your opinion.
 
+Several channels: `python3 channels.py list`. For any channel except the cats, add `--channel NAME` at the end of every `meme.py` command, and use the plan in `../channels/NAME/channel.json` in place of the cat. Its files are in `../channels/NAME/`. Say which channel you mean, and never mix them.
+
 1. Look at `work/ID/sheet.jpg`, then at full-size frames of each take, close together around the action.
 2. Reject a take for any of these: wrong or extra paws, melting objects, tie or face changing, fake text, strange people, cropped head, the action missing or cut off.
 3. Say what happens in the take without reading the prompt. If the joke is not clear from that, reject it.

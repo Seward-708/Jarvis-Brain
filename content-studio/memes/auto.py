@@ -2,41 +2,60 @@
 """Nightly automation: Claude writes and reviews, the Mac renders, Hermes tells the owner. Never approves or posts.
 
 Each night: ideas the owner picked become memes, new memes are rendered, takes are reviewed, and if ideas
-run low Claude proposes five new ones for the owner to choose from.
+run low Claude proposes five new ones for the owner to choose from. Every active channel gets its turn and a
+fair share of the time; a problem in one channel does not stop the others.
 
   auto.py run      do tonight's work now
   auto.py on       check this Mac, then start it every night
   auto.py off      stop it
   auto.py status   on or off, and what the last run said
 """
-import datetime, fcntl, html, json, os, plistlib, re, shutil, subprocess, sys
+import datetime, fcntl, html, json, os, plistlib, re, shutil, subprocess, sys, time
 from pathlib import Path
-import meme
+import channels, meme
 
-HERE, WORK = meme.HERE, meme.WORK
+HERE, WORK, HOME = meme.HERE, meme.WORK, meme.HERE/"work"     # HOME: things shared by all channels
 LABEL = "local.meme-studio.nightly"
 PLIST = Path.home()/"Library/LaunchAgents"/f"{LABEL}.plist"
-CHECK, RESULT = WORK/"check-only", WORK/"check-result.txt"
+CHECK, RESULT = HOME/"check-only", HOME/"check-result.txt"
 MAX_WAITING = 3
 TOOLS = ["Read", "Glob"] + [f"Bash(python3 meme.py {c}:*)" for c in ("status", "check", "frames", "sheet", "pick", "drop", "report")]
-PROMPT = """You are the Reviewer in TEAM.md. Read .claude/skills/meme-review/SKILL.md one folder up, or ../.claude/skills/meme-review/SKILL.md, then review these memes: {ids}.
+PROMPT = """You are the Reviewer in TEAM.md. The channel: {about} It must look like this: {look} Read .claude/skills/meme-review/SKILL.md one folder up, or ../.claude/skills/meme-review/SKILL.md, then review these memes: {ids}.
 This is an unattended job, so nobody can answer questions. For each meme:
-1. Read work/ID/sheet.jpg, then run `python3 meme.py frames ID SEED START END` for the promising takes and Read the image it prints.
+1. Read {work}/ID/sheet.jpg, then run `python3 meme.py frames ID SEED START END` for the promising takes and Read the image it prints.
 2. Say what happens in the take before reading its prompt. Be strict: a wrong paw, melting object, fake text, missing action or unclear joke means reject.
 3. If a take is good, run `python3 meme.py pick ID SEED START END`. If none is good, run `python3 meme.py drop ID "short reason"`.
 Never approve or pack. Do not render. Run each command alone, without cd. Finish with one plain line per meme: its name, picked or dropped, and its weakest point. Say you could not hear the sound."""
 
 
 IDEAS, PICKED = WORK/"ideas.json", WORK/"picked.json"
-IDEA_PROMPT = """You are the Ideas writer for a meme channel. Rules: {team}
+IDEA_PROMPT = """You are the Ideas writer for a channel of short one-shot videos. The channel: {about}
+Its look, the same in every video: {look}
+What an idea must be: {idea}
+Team rules (written for the first channel; ignore its cat unless this is the cat channel): {team}
 Already used, do not repeat: {used}
 Numbers so far: {results}
-Think of 12 ideas, then keep the best 5. Each is one shot of about 5 seconds: the orange cat in a navy tie does ONE thing in an office, and it ends on screen. It must be a moment nearly every office worker has lived, funny without sound, clear within 2 seconds, and different from the others. Caption under 45 letters. No real people, brands, tragedies or politics.
-Answer with only a JSON list of 5 objects: {{"caption": "...", "action": "what the cat does, one sentence"}}"""
-WRITE_PROMPT = """Turn this picked meme idea into a file for a video model. Idea: {idea}
-Use this finished file as the model for style and length: {example}
-Keep the same camera and look wording and the same cat. One continuous shot, one action, the joke visible to the end, space above the cat's head for the caption. Describe exactly where each object is. Never write "smartphone", "TikTok", "Instagram", "YouTube" or "vertical video". Keep the caption exactly as in the idea.
+Think of 12 ideas, then keep the best 5. Each is one shot of about 5 seconds with ONE action that ends on screen, clear within 2 seconds, good without sound, and different from the others. Caption in {language}, under 45 letters. No real people, brands, tragedies or politics.
+Answer with only a JSON list of 5 objects: {{"caption": "...", "action": "what happens, one sentence in English"}}"""
+WRITE_PROMPT = """Turn this picked idea into a file for a video model. Idea: {idea}
+The channel: {about} Its look, the same in every video: {look}
+{example_note}: {example}
+One continuous shot, locked camera, one action, the point visible to the end, empty space above the main subject for the caption. Describe exactly where each object is. Write prompt and sound in English; title and description in {language}. Never write "smartphone", "TikTok", "Instagram", "YouTube" or "vertical video". Keep the caption exactly as in the idea.
 Answer with only one JSON object with the keys caption, seconds, title, prompt, sound, description."""
+
+
+def about():
+    return channels.info(meme.CHANNEL)
+
+
+def example():
+    """A finished file of this channel shows the style. A new channel borrows only the format."""
+    own = [i for i in meme.ids() if not meme.problems(i)]
+    if own:
+        i = "last-day" if "last-day" in own else own[0]
+        return {"example_note": "Use this finished file as the model for style and length", "example": (meme.QUEUE/f"{i}.json").read_text()}
+    return {"example_note": "Copy only the FORMAT and level of detail of this file from another channel, never its subject, place or joke",
+            "example": (HERE/"queue/last-day.json").read_text()}
 
 
 def think(prompt, c):
@@ -64,7 +83,7 @@ def write_picked(c, say):
         if not i or f.exists():
             say(f"Idea skipped, already there: {idea['caption']}"); continue
         try:
-            m = think(WRITE_PROMPT.format(idea=json.dumps(idea), example=(meme.QUEUE/"last-day.json").read_text()), c)
+            m = think(WRITE_PROMPT.format(**{**about(), **example(), "idea": json.dumps(idea, ensure_ascii=False)}), c)
             m = {k: m.get(k) for k in ("caption", "seconds", "title", "prompt", "sound", "description")}
             m["caption"] = idea["caption"]
             f.write_text(json.dumps(m, indent=1, ensure_ascii=False))
@@ -83,7 +102,7 @@ def new_ideas(c, say):
     try:
         r = subprocess.run([sys.executable, str(HERE/"meme.py"), "results"], capture_output=True, text=True).stdout
         used = [meme.load(i)["caption"] for i in meme.ids() if not meme.problems(i)]
-        got = think(IDEA_PROMPT.format(team=(HERE/"TEAM.md").read_text(), used="; ".join(used), results=r), c)
+        got = think(IDEA_PROMPT.format(**about(), team=(HERE/"TEAM.md").read_text(), used="; ".join(used), results=r), c)
         good = [{"caption": str(x["caption"])[:60], "action": str(x["action"])[:300]} for x in got if x.get("caption") and x.get("action")][:5]
         if not good:
             raise RuntimeError("no usable ideas came back")
@@ -94,7 +113,8 @@ def new_ideas(c, say):
 
 
 def cfg():
-    return {"start": "01:30", "memes_per_night": 2, "hours": 3, "reviewer": "claude", "python": sys.executable, **meme.config()}
+    return {"start": "01:30", "memes_per_night": 2, "hours": 3, "reviewer": "claude", "python": sys.executable, **meme.config(),
+            **({"hours": float(os.environ["MEME_HOURS"])} if os.environ.get("MEME_HOURS") else {})}
 
 
 def state(i):
@@ -115,8 +135,8 @@ def review(todo, c):
     exe = shutil.which(meme.path(c["reviewer"]))
     if not exe:
         return "Reviewer not found, so nothing was picked."
-    cmd = [exe, "-p", PROMPT.format(ids=", ".join(todo)), "--no-session-persistence", "--strict-mcp-config",
-           "--permission-mode", "default", "--tools", "Read,Glob,Bash", "--allowedTools", *TOOLS,
+    cmd = [exe, "-p", PROMPT.format(ids=", ".join(todo), work=WORK if meme.CHANNEL != meme.CATS else "work", **{k: about()[k] for k in ("about", "look")}), "--no-session-persistence", "--strict-mcp-config",
+           "--permission-mode", "default", "--tools", "Read,Glob,Bash", *(["--add-dir", str(meme.ROOT)] if meme.ROOT != HERE else []), "--allowedTools", *TOOLS,
            "--disallowedTools", "Bash(python3 meme.py approve:*)", "Bash(python3 meme.py pack:*)"]
     env = {**os.environ, "PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"}   # python3 = this one, which has Pillow
     try:
@@ -128,16 +148,17 @@ def review(todo, c):
 
 def page(note, lines):
     e, out = html.escape, []
+    where = "" if meme.CHANNEL == meme.CATS else f" on channel {meme.CHANNEL}"
     for i in by("waiting"):
         out.append(f'<section><h2>{e(meme.load(i)["caption"])}</h2><video src="{i}/final.mp4" controls playsinline loop></video>'
-                   f'<p>If you like it, reply to Claude: <b>approve {i}</b></p></section>')
+                   f'<p>If you like it, reply to Claude: <b>approve {i}</b>{where}</p></section>')
     for i in by("takes"):
         out.append(f'<section><h2>{e(meme.load(i)["caption"])}</h2><p>No take chosen yet.</p><img src="{i}/sheet.jpg" alt="takes"></section>')
     dropped = "".join(f"<li>{e(i)}: {e((WORK/i/'dropped.txt').read_text())}</li>" for i in by("dropped"))
     f = WORK/"morning.html"
-    f.write_text(f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Meme morning page</title>
+    f.write_text(f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{e(about()["name"])}</title>
 <style>body{{font:17px/1.5 -apple-system,sans-serif;max-width:900px;margin:32px auto;padding:0 16px}}video{{width:300px;max-width:100%}}img{{max-width:100%}}pre{{white-space:pre-wrap;font:inherit;background:#f3f3f3;padding:12px}}</style>
-<h1>{datetime.date.today():%A, %B %d}</h1><p>{len(by("waiting"))} waiting for you. Nothing has been posted.</p>
+<h1>{e(about()["name"])}, {datetime.date.today():%A, %B %d}</h1><p>{len(by("waiting"))} waiting for you. Nothing has been posted.</p>
 {''.join(out) or '<p>No new meme to show.</p>'}
 {'<h2>Dropped</h2><ul>'+dropped+'</ul>' if dropped else ''}
 <h2>Reviewer's notes</h2><pre>{e(note)}</pre><h2>Log</h2><pre>{e(chr(10).join(lines))}</pre>""")
@@ -151,17 +172,50 @@ def notify(text):
 
 
 def run():
-    WORK.mkdir(exist_ok=True)
+    HOME.mkdir(exist_ok=True)
     if CHECK.exists():                       # "on" asks: does this work when launchd starts it?
         CHECK.unlink()
         r = subprocess.run([sys.executable, str(HERE/"meme.py"), "doctor"], capture_output=True, text=True)
         RESULT.write_text(f"{r.returncode}\n{r.stdout}{r.stderr}")
         return
-    lock = open(WORK/"auto.lock", "w")
+    lock = open(HOME/"auto.lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         sys.exit("Already running.")
+    todo = channels.active()
+    if not todo:
+        print("Every channel is paused."); return
+    turn = datetime.date.today().toordinal() % len(todo)
+    todo, end = todo[turn:]+todo[:turn], time.time()+cfg()["hours"]*3600     # a different channel goes first each night
+    for k, n in enumerate(todo):
+        share = max(0.0, end-time.time())/3600/(len(todo)-k)
+        if len(todo) > 1:
+            print(f"== {n}", flush=True)
+        r = subprocess.run([sys.executable, str(HERE/"auto.py"), "one"], env={**os.environ, "MEME_CHANNEL": n, "MEME_HOURS": f"{share:.3f}"},
+                           stderr=subprocess.PIPE, text=True)
+        if r.returncode:
+            d = meme.channel_dir(n)/"work"; d.mkdir(exist_ok=True)
+            why = (r.stderr.strip().splitlines() or ["unknown error"])[-1][-300:]
+            print(f"{n} STOPPED: {why}", flush=True)
+            with open(d/"auto.log", "a") as h:
+                h.write(f"--- {datetime.datetime.now():%Y-%m-%d %H:%M}\nThis channel STOPPED with an error: {why}\n")
+    e = html.escape
+    rows, total = "", 0
+    for n in channels.names():
+        d = meme.channel_dir(n)/"work"
+        w = sum(1 for f in d.glob("*/final.mp4") if not (f.parent/"approval.json").exists() and not (f.parent/"dropped.txt").exists())
+        total += w
+        link = f'<a href="{e((d/"morning.html").as_uri())}">{e(channels.info(n)["name"])}</a>' if (d/"morning.html").exists() else e(channels.info(n)["name"])
+        rows += f"<li>{link}: {w} waiting{', ideas to pick' if (d/'ideas.json').exists() else ''}{', paused' if channels.paused(n) else ''}</li>"
+    (HOME/"all-channels.html").write_text(f'<!doctype html><meta charset="utf-8"><title>All channels</title><body style="font:18px/1.7 -apple-system,sans-serif;max-width:700px;margin:32px auto"><h1>All channels</h1><ul>{rows}</ul>')
+    notify(f"{total} videos wait for your OK.")
+    print(f"All channels: {HOME/'all-channels.html'}")
+
+
+def one():
+    """Tonight's work for one channel. Only run() starts this, so the lock is already held."""
+    WORK.mkdir(exist_ok=True)
     c, lines, note = cfg(), [], "Nothing to review."
     def say(t):
         lines.append(f"{datetime.datetime.now():%H:%M} {t}"); print(lines[-1], flush=True)
@@ -196,7 +250,6 @@ def run():
     f = page(note, lines)
     with open(WORK/"auto.log", "a") as h:
         h.write(f"--- {datetime.datetime.now():%Y-%m-%d %H:%M}\n" + "\n".join(lines) + "\n")
-    notify(f"{len(by('waiting'))} memes wait for your OK.")
     print(f"Morning page: {f}")
 
 
@@ -212,7 +265,6 @@ def off(quiet=False):
 
 
 def on():
-    import time
     if not shutil.which("launchctl"):
         meme.die("this only works on a Mac")
     c = cfg()
@@ -220,7 +272,7 @@ def on():
         t = datetime.datetime.strptime(c["start"], "%H:%M")
     except ValueError:
         meme.die('"start" must look like 01:30')
-    WORK.mkdir(exist_ok=True); PLIST.parent.mkdir(parents=True, exist_ok=True)
+    HOME.mkdir(exist_ok=True); PLIST.parent.mkdir(parents=True, exist_ok=True)
     off(quiet=True)
     dirs = [str(Path(shutil.which(x)).parent) for x in ("ffmpeg", "claude", "python3") if shutil.which(x)]
     PLIST.write_bytes(plistlib.dumps({
@@ -228,7 +280,7 @@ def on():
         "ProgramArguments": ["/usr/bin/caffeinate", "-i", meme.path(c["python"]), str(HERE/"auto.py"), "run"],
         "StartCalendarInterval": {"Hour": t.hour, "Minute": t.minute},
         "EnvironmentVariables": {"PATH": ":".join(dict.fromkeys(dirs+["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]))},
-        "StandardOutPath": str(WORK/"launchd.log"), "StandardErrorPath": str(WORK/"launchd.log")}))
+        "StandardOutPath": str(HOME/"launchd.log"), "StandardErrorPath": str(HOME/"launchd.log")}))
     RESULT.unlink(missing_ok=True); CHECK.touch()
     r = ctl("bootstrap", f"gui/{os.getuid()}", str(PLIST))
     if r.returncode == 0:
@@ -246,11 +298,13 @@ def on():
 
 def status():
     print("Nightly automation is " + ("ON" if PLIST.exists() else "OFF"))
-    f = WORK/"auto.log"
-    if f.exists():
-        print("---" + f.read_text().split("---")[-1].rstrip())
+    for n in channels.names():
+        f = meme.channel_dir(n)/"work/auto.log"
+        print(f"== {n}{' (paused)' if channels.paused(n) else ''}")
+        if f.exists():
+            print("---" + f.read_text().split("---")[-1].rstrip())
 
 
 if __name__ == "__main__":
     a = sys.argv[1:] or ["help"]
-    {"run": run, "on": on, "off": off, "status": status}.get(a[0], lambda: print(__doc__))()
+    {"run": run, "one": one, "on": on, "off": off, "status": status}.get(a[0], lambda: print(__doc__))()

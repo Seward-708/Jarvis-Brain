@@ -12,6 +12,24 @@ A private assistant on your Mac. It reads and answers. **It asks before everythi
 | Free on the Mac | The local Qwen model; no paid AI |
 | Email and calendar | **Not connected yet** |
 
+## Several channels
+Each channel has its own character, ideas, videos, approvals and numbers. They never mix. One night job takes turns between them.
+
+| Say to Hermes | What happens (it asks for your yes first) |
+|---|---|
+| "Start a new channel" | Asks you 5 questions, then sets it up |
+| "How are my channels?" | Shows all of them (no yes needed) |
+| "Ideas 2 and 4 for the robot channel" | They are made on the next night run |
+| "My idea for the cats: ..." | Saves your own idea |
+| "Approve friday-459 on cats" | Prepares the upload folder |
+| "friday-459 got 1200 views, 70% watched on YouTube" | Saves the numbers; Claude uses them for new ideas |
+| "Pause the robot channel" | The night job skips it; nothing is deleted |
+
+- It makes short one-shot clips with a caption. Long videos and talking narrators are not built.
+- The night time (3 hours) is shared, so more channels means fewer videos each. Three active channels is a good maximum.
+- Every channel must be really different. The same videos on many channels can lose their income as repeated content.
+- Your channel plans stay on your Mac. They are not in this public repository.
+
 ## Claude and Hermes together
 
 | When | Who | What |

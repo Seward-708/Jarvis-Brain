@@ -8,7 +8,7 @@ PY=$(python3 -c 'import json,os;p="memes/config.local.json";print(os.path.expand
 DEST="${HERMES_HOME:-$HOME/.hermes}/skills/meme-team"
 for s in .claude/skills/meme-*/; do
   n=$(basename "$s"); mkdir -p "$DEST/$n"
-  sed -e "s|{{STUDIO}}|$HERE|g" -e "s|python3 meme.py|$PY meme.py|g" "$s/SKILL.md" > "$DEST/$n/SKILL.md"
+  sed -e "s|{{STUDIO}}|$HERE|g" -e "s|python3 meme.py|$PY meme.py|g" -e "s|python3 channels.py|$PY channels.py|g" "$s/SKILL.md" > "$DEST/$n/SKILL.md"
 done
 echo "Skills installed: $(ls "$DEST" | wc -l | tr -d ' ')"
 # The lock is the ask-first guard in ../assistant. It works on Hermes 1.0.8, which has no per-tool approval setting.

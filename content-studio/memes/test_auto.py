@@ -15,7 +15,7 @@ if os.path.exists(T+"/claude_fails"): sys.exit("usage limit reached")
 if "Ideas writer" in sys.argv[2]:
     assert sys.argv[-1]=="", "ideas must get no tools"
     print('Here:\\n'+json.dumps([{"caption":f"Idea number {k}","action":"The cat sits."} for k in range(1,6)])); sys.exit()
-if "picked meme idea" in sys.argv[2]:
+if "picked idea" in sys.argv[2]:
     if "number 3" in sys.argv[2]: print("sorry, no"); sys.exit()
     print(json.dumps({"caption":"changed","seconds":5,"title":"t","prompt":"The cat sits.","sound":"room tone","description":"d","extra":1})); sys.exit()
 for n,i in enumerate(re.search(r"review these memes: (.*)\\.",sys.argv[2])[1].split(", ")):

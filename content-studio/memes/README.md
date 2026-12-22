@@ -27,10 +27,13 @@ python3 auto.py off
 ```
 On a Mac where Pillow is only in LTX's Python, use that Python instead of `python3` in every command here.
 
+## More channels
+`python3 channels.py list`, `new`, `pause`, `resume`. For another channel add `--channel NAME` to any `meme.py` command. The cats live in this folder, the others in `../channels/NAME/` (never committed). `auto.py run` visits every active channel and writes `work/all-channels.html`.
+
 ## Setup on a new Mac
 1. Copy your own paths into `config.local.json` (it stays on your Mac): `ltx`, `model`, `gpu_lock`, `env`.
 2. Run `python3 meme.py doctor`. Every line should say OK.
-3. Run `python3 test_meme.py` and `python3 test_auto.py`. They need no GPU.
+3. Run `python3 test_meme.py`, `python3 test_auto.py` and `python3 test_channels.py`. They need no GPU.
 
 ## Rules for Claude
 - Only the owner's own message counts as approval. Never write `approval.json` yourself.

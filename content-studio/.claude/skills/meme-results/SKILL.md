@@ -6,6 +6,8 @@ description: Records views and says what to repeat or drop. Use when the owner s
 
 Work in `{{STUDIO}}/memes` (if you see curly brackets here, it means the `content-studio` folder of this project).
 
+Several channels: `python3 channels.py list`. For any channel except the cats, add `--channel NAME` at the end of every `meme.py` command, and use the plan in `../channels/NAME/channel.json` in place of the cat. Its files are in `../channels/NAME/`. Say which channel you mean, and never mix them.
+
 1. Record only numbers the owner gives you or shows you. Never estimate:
    `python3 meme.py log ID youtube VIEWS PERCENT_WATCHED` (or `tiktok`).
 2. `python3 meme.py results`.

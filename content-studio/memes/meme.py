@@ -16,12 +16,31 @@
   meme.py log ID youtube|tiktok VIEWS PERCENT_WATCHED
                                          record real numbers after posting
   meme.py results                        what worked, best first
+
+Add --channel NAME to any command to work on another channel (see channels.py). Without it: the cat channel.
 """
 import argparse, csv, datetime, hashlib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-QUEUE, WORK, READY = HERE/"queue", HERE/"work", HERE/"ready-to-post"
+CATS = "cats"                                 # the first channel lives in this folder, the others in ../channels
+
+
+def channel_dir(name):
+    if name == CATS:
+        return HERE
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,30}", name) or not (HERE.parent/"channels"/name/"channel.json").exists():
+        sys.exit(f"STOP: no channel called {name!r}. See: python3 channels.py list")
+    return HERE.parent/"channels"/name
+
+
+if "--channel" in sys.argv[1:-1]:
+    _n = sys.argv.index("--channel")
+    os.environ["MEME_CHANNEL"] = sys.argv[_n+1]  # the commands this one starts use the same channel
+    del sys.argv[_n:_n+2]
+CHANNEL = os.environ.get("MEME_CHANNEL") or CATS
+ROOT = channel_dir(CHANNEL)
+QUEUE, WORK, READY = ROOT/"queue", ROOT/"work", ROOT/"ready-to-post"
 W, H, FPS = 704, 1280, 24
 OUT_W, OUT_H = 1080, 1920
 BANNED = ("smartphone", "tiktok", "instagram", "vertical video", "youtube")
@@ -117,7 +136,7 @@ def render(i, seed, hq, c):
     tmp = d/f"part_{seed}.mp4"
     tmp.unlink(missing_ok=True)
     cmd = [path(c["ltx"]), "generate", "--prompt", f"{m['prompt']} Sound: {m['sound']}",
-           "--negative-prompt", (HERE/"negative.txt").read_text().strip(),
+           "--negative-prompt", (ROOT/"negative.txt").read_text().strip(),
            *(["--two-stage"] if hq else ["--distilled", "--nag"]),
            "-H", str(H), "-W", str(W), "-f", str(frames(m["seconds"])), "--frame-rate", str(FPS),
            "--seed", str(seed), "--model", path(c["model"]), "-o", str(tmp)]
@@ -320,7 +339,7 @@ def log(i, site, views, watched):
     ids([i])
     if views < 0 or not 0 <= watched <= 200:     # Shorts that loop can pass 100
         die("views must be 0 or more, and percent watched between 0 and 200")
-    f, new = HERE/"results.csv", not (HERE/"results.csv").exists()
+    f, new = ROOT/"results.csv", not (ROOT/"results.csv").exists()
     with open(f, "a", newline="") as h:
         w = csv.writer(h)
         if new:
@@ -330,7 +349,7 @@ def log(i, site, views, watched):
 
 
 def results():
-    f = HERE/"results.csv"
+    f = ROOT/"results.csv"
     if not f.exists():
         print("No numbers yet."); return
     latest = {}

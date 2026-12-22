@@ -6,6 +6,8 @@ description: Writes new office cat meme ideas and turns the owner's picks into q
 
 Work in `{{STUDIO}}/memes` (if you see curly brackets here, it means the `content-studio` folder of this project). Read `TEAM.md`, `backlog.md`, and run `python3 meme.py results` to see what worked.
 
+Several channels: `python3 channels.py list`. For any channel except the cats, add `--channel NAME` at the end of every `meme.py` command, and use the plan in `../channels/NAME/channel.json` in place of the cat. Its files are in `../channels/NAME/`. Say which channel you mean, and never mix them.
+
 1. Look for proof first. Find 3 to 5 small channels with short animal or office jokes, and in each the videos that got far more views than that channel's usual. Open the pages; note the link, the views, and why it worked. Mark each number verified or estimated. If you cannot find any, say so.
 2. Write 12 ideas. Learn from the kind of joke, never the clip, wording or character.
    Each is one line: caption, then the one thing the cat does.
