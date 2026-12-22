@@ -20,6 +20,22 @@ bash setup.sh
 python3 test_guard.py
 ```
 
+## Engines
+```bash
+bash install-engines.sh
+```
+All free, no accounts:
+
+| Engine | For |
+|---|---|
+| Qwen on the Mac | Thinking |
+| Whisper | Understanding your voice messages (about 500 MB, downloaded with the first one) |
+| Piper | Speaking, on the Mac |
+| DuckDuckGo search | Looking things up. The search words go to the internet |
+| python-telegram-bot | Telegram |
+
+Check them any time: `bash check-engines.sh`. LTX, ffmpeg and Pillow belong to the meme studio and are already set up. Hermes's browser, screen control and paid services are left out on purpose.
+
 ## Telegram (only you can do this)
 1. In Telegram, message **@BotFather**, send `/newbot`, and copy the token. Never paste it into a chat with an AI.
 2. Run this on the Mac, choose Telegram, paste the token there, and allow only your own account:
