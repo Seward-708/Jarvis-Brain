@@ -3,3 +3,6 @@ models
 ready-to-post/
 episodes/*/output/
 __pycache__/
+memes/work/
+memes/ready-to-post/
+memes/config.local.json

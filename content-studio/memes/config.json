@@ -1,0 +1,8 @@
+{
+  "ltx": "~/Jarvis/ltx-2-mlx/.venv/bin/ltx-2-mlx",
+  "model": "~/Jarvis/ltx-2-mlx/models/ltx-2.3-mlx-q8",
+  "gpu_lock": "",
+  "env": {"HF_HUB_OFFLINE": "1"},
+  "takes": 4,
+  "font": ""
+}

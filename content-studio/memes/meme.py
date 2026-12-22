@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""One-shot meme studio: one realistic clip, one caption, several takes, owner picks and approves.
+
+  meme.py doctor                         check that everything needed is installed
+  meme.py check [ID ...]                 check the meme files
+  meme.py night [ID ...] [--takes N] [--hq] [--hours H]
+                                         render missing takes for the queue, then make sheets
+  meme.py sheet ID                       still-frame sheet of every take
+  meme.py pick ID SEED [START END]       choose a take (seconds are optional) and build the video
+  meme.py report ID                      what the owner sees before deciding
+  meme.py approve ID --words "..."       save the owner's own approval message
+  meme.py pack ID                        copy an approved video to ready-to-post (never uploads)
+  meme.py status
+"""
+import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+QUEUE, WORK, READY = HERE/"queue", HERE/"work", HERE/"ready-to-post"
+W, H, FPS = 704, 1280, 24
+OUT_W, OUT_H = 1080, 1920
+BANNED = ("smartphone", "tiktok", "instagram", "vertical video", "youtube")
+
+
+def die(m):
+    sys.exit(f"STOP: {m}")
+
+
+def config():
+    c = json.loads((HERE/"config.json").read_text())
+    local = HERE/"config.local.json"          # this computer's own paths, never committed
+    if local.exists():
+        c.update(json.loads(local.read_text()))
+    return c
+
+
+def path(p):
+    return str(Path(os.path.expanduser(p)))
+
+
+def ids(chosen=()):
+    known = sorted(p.stem for p in QUEUE.glob("*.json"))
+    for i in chosen:
+        if i not in known:
+            die(f"no meme called {i}. Known: {', '.join(known)}")
+    return list(chosen) or known
+
+
+def load(i):
+    ids([i])
+    return json.loads((QUEUE/f"{i}.json").read_text())
+
+
+def problems(i):
+    try:
+        m = load(i)
+    except json.JSONDecodeError as e:
+        return [f"the file is not valid JSON ({e})"]
+    bad = []
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", i):
+        bad.append("file name may use only small letters, numbers and dashes")
+    for k in ("caption", "prompt", "sound", "seconds", "title", "description"):
+        if not m.get(k):
+            bad.append(f"missing {k}")
+    if bad:
+        return bad
+    if not isinstance(m["seconds"], (int, float)) or not 3 <= m["seconds"] <= 8:
+        bad.append("seconds must be a number from 3 to 8")
+    if len(m["caption"]) > 60:
+        bad.append("caption is longer than 60 letters; nobody can read it in time")
+    low = (m["prompt"] + m["sound"]).lower()
+    bad += [f'prompt says "{b}", which makes the model draw fake usernames' for b in BANNED if b in low]
+    if not 0.02 <= m.get("caption_y", 0.07) <= 0.8:
+        bad.append("caption_y must be between 0.02 and 0.8")
+    return bad
+
+
+def frames(sec):
+    return int(round(sec*FPS/8))*8 + 1        # the model needs 8k+1 frames
+
+
+def ff(*a):
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, a)], capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip()[-600:])
+
+
+def probe(f):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                        "format=duration:stream=codec_type,width,height", "-of", "json", str(f)],
+                       capture_output=True, text=True)
+    if r.returncode:
+        return None
+    j = json.loads(r.stdout)
+    v = [s for s in j.get("streams", []) if s["codec_type"] == "video"]
+    if not v:
+        return None
+    return {"dur": float(j["format"]["duration"]), "w": v[0]["width"], "h": v[0]["height"],
+            "audio": any(s["codec_type"] == "audio" for s in j["streams"])}
+
+
+def takes(i):
+    return sorted((WORK/i).glob("take_*.mp4"))
+
+
+def render(i, seed, hq, c):
+    m, d = load(i), WORK/i
+    d.mkdir(parents=True, exist_ok=True)
+    out = d/f"take_{'hq' if hq else 't'}{seed}.mp4"
+    if probe(out):
+        return "kept", 0
+    tmp = d/f"part_{seed}.mp4"
+    tmp.unlink(missing_ok=True)
+    cmd = [path(c["ltx"]), "generate", "--prompt", f"{m['prompt']} Sound: {m['sound']}",
+           "--negative-prompt", (HERE/"negative.txt").read_text().strip(),
+           *(["--two-stage"] if hq else ["--distilled", "--nag"]),
+           "-H", str(H), "-W", str(W), "-f", str(frames(m["seconds"])), "--frame-rate", str(FPS),
+           "--seed", str(seed), "--model", path(c["model"]), "-o", str(tmp)]
+    if c.get("gpu_lock"):
+        cmd = [path(c["gpu_lock"]), "run"] + cmd
+    env = {**os.environ, **{k: path(v) if v.startswith("~") else v for k, v in c.get("env", {}).items()}}
+    t = time.time()
+    with open(d/f"{out.stem}.log", "w") as log:
+        rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env).returncode
+    if rc or not probe(tmp):
+        tmp.unlink(missing_ok=True)
+        return "FAILED", time.time()-t
+    tmp.rename(out)                           # a half-written take never looks finished
+    return "ok", time.time()-t
+
+
+def font(size):
+    from PIL import ImageFont
+    for f in (config().get("font"), "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+              "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"):
+        if f and Path(path(f)).exists():
+            return ImageFont.truetype(path(f), size)
+    die("no bold font found; set \"font\" in config.local.json")
+
+
+def caption_image(text, y, out):
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (OUT_W, OUT_H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    for size in range(84, 40, -4):
+        f, lines, cur = font(size), [], ""
+        for w in text.split():
+            t = f"{cur} {w}".strip()
+            if cur and dr.textlength(t, font=f) > OUT_W-140:
+                lines.append(cur); cur = w
+            else:
+                cur = t
+        lines.append(cur)
+        if len(lines) <= (2 if size > 72 else 3) and all(dr.textlength(l, font=f) <= OUT_W-140 for l in lines):
+            break
+    for n, l in enumerate(lines):
+        dr.text((OUT_W/2, OUT_H*y + n*size*1.18), l, font=f, fill="white", anchor="mt",
+                stroke_width=max(5, size//11), stroke_fill="black")
+    im.save(out)
+
+
+def sheet(i):
+    from PIL import Image, ImageDraw
+    ts, rows, cw, ch, n = takes(i), [], 200, 364, 8
+    if not ts:
+        die(f"{i} has no takes yet")
+    d = WORK/i
+    for t in ts:
+        p = probe(t)
+        row = Image.new("RGB", (cw*n, ch+34), "white")
+        ImageDraw.Draw(row).text((8, 4), f"{i}   seed {t.stem[5:].lstrip('thq')}   {t.name}", fill="black", font=font(22))
+        for k in range(n):
+            f = d/"_frame.png"
+            ff("-ss", f"{(p['dur']-0.25)*k/(n-1):.2f}", "-i", t, "-frames:v", 1, "-vf", f"scale={cw}:{ch}", f)
+            row.paste(Image.open(f), (k*cw, 34))
+            f.unlink()
+        rows.append(row)
+    s = Image.new("RGB", (cw*n, (ch+34)*len(rows)), "white")
+    for k, r in enumerate(rows):
+        s.paste(r, (0, k*(ch+34)))
+    s.save(d/"sheet.jpg", quality=88)
+    return d/"sheet.jpg"
+
+
+def build(i, seed, a=None, b=None):
+    m, d = load(i), WORK/i
+    src = next((t for t in (d/f"take_hq{seed}.mp4", d/f"take_t{seed}.mp4") if t.exists()), None)
+    if not src:
+        die(f"{i} has no take with seed {seed}")
+    p = probe(src)
+    a, b = a or 0.0, min(b or p["dur"], p["dur"])
+    if not 0 <= a < b or b-a < 2:
+        die("the chosen part must be at least 2 seconds long")
+    cap, out = d/"_caption.png", d/"final.mp4"
+    caption_image(m["caption"], m.get("caption_y", 0.07), cap)
+    vf = f"[0:v]scale={OUT_W}:-2:flags=lanczos,crop={OUT_W}:{OUT_H},setsar=1[v];[v][1:v]overlay=0:0,format=yuv420p[o]"
+    au = ["-map", "0:a", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k"] if p["audio"] else []
+    ff("-ss", a, "-t", b-a, "-i", src, "-i", cap, "-filter_complex", vf, "-map", "[o]", *au,
+       "-c:v", "libx264", "-crf", 17, "-preset", "slow", "-movflags", "+faststart", out)
+    cap.unlink()
+    (d/"approval.json").unlink(missing_ok=True)
+    (d/"pick.json").write_text(json.dumps({"seed": seed, "take": src.name, "from": a, "to": b}, indent=1))
+    return out
+
+
+def technical(i):
+    """Only what a computer can measure. Someone still has to look at the picture and the joke."""
+    f = WORK/i/"final.mp4"
+    p = probe(f)
+    if not p:
+        return ["no finished video"]
+    bad = []
+    if (p["w"], p["h"]) != (OUT_W, OUT_H):
+        bad.append(f"wrong size {p['w']}x{p['h']}")
+    if not p["audio"]:
+        bad.append("no sound track")
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-vf", "crop=iw:ih*0.6:0:ih*0.4,blackdetect=d=0.3,freezedetect=n=0.0005:d=1.5",
+                        "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
+    if "black_start" in r:
+        bad.append("black picture somewhere")
+    if "freeze_start" in r:
+        bad.append("picture freezes for over 1.5 seconds")
+    v = re.search(r"max_volume: (-?[\d.]+|-inf)", r)
+    if p["audio"] and (not v or v[1] == "-inf" or float(v[1]) < -40):
+        bad.append("sound is silent")
+    return bad
+
+
+def fingerprint(i):
+    h = hashlib.sha256((QUEUE/f"{i}.json").read_bytes())
+    h.update((WORK/i/"final.mp4").read_bytes())
+    return h.hexdigest()
+
+
+def report(i):
+    m, d = load(i), WORK/i
+    if not (d/"final.mp4").exists():
+        die("pick a take first")
+    pk, bad = json.loads((d/"pick.json").read_text()), technical(i)
+    print(f"MEME READY - needs your OK: {i}\n\nCaption: {m['caption']}\nTitle: {m['title']}\n"
+          f"Length: {probe(d/'final.mp4')['dur']:.1f}s, take {pk['take']}\nVideo: {d/'final.mp4'}\n"
+          f"Technical checks: {'; '.join(bad) or 'passed'}\n"
+          f"Not checked by the computer: is it funny, and does it look real?\n\n"
+          f"Reply: approve {i}  |  other take  |  reject")
+
+
+def approve(i, words):
+    if not (WORK/i/"final.mp4").exists():
+        die("nothing to approve yet")
+    bad = problems(i) + technical(i)
+    if bad:
+        die("cannot approve: " + "; ".join(bad))
+    if not re.search(rf"\bapprove {re.escape(i)}(?![\w-])", words.lower()):
+        die(f"the owner's message must say: approve {i}")
+    if re.search(r"\b(don'?t|do not|not|never)\b", words.lower()):
+        die("that message says not to; ask the owner again")
+    (WORK/i/"approval.json").write_text(json.dumps(
+        {"words": words, "when": datetime.datetime.now().astimezone().isoformat(), "fingerprint": fingerprint(i)}, indent=1))
+    print("Approval saved. Any change to the video or its text cancels it.")
+
+
+def approved(i):
+    f = WORK/i/"approval.json"
+    return f.exists() and (WORK/i/"final.mp4").exists() and json.loads(f.read_text())["fingerprint"] == fingerprint(i)
+
+
+def pack(i):
+    m = load(i)
+    if not approved(i):
+        die(f"{i} is not approved, or it changed after approval")
+    dest = READY/i
+    if dest.exists():
+        shutil.rmtree(dest)                   # never mix an older version in
+    dest.mkdir(parents=True)
+    shutil.copy2(WORK/i/"final.mp4", dest/f"{i}.mp4")
+    (dest/"text-to-paste.txt").write_text(
+        f"TITLE\n{m['title']}\n\nDESCRIPTION\n{m['description']}\n\n"
+        "BEFORE YOU POST\n- YouTube: answer Yes to the altered or synthetic content question.\n"
+        "- TikTok: turn ON the AI-generated content label.\n- Set audience: not made for kids, unless it is.\n")
+    print(f"Ready to upload by hand: {dest}")
+
+
+def night(chosen, n, hq, hours):
+    c, todo = config(), ids(chosen)
+    for i in todo:
+        if problems(i):
+            die(f"{i}: " + "; ".join(problems(i)))
+    end, fails, WORKLOG = time.time()+hours*3600, 0, WORK/"night.log"
+    WORK.mkdir(exist_ok=True)
+    def say(t):
+        line = f"{datetime.datetime.now():%H:%M:%S} {t}"
+        print(line, flush=True)
+        with open(WORKLOG, "a") as f:
+            f.write(line+"\n")
+    say(f"start: {len(todo)} memes x {n} takes, {'high quality' if hq else 'turbo'}")
+    for seed in range(11, 11+n):              # every meme gets take 1 before any gets take 2
+        for i in todo:
+            if time.time() > end:
+                say("time limit reached; run again to continue"); break
+            r, s = render(i, seed, hq, c)
+            say(f"{i} seed {seed}: {r} {s:.0f}s")
+            fails = fails+1 if r == "FAILED" else 0
+            if fails == 3:
+                say(f"3 failures in a row, stopping. See {WORK/i}")
+                sys.exit(1)
+        else:
+            continue
+        break
+    for i in todo:
+        if takes(i):
+            try:
+                say(f"sheet: {sheet(i)}")
+            except Exception as e:            # the takes are already saved; one bad sheet must not stop the rest
+                say(f"sheet FAILED for {i}: {e}")
+    say("DONE")
+
+
+def doctor():
+    c, ok = config(), True
+    def line(good, t):
+        nonlocal ok
+        ok &= bool(good)
+        print(("OK    " if good else "FIX   ") + t)
+    for t in ("ffmpeg", "ffprobe"):
+        line(shutil.which(t), t)
+    try:
+        import PIL; line(True, "Pillow"); font(40); line(True, "bold font")
+    except ImportError:
+        line(False, "Pillow")
+    line(os.access(path(c["ltx"]), os.X_OK), f"LTX program: {c['ltx']}")
+    line(Path(path(c["model"])).exists(), f"LTX model: {c['model']}")
+    if c.get("gpu_lock"):
+        line(os.access(path(c["gpu_lock"]), os.X_OK), f"GPU lock: {c['gpu_lock']}")
+    free = shutil.disk_usage(HERE).free/1e9
+    line(free > 10, f"free disk {free:.0f} GB")
+    for i in ids():
+        line(not problems(i), f"{i} {'; '.join(problems(i))}")
+    sys.exit(0 if ok else 1)
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = a.add_subparsers(dest="cmd", required=True)
+    s.add_parser("doctor"); s.add_parser("status")
+    x = s.add_parser("check"); x.add_argument("ids", nargs="*")
+    x = s.add_parser("night"); x.add_argument("ids", nargs="*")
+    x.add_argument("--takes", type=int, default=config()["takes"]); x.add_argument("--hq", action="store_true")
+    x.add_argument("--hours", type=float, default=5)
+    x = s.add_parser("pick"); x.add_argument("id"); x.add_argument("seed", type=int)
+    x.add_argument("start", type=float, nargs="?"); x.add_argument("end", type=float, nargs="?")
+    for n in ("sheet", "report", "pack", "approve"):
+        x = s.add_parser(n); x.add_argument("id")
+        if n == "approve":
+            x.add_argument("--words", required=True)
+    o = a.parse_args()
+    if o.cmd == "doctor": doctor()
+    elif o.cmd == "check":
+        res = {i: problems(i) for i in ids(o.ids)}
+        for i, b in res.items(): print(("FIX   " if b else "OK    ") + i + "  " + "; ".join(b))
+        sys.exit(any(res.values()))
+    elif o.cmd == "night": night(o.ids, o.takes, o.hq, o.hours)
+    elif o.cmd == "sheet": print(sheet(o.id))
+    elif o.cmd == "pick": print(build(o.id, o.seed, o.start, o.end)); print("Checks:", "; ".join(technical(o.id)) or "passed")
+    elif o.cmd == "report": report(o.id)
+    elif o.cmd == "approve": approve(o.id, o.words)
+    elif o.cmd == "pack": pack(o.id)
+    elif o.cmd == "status":
+        for i in ids():
+            st = "approved" if approved(i) else "waiting for your OK" if (WORK/i/"final.mp4").exists() else "pick a take" if takes(i) else "not rendered"
+            print(f"{i:20} {len(takes(i))} takes   {st}")
+
+
+if __name__ == "__main__":
+    main()

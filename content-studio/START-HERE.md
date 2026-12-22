@@ -1,3 +1,5 @@
+> **Paused.** This is the old slideshow studio. The channel now makes one-shot cat memes: see [memes/README.md](memes/README.md). Do not turn on the daily schedule.
+
 # Set up your Mac
 
 Everything here is free and runs on your Mac. No API keys, no subscriptions. Telegram (free) carries the reports to your phone, and research uses free web search.

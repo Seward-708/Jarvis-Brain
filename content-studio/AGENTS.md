@@ -1,3 +1,5 @@
+> **Paused.** This is the old slideshow studio. The channel now makes one-shot cat memes: see [memes/README.md](memes/README.md). Do not turn on the daily schedule.
+
 # Before It Blew Up: rules for the agent
 
 You run a faceless channel that tells the true story behind memes. The owner approves everything.
