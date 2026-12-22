@@ -27,5 +27,7 @@ command -v claude >/dev/null; say $? "Claude, who writes and checks" "Claude Cod
 grep -qE '^TELEGRAM_BOT_TOKEN=.+' "$H/.env" 2>/dev/null; opt $? "Telegram" "run: hermes gateway setup"
 hermes cron list 2>/dev/null | grep -q assistant-morning; opt $? "Morning and evening message" "after Telegram, run: bash setup.sh --schedule"
 grep -q '"mail": true' "$H/assistant.json" 2>/dev/null; opt $? "Reads mail and calendar" "run: bash setup.sh --mail"
+[ -f "$HOME/.config/channel-studio/buffer.key" ]; opt $? "Uploads" "connect Buffer on the Company page of Channel Studio"
+[ -f "$HOME/Library/LaunchAgents/local.meme-studio.company.plist" ]; opt $? "The company is open" "press Open the company in Channel Studio"
 [ $bad = 0 ] && echo "The assistant is ready." || echo "Not ready. See the FIX lines."
 exit $bad

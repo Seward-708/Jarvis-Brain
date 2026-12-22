@@ -3,7 +3,7 @@
 **Who does what: [TEAM.md](TEAM.md).** Open Claude Code in the `content-studio` folder and type `/meme-team`.
 
 Stories of 12 to 20 seconds: 3 to 5 scenes, people who speak, a cat that only makes cat sounds, and a new job for the cat every time.
-Free and local: LTX-2.3 on your Mac, ffmpeg and Pillow. Claude writes and checks. **It never uploads anything.**
+Free and local: LTX-2.3 on your Mac, ffmpeg and Pillow. Claude writes and checks. **Nothing goes out without your yes to that exact video.**
 
 ## Channel Studio, the app
 Double-click `Install Channel Studio.command` (one folder up) once. After that, open **Channel Studio** from Applications.
@@ -13,19 +13,40 @@ Type one sentence, for example "the cat is a doctor and does not listen", and pr
 1. Fifteen jokes, a cold reader picks, a full story, a strict judge, a better last line ([BRAIN.md](BRAIN.md)).
 2. The Mac makes each scene. Claude looks at every clip: did it really happen? If not, again. After 4 bad clips the scene is written in a simpler way.
 3. The whole video is watched once more without the script. A scene that spoils it is made again.
-4. The finished video shows up. **You** press Yes, or say what is wrong and press "Make it better". It never posts.
+4. The finished video shows up. **You** press Yes, or say what is wrong and press "Make it better". After your Yes it goes to YouTube and TikTok at the time you chose.
 
 If something breaks: "Copy the problem for Claude", then paste it into the chat. "Get the newest version" updates the app.
 "Scripts, numbers and settings" opens the studio behind it: read and edit scripts, choose clips, enter views, channels, night job.
 
-Closing the app stops the work. Finished clips are kept, and "Make" goes on from there.
+Closing the window does not stop the work.
 
 The same without the app: `python3 story.py idea "one sentence"`. Step by step: `python3 brain.py think`, `python3 brain.py show`, `python3 story.py make ID`, `python3 story.py show ID`, then `meme.py report`, `approve` and `pack`.
 `python3 story.py setup` installs a free local listener. With it, a clip in which the wrong words are spoken is refused, and subtitles follow the voice.
 
 The six old one-shot clips still work with `meme.py night`, `pick` and `report`.
 
-## Nightly automation (OFF until you turn it on)
+## The company (OFF until you open it)
+Press **Open the company** in the app. A team then works by itself while the Mac is awake and logged in:
+
+Researcher, Writer, Judge, **your yes to the idea**, Maker, Checker, **your yes to the finished video**, Uploader, Analyst. Hermes is the boss you talk to.
+
+- It keeps 3 ideas ready and stops making videos when 3 finished ones wait for you. After an error a worker rests for some hours, so it does not use up your Claude plan.
+- "Only at night" is a choice on the Company page. The same without the app: `company.py on`, `off`, `status`.
+- It replaces the night job below.
+
+## Uploads
+YouTube and TikTok, through [Buffer](https://buffer.com) and its free plan. TikTok lets only checked companies post in public, and Buffer is one.
+1. Make a free Buffer account and connect your YouTube channel and your TikTok account there.
+2. In Buffer: Settings, API, make a key. Paste it on the Company page. It is saved only on this Mac (`~/.config/channel-studio/buffer.key`), never in this folder.
+
+- Your Yes sets the time: the next free time, as soon as possible, or a time you choose. The video goes to Buffer right away, so the Mac may sleep when it goes out.
+- Buffer's free plan: 3 accounts, 10 waiting posts for each, and one YouTube video a day. Two channels on both sites are 4 accounts, so that needs a second free account or a paid plan.
+- The AI label is always on, "made for kids" is off, YouTube gets it as a public Short.
+- "Stop the upload" takes it back until it is out. A video that changes after your yes is taken back by itself.
+- When an answer gets lost, it looks in Buffer first and never sends a second one on a guess.
+- Views come back through Buffer; once a week the Analyst turns them into short lessons for the Writer.
+
+## The older night job
 Turn it on in Channel settings, or:
 ```bash
 python3 auto.py on
@@ -48,6 +69,6 @@ On a Mac where Pillow is only in LTX's Python, use that Python instead of `pytho
 - Only the owner's own message counts as approval. Never write `approval.json` yourself.
 - A clean technical check does not mean good. Look at every take, and say when none is good enough.
 - No real or famous people, brands, copied characters or copied clips.
-- Never automate a browser to post. Never use MiniMax H3 here: its free licence excludes the US.
+- Never automate a browser to post. Uploads go only through `publisher.py`, only after the owner's yes. Never use MiniMax H3 here: its free licence excludes the US.
 - Do not write "smartphone", "TikTok" or "vertical video" in a prompt: the model then draws fake usernames.
 - A story needs a question, an action with a visible result, and an ending nobody expected. See BRAIN.md.

@@ -26,11 +26,15 @@ c = "hunter2" not in json.dumps(r) and "ok" in json.dumps(r); bad += not c; prin
 T = Path(tempfile.mkdtemp()); m = T/"memes"; (m/"work/cat").mkdir(parents=True); (m/"queue").mkdir(); (m/"queue/cat.json").write_text("{}"); (m/"work/cat/final.mp4").write_text("one")
 (m/"meme.py").write_text("import sys;open('calls','a').write(' '.join(sys.argv[1:])+chr(10))"); os.environ["HERMES_HOME"] = str(T); (T/"assistant.json").write_text(json.dumps({"memes": str(m), "python": sys.executable}))
 (m/"channel.json").write_text('{"name":"C","about":"c"}')
-A = lambda i: g.guard(tool_name="approve_meme", args={"meme": i})
+(m/"publisher.py").write_text("import sys,json\nif 'bad' in sys.argv: sys.exit('no such time')\nprint(json.dumps({'ready': True, 'words': 'Thu 24 Dec, 18:00'}))"); (m/"company.py").write_text("print('The company is open')")
+sent = []; g.press = lambda ch, do, **q: sent.append((ch, do, q)) or "{}"
+A = lambda i, **k: g.guard(tool_name="approve_meme", args={"meme": i, **k})
 x = A("cat"); (m/"work/cat/final.mp4").write_text("two"); y = A("cat")
 (m/"work/ideas.json").write_text(json.dumps([{"caption": "A", "action": "a"}, {"caption": "B", "action": "b"}])); wrong = json.loads(g.pick_ideas({"numbers": [9]})); right = json.loads(g.pick_ideas({"numbers": [2]})); g.approve_meme({"meme": "cat"})
 more = {"approving asks first": x["action"] == "approve", "a changed video needs a new yes": x["rule_key"] != y["rule_key"], "unknown or tricky meme names are blocked": A("../x")["action"] == A("dog")["action"] == "block",
- "a wrong idea number changes nothing": "error" in wrong and right["picked"] == ["B"], "after the yes it approves, then packs": (m/"calls").read_text().split("\n")[0].startswith("approve cat") and "pack cat" in (m/"calls").read_text()}
+ "a wrong idea number changes nothing": "error" in wrong and right["picked"] == ["B"], "the question says it goes public, where and when": "PUBLIC on YouTube and TikTok: Thu 24 Dec, 18:00" in x["message"],
+ "every approval needs its own yes": A("cat")["rule_key"] != A("cat")["rule_key"], "a wrong time is refused before the question": A("cat", when="bad")["action"] == "block",
+ "after the yes the studio does it": sent[-1] == ("cats", "approve", {"id": "cat", "when": "next"}), "opening the company and stopping an upload ask first": d("company", open=True) == d("stop_upload", meme="cat") == "approve"}
 # Two channels
 c2 = T/"channels/robot"; (c2/"work/cat").mkdir(parents=True); (c2/"queue").mkdir(); (c2/"queue/cat.json").write_text("{}"); (c2/"work/cat/final.mp4").write_text("two"); (c2/"channel.json").write_text('{"name":"R","about":"r"}')
 B = lambda **a: g.guard(tool_name="approve_meme", args=a)

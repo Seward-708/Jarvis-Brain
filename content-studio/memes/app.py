@@ -3,13 +3,13 @@
 
   app.py [--port 8765] [--browser] [--no-open | --serve]
 
-It runs only on this Mac. The owner's click is the owner's yes. It never posts: it opens the upload page.
+It runs only on this Mac. The owner's click is the owner's yes. After the yes to a video, publisher.py uploads it at the chosen time.
 The work runs in a server without a window (--serve), so closing the window stops nothing. It ends by itself when nothing is left to do.
 """
 import argparse, collections, csv, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-import auto, brain, channels, helper, meme, story
+import auto, brain, channels, company, helper, meme, publisher, story
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.mkdtemp(prefix="channel-watch-"))
@@ -18,9 +18,7 @@ HERMES = {"state": "checking"}
 KEY = secrets.token_urlsafe(24)              # only the window that this program opens knows it
 
 
-def use(n):
-    meme.CHANNEL, meme.ROOT = n, meme.channel_dir(n)
-    meme.QUEUE, meme.WORK, meme.READY = (meme.ROOT/x for x in ("queue", "work", "ready-to-post"))
+use = publisher.use
 
 
 def numbers():
@@ -48,7 +46,7 @@ def one(i):
     final, ok = d/"final.mp4", meme.approved(i)
     state = ("dropped" if (d/"dropped.txt").exists() else "posted" if len(posted) == len(meme.SITES) else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
              else "waiting" if final.exists() else "takes" if meme.takes(i) or list(d.glob("s*/take_t*.mp4")) else "new")
-    out = {"id": i, "state": state, "posted": posted, "takes": len(meme.takes(i)), **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
+    out = {"id": i, "state": state, "posted": posted, "plan": {k: v for k, v in publisher.plan(i).items() if k in ("at", "sites")}, "takes": len(meme.takes(i)), **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
     if final.exists():
         t = final.stat().st_mtime
         out.update(video=f"/video/{meme.CHANNEL}/{i}?{t:.0f}", poster=f"/poster/{meme.CHANNEL}/{i}?{t:.0f}", made=t)
@@ -80,9 +78,9 @@ def channel(n):
         nums, w = numbers(), meme.WORK
         read = lambda f: json.loads(f.read_text()) if f.exists() else []
         return {"id": n, "name": info["name"], "about": info["about"], "paused": channels.paused(n), "numbers": nums, "run": last_run(),
-                "videos": [one(i) for i in meme.ids()], "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "plan": info, "learned": brain.learned()}
+                "videos": [one(i) for i in meme.ids()], "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "upload": {"ready": publisher.ready(n), "to": publisher.targets(n), "times": publisher.times(n), "next": publisher.next_time()}, "views": brain.views(), "lessons": brain.read(brain.file("lessons.json"), {}).get("lessons", []), "plan": info, "learned": brain.learned()}
     except Exception as e:                    # one broken channel must not hide the others
-        return {"id": n, "name": n, "about": "", "paused": False, "error": f"Could not read this channel: {e}", "numbers": [], "run": None, "videos": [], "ideas": [], "typed": [], "plan": {}, "learned": {}}
+        return {"id": n, "name": n, "about": "", "paused": False, "error": f"Could not read this channel: {e}", "numbers": [], "run": None, "videos": [], "ideas": [], "typed": [], "views": [], "lessons": [], "upload": {"ready": False, "to": {}, "times": [], "next": ""}, "plan": {}, "learned": {}}
 
 
 def working():
@@ -102,7 +100,7 @@ def data():
         ch = [channel(n) for n in channels.names()]
         use(meme.CATS)
         c = auto.cfg()
-        return {"now": time.time(), "night": {"on": auto.PLIST.exists(), "start": c["start"], "working": working()}, "hermes": HERMES["state"], "chat": helper.state(),
+        return {"now": time.time(), "night": {"on": auto.PLIST.exists(), "start": c["start"], "working": working()}, "hermes": HERMES["state"], "chat": helper.state(), "company": company.state(), "accounts": [{k: a[k] for k in ("id", "site", "name")} for a in brain.read(publisher.ACCOUNTS, [])], "buffer": publisher.KEY.exists(),
                 "jobs": jobs(), "hears": os.access(meme.path(c.get("hear_python") or str(meme.HERE/".hear/bin/python")), os.X_OK), "free_gb": round(shutil.disk_usage(meme.HERE).free/1e9), "channels": ch}
 
 
@@ -158,19 +156,12 @@ def follow(lane, j):
 
 
 def ready(j):
-    """Tells the owner, and nobody else: in the chat of the app, and on Telegram when Hermes has it."""
     v = channels.meme.channel_dir(j["channel"])/"work"/j["about"]/"final.mp4" if re.fullmatch(r"[a-z0-9][a-z0-9-]*", j["about"]) else None
     good = j["state"] == "done"
-    t = (f"New stories are ready for {j['channel']}." if j["lane"] == "write" else f"Your video is ready: {j['about']} ({j['channel']}). Say yes or no to it.") if good else f"This did not work: {j['label']}. {(j['lines'] or [''])[-1]}"
-    show = good and v and v.exists()
-    helper.add("assistant", t, videos=[{"channel": j["channel"], "id": j["about"]}] if show else [])
-    exe = shutil.which("hermes") or shutil.which(str(Path.home()/".local/bin/hermes"))
-    if exe:
-        try:
-            r = subprocess.run([exe, "send", "--quiet", "--to", "telegram", t+(f"\nMEDIA:{v}" if show else "")], capture_output=True, text=True, timeout=180)
-            r.returncode and print("Telegram:", (r.stderr or r.stdout).strip()[-200:], flush=True)
-        except subprocess.TimeoutExpired:
-            print("Telegram: it took too long.", flush=True)
+    t = (f"New stories are ready for {j['channel']}." if j["lane"] == "write" else f"Your video is ready: {j['about']} ({j['channel']}). Yes or no?") if good else f"This did not work: {j['label']}. {(j['lines'] or [''])[-1]}"
+    with LOCK:                                # helper.tell needs the right channel, but it must not hold up the app
+        use(j["channel"]); say = helper.prepare(t, *([j["about"]] if good and v and v.exists() else []))
+    say()
 
 
 def stop(ident):
@@ -210,6 +201,9 @@ def busy(i):
     j = LANES["make"]
     if j and j["about"] == i and j["channel"] == meme.CHANNEL:
         raise ValueError("This video is being made right now. Stop it first.")
+    c = company.state()["now"]
+    if c and c.get("video") == i and c["channel"] == meme.CHANNEL:
+        raise ValueError("The team is making this video right now. Wait until it is ready, or close the company first.")
 
 
 def take_idea(k):
@@ -247,10 +241,23 @@ def report():
     return "\n".join(out).replace(str(Path.home()), "~").replace(Path.home().name, "me")[:20000]
 
 
+def send_soon():
+    """Uploads run beside the app, so a click never waits for them."""
+    with open(meme.HERE/"work/publisher.log", "a") as log:
+        subprocess.Popen([sys.executable, "publisher.py", "run"], cwd=meme.HERE, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+
+
+def take_back(i):
+    """A video that changes or goes away must not be uploaded any more."""
+    if publisher.plan(i):
+        with publisher.alone():
+            publisher.stop(i)
+
+
 def do(what, n, q):
     """One button press. Runs under LOCK with the right channel selected."""
     i = str(q.get("id") or "")
-    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers", "posted"}
+    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers", "posted", "stop_upload", "upload_again"}
     if what in video and q.get("kind") != "idea" and i not in meme.ids():
         raise ValueError("That video is not in this channel.")
     if what == "go":                          # the one box
@@ -262,7 +269,7 @@ def do(what, n, q):
         (meme.WORK/i/"needs-you").unlink(missing_ok=True)
         start("make", n, meme.load(i)["caption"], ["story.py", "finish", i], i)
     elif what == "better":
-        busy(i); start("make", n, meme.load(i)["caption"], ["story.py", "better", "--", i, text(q, "wish", 1500)], i)
+        busy(i); take_back(i); start("make", n, meme.load(i)["caption"], ["story.py", "better", "--", i, text(q, "wish", 1500)], i)
     elif what == "report":
         return {"text": report()}
     elif what == "update":
@@ -298,7 +305,10 @@ def do(what, n, q):
         if "scenes" not in x:
             raise ValueError("This is an old short idea. Use 'Build a story from it'.")
         new = brain.accept(x); gone()
-        start("make", n, f"Making {x['caption']}", ["story.py", "make", new], new)
+        if company.open_():
+            company.wake()                       # the team makes it
+        else:
+            start("make", n, x["caption"], ["story.py", "finish", new], new)
         return {"id": new}
     elif what == "refuse":
         x, gone = take_idea(i)
@@ -318,12 +328,39 @@ def do(what, n, q):
         m = meme.load(i)
         if "scenes" in m and not story.fresh(i, m):
             raise ValueError("The script changed after this video was made. Press Make first.")
-        tell("approve", i, "--words", f"approve {i} (clicked in Channel Studio)"); tell("pack", i)
+        at = publisher.time_of(q.get("when")) if publisher.ready(n) else None      # a wrong time must fail before the yes is saved
+        if at:
+            take_back(i)
+        tell("approve", i, "--words", f"approve {i} ({'the owner told Hermes' if q.get('tell') else 'clicked in Channel Studio'})"); tell("pack", i)
+        if at:
+            publisher.schedule(i, at); send_soon()
+            return {"at": at, "said": f"Approved. It goes out on YouTube and TikTok: {publisher.words(at)}."+("" if company.open_() else " Open the company, so it can check that it really went out.")}
+        return {"said": "Approved. Uploads are not connected yet, so upload it by hand or connect Buffer on the Company page."}
+    elif what == "stop_upload":
+        take_back(i); (meme.WORK/i/"approval.json").unlink(missing_ok=True); shutil.rmtree(meme.READY/i, ignore_errors=True)
+    elif what == "upload_again":
+        with publisher.alone():
+            publisher.again(i)
+        send_soon()
+    elif what == "buffer_connect":
+        return {"found": [{k: a[k] for k in ("site", "name")} for a in publisher.connect(text(q, "key", 2000))]}
+    elif what == "buffer_choose":
+        publisher.choose(n, str(q["site"]), str(q["account"]))
+    elif what == "times":
+        publisher.set_times(n, text(q, "times"))
+    elif what == "company_make":
+        brain.write(company.SET, {"make": "night" if q.get("make") == "night" else "always"})
+    elif what == "company":
+        r = subprocess.run([sys.executable, "company.py", "on" if q.get("on") else "off"], cwd=meme.HERE, capture_output=True, text=True, timeout=90)
+        if r.returncode:
+            raise ValueError((r.stderr or r.stdout).strip().removeprefix("STOP: "))
+        return {"said": r.stdout.strip().splitlines()[-1]}
     elif what == "unapprove":
+        take_back(i)
         (meme.WORK/i/"approval.json").unlink(missing_ok=True)
         shutil.rmtree(meme.READY/i, ignore_errors=True)
     elif what == "reject":
-        busy(i); why = text(q, "why", need=False)
+        busy(i); take_back(i); why = text(q, "why", need=False)
         tell("drop", i, f"owner said no: {why or 'no reason given'}")
     elif what == "bring_back":
         (meme.WORK/i/"dropped.txt").unlink(missing_ok=True)

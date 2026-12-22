@@ -13,40 +13,40 @@ A private assistant on your Mac. It reads and answers. **It asks before everythi
 | Email and calendar | **Not connected yet** |
 
 ## Several channels
-Each channel has its own character, ideas, videos, approvals and numbers. They never mix. One night job takes turns between them.
+Each channel has its own character, ideas, videos, approvals and numbers. They never mix. The company takes turns between them.
 
 | Say to Hermes | What happens (it asks for your yes first) |
 |---|---|
 | "Start a new channel" | Asks you 5 questions, then sets it up |
 | "How are my channels?" | Shows all of them (no yes needed) |
-| "Ideas 2 and 4 for the robot channel" | They are made on the next night run |
+| "Ideas 2 and 4 for the robot channel" | The company makes them |
 | "My idea for the cats: ..." | Saves your own idea |
-| "Approve friday-459 on cats" | Prepares the upload folder |
+| "Approve friday-459 on cats" | It goes to YouTube and TikTok at the next free time |
+| "Approve friday-459 for tomorrow 6 PM", "Stop that upload" | Your own time, or takes it back |
+| "Open the company", "Close the company" | The whole team starts or stops |
 | "friday-459 got 1200 views, 70% watched on YouTube" | Saves the numbers; Claude uses them for new ideas |
-| "Pause the robot channel" | The night job skips it; nothing is deleted |
+| "Pause the robot channel" | The company skips it; nothing is deleted |
 
 - It makes stories of 12 to 20 seconds in which people speak and the cat does not. Long videos and narrators are not built.
-- The night time (3 hours) is shared, so more channels means fewer videos each. Three active channels is a good maximum.
+- The Mac makes one video at a time, so more channels means fewer videos each. Three active channels is a good maximum.
 - Every channel must be really different. The same videos on many channels can lose their income as repeated content.
 - Your channel plans stay on your Mac. They are not in this public repository.
 
 ## Watch it on your Mac
-Double-click **`content-studio/Install Channel Studio.command`** once, then open **Channel Studio** from Applications. There you read and change stories, make videos, redo one scene, say yes or no, get everything ready to upload, and enter numbers. It never posts.
+Double-click **`content-studio/Install Channel Studio.command`** once, then open **Channel Studio** from Applications. There you read and change stories, make videos, redo one scene, say yes or no, and open the company.
 
 ## Claude and Hermes together
 
 | When | Who | What |
 |---|---|---|
-| 1:30 AM | Claude | Makes the stories you chose, scene by scene, and checks each one |
-| Night | Your Mac | Makes the clips |
-| Night | Claude | Checks every take and drops bad ones. Low on ideas? Writes 5 new ones |
+| When ideas run low | Claude | Finds and writes new ones, a strict judge refuses weak ones |
+| After your yes to an idea | Your Mac and Claude | The Mac makes the clips, Claude checks every one |
 | 8:30 AM | Hermes | Sends you the videos and the ideas |
 | Any time | You | "Approve friday-459" or "ideas 2 and 4", then tap yes |
-| After your yes | Hermes | Prepares the upload folder |
-| When you like | You | Upload it by hand with the AI label on |
+| After your yes to the video | Uploader | Puts it on YouTube and TikTok at the time you chose, with the AI label on |
 
-Nothing is ever posted by itself. Turn the night job on: `python3 ../content-studio/memes/auto.py on`. Off: `off`.
-Claude uses your normal Claude plan; everything else runs free on the Mac. The Mac must be on and awake at 1:30 and 8:30.
+Nothing goes out without your yes to that exact video. Open or close the company in the app.
+Claude uses your normal Claude plan; everything else runs free on the Mac. The Mac must be on and awake to work, and at 8:30 for the messages.
 
 ## Two brains
 | Brain | What it does |
@@ -54,7 +54,7 @@ Claude uses your normal Claude plan; everything else runs free on the Mac. The M
 | Hermes, with the free Qwen model on this Mac | Talks with you, knows channels, to-dos, mail and calendar, starts work |
 | Claude | Writes the stories, checks every clip and video, answers hard questions |
 
-Every video goes to **YouTube and TikTok**. It counts as finished only when it is on both. You upload by hand.
+Every video goes to **YouTube and TikTok**. It counts as finished only when it is on both.
 
 ## Set up
 "Install Channel Studio.command" does this too. Only the assistant:

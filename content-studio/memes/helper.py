@@ -1,7 +1,7 @@
 """The chat with the assistant (Hermes) inside Channel Studio. It talks only to Hermes on this Mac.
 
 Hermes stops before every change and waits. The owner's click on Yes or No is sent for exactly that one request."""
-import json, os, re, secrets, threading, time, urllib.error, urllib.request
+import fcntl, json, os, re, secrets, shutil, subprocess, threading, time, urllib.error, urllib.request
 from pathlib import Path
 import meme
 
@@ -20,12 +20,33 @@ def load():
 
 
 def add(who, text, **more):
-    with L:
+    FILE.parent.mkdir(exist_ok=True)
+    with L, open(FILE.with_suffix(".lock"), "w") as h:           # the company writes here too
+        fcntl.flock(h, fcntl.LOCK_EX)
         c = load()
         c["said"] = (c["said"]+[{"who": who, "text": text[:6000], "t": time.time(), **more}])[-200:]
-        FILE.parent.mkdir(exist_ok=True)
         part = FILE.with_suffix(".part"); part.touch(mode=0o600); part.write_text(json.dumps(c, ensure_ascii=False)); part.replace(FILE)
     return c["session"]
+
+
+def prepare(text, *videos):
+    """Fixes channel and files now; the returned function does the telling, which can take a while."""
+    seen, files = [{"channel": meme.CHANNEL, "id": i} for i in videos], [meme.WORK/i/"final.mp4" for i in videos]
+    def say():
+        add("assistant", text, videos=seen)
+        exe = shutil.which("hermes") or shutil.which(str(Path.home()/".local/bin/hermes"))
+        if exe:
+            try:
+                r = subprocess.run([exe, "send", "--quiet", "--to", "telegram", text+"".join(f"\nMEDIA:{f}" for f in files)], capture_output=True, text=True, timeout=180)
+                r.returncode and print("Telegram:", (r.stderr or r.stdout).strip()[-200:], flush=True)
+            except subprocess.TimeoutExpired:
+                print("Telegram: it took too long.", flush=True)
+    return say
+
+
+def tell(text, *videos):
+    """Tells the owner, and nobody else: in the chat of the app, and on Telegram when Hermes has it."""
+    prepare(text, *videos)()
 
 
 def call(path, body=None):

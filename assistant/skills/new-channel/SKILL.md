@@ -18,4 +18,4 @@ Then check with the owner:
 - No real people, famous characters or brands. No health, money or legal advice.
 - All channels share one Mac. With three or more active, suggest pausing one first.
 
-Repeat the plan in five short lines. Only after a yes, use new_channel. Then say: "Claude writes five full stories on the next night run", and that the owner makes the account.
+Repeat the plan in five short lines. Only after a yes, use new_channel. Then say: "Claude writes full stories when the company is open", and that the owner makes the account.

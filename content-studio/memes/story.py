@@ -321,7 +321,18 @@ def idea(thought, say=print):
     return i
 
 
-def finish(i, say=print, rounds=3):
+def finish(i, say=print):
+    """Does nothing when someone else on the team finished exactly this video while we waited for the Mac."""
+    f = meme.WORK/i/"finished"
+    if (meme.WORK/i/"final.mp4").exists() and f.exists() and f.read_text() == meme.fingerprint(i):
+        return True
+    good = until_good(i, say)
+    if good:
+        f.write_text(meme.fingerprint(i))
+    return good
+
+
+def until_good(i, say=print, rounds=3):
     """Makes a story until it is good. A scene that the video model cannot do is written in a simpler way, not left to the owner."""
     import brain
     for r in range(rounds):

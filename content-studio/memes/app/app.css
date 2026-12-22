@@ -158,3 +158,15 @@ table { border-collapse: collapse; width: 100%; max-width: 760px; margin-top: 26
 th, td { text-align: left; padding: 12px 18px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 thead th { color: var(--soft); font-weight: 500; font-size: 15px; } tbody th { font-weight: 600; }
 td b, td span { display: block; } td span { color: var(--soft); font-size: 15px; }
+
+/* the company, and ideas that wait */
+.firm h2 { margin-top: 44px; } .firm .form { margin-top: 20px; max-width: 460px; } .firm table { max-width: 900px; }
+.firm td:last-child { color: var(--soft); } .busy td:last-child { color: var(--mark); font-weight: 600; }
+.steps { padding-left: 1.2em; margin-top: 12px; display: grid; gap: 6px; }
+.ideas { margin-top: 44px; } .idea { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 32px; padding: 20px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.idea h3 { font-size: 1.15rem; } .idea .talk { white-space: pre-line; color: var(--soft); margin-top: 6px; } .idea .acts { margin: 0; max-width: 300px; }
+.idea input { width: 100%; order: 1; } .idea .link { order: 2; }
+.address { display: block; overflow-wrap: anywhere; user-select: text; font-size: 15px; } .when select { max-width: 100%; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) { .idea { grid-template-columns: minmax(0, 1fr); } }
+.firm { margin-top: 48px; }
