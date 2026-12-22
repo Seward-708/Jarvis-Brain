@@ -22,7 +22,7 @@ try:
     r = subprocess.run(["hermes", "-z", "Answer with only the word READY."], capture_output=True, text=True, timeout=240); print(r.stdout if r.returncode == 0 else "")
 except (subprocess.TimeoutExpired, OSError): pass
 PY
-); grep -qi ready <<<"$A"; say $? "Its brain answers" "the local AI model does not answer. Run: hermes doctor"
+); grep -qi ready <<<"$A"; say $? "Its brain answers" "the local AI model does not answer. Run: bash $PWD/brain.sh"
 command -v claude >/dev/null; say $? "Claude, who writes and checks" "Claude Code is not found"
 grep -qE '^TELEGRAM_BOT_TOKEN=.+' "$H/.env" 2>/dev/null; opt $? "Telegram" "run: hermes gateway setup"
 hermes cron list 2>/dev/null | grep -q assistant-morning; opt $? "Morning and evening message" "after Telegram, run: bash setup.sh --schedule"

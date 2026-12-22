@@ -23,6 +23,6 @@ print(os.path.expanduser(c["python"]) if c.get("python") else ltx if os.path.exi
 .app-venv/bin/python meme.py doctor || echo "The app is installed, but fix the lines that say FIX before you make videos."
 # The assistant (Hermes) learns about this studio, and stays on so the app and Telegram can reach it.
 if [ -z "$1" ] && command -v hermes >/dev/null; then
-  (cd ../../assistant && bash setup.sh && hermes gateway install --if-missing --start-now --start-on-login && bash check.sh) || echo "The app works. The assistant needs the lines above that say FIX."
+  (cd ../../assistant && bash setup.sh && hermes gateway install --if-missing --start-now --start-on-login && { bash brain.sh || true; } && bash check.sh) || echo "The app works. The assistant needs the lines above that say FIX."
 fi
 [ -n "$1" ] || open "$HOME/Applications/Channel Studio.app"
