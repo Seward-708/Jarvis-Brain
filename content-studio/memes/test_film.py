@@ -100,6 +100,22 @@ for x in q["lines"]:
     old = (film.SPOKEN/"space.wav").read_text(); film.samples(again=True, say=quiet); ok("another own voice on request", (film.SPOKEN/"space.wav").read_text() != old)
     (meme.QUEUE/"v.json").write_text(json.dumps({**F, "voice": "bm_george", "voice_wish": True})); n = len(jobs()); V(); ok("another voice for one film only stays possible", len(jobs()) == n)
     brands.kits, story.hear, film.listener = real_kits, real_hear, real_l; (meme.QUEUE/"v.json").unlink(); shutil.rmtree(meme.WORK/"v", ignore_errors=True)
+    # the owner's own idea, made fast: one minute on a channel of long films
+    import story; asked, real_ask = [], filmbrain.brain.ask; I = {**{q: got[0][q] for q in filmbrain.IDEA if q in got[0]}, "caption": "The bolt that sang"}; lost = []
+    def quick_ask(p, *a, **k):
+        asked.append(p)
+        if "Find 1 true stories" in p: return [] if lost else [I]
+        if "JUDGE" in p: return [{"n": 0, "marks": {q: 5 for q in ("question", "cause", "turn", "people", "sources", "draw", "fresh")}, "problem": "p", "fix": "f"}]
+        if "collect everything needed" in p: return {"sources": [{"title": "Report", "url": "https://a.org/1"}], "facts": [{"fact": "f", "src": [1], "sure": "certain"}]*6, "how_it_works": "h", "pictures": {}, "open": []}
+        if "FACT CHECKER" in p: return {"ok": True, "wrong": []}
+        if "WRITER of a film" in p: return {"chapters": [{"title": "One", "mood": "calm", "lines": [{"say": "The loose bolt sings in the wind and nobody hears it at first because the river below is louder", "src": [1], "see": "a bolt"}]*10}], "thumb": "One loose bolt"}
+        return {"title": "One", "mood": "calm", "shots": [scene("The loose bolt sings in the wind and nobody hears it at first because the river below is louder", show={**scene("x")["show"], "moves": [{"part": "b", "at": "bolt", "by": [1, 0, 0]}]})]*10}
+    filmbrain.brain.ask = quick_ask; before = brain.read(meme.WORK/"ideas.json", [])
+    i = story.idea("a bolt that sang", quiet); m = filmbrain.write(i, quiet)
+    ok("your own idea becomes a one minute video on a film channel, without a second question", m.get("quick") is True and len(m["chapters"]) == 1 and m["short"]["shots"] == [1, 10] and "165 to 185" in "".join(asked) and "whole story is on the channel" not in m["short"]["description"], m.get("short"))
+    ok("it goes to YouTube and TikTok as a Short, and leaves no idea or note behind", meme.places(i) == ("youtube", "tiktok") and meme.places("hubble")[0] == "film" and brain.read(meme.WORK/"ideas.json", []) == before and brain.read(meme.WORK/"typed.json", []) == [])
+    lost.append(1); ok("an idea without a true story is not invented, and your words are kept", "no true story" in fails(story.idea, "a bolt that flew to Mars", quiet) and brain.read(meme.WORK/"typed.json", []) == ["a bolt that flew to Mars"])
+    filmbrain.brain.ask = real_ask; filmbrain.QUICK = False; story.typed(done="a bolt that flew to Mars")
     try: film.browser(); there = os.access(REAL, os.X_OK)
     except RuntimeError: there = False
     if not there: print("SKIP  drawing: run film.py setup first")

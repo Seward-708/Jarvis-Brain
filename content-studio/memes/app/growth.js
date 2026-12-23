@@ -65,12 +65,22 @@ function calendar(list, weeks) {
   return el("div", { className: "cal" }, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(x => el("div", { className: "h" }, x)), cells);
 }
 
+const mine = { text: "", to: "" };                             // what is typed stays when the page draws itself again
+function idea(L) {                                            // the owner's own idea, from one sentence to a video
+  L = L.filter(c => c.made); if (!L.length) return "";
+  const t = el("textarea", { rows: 2, maxLength: 1500, value: mine.text, placeholder: "Why did the Titanic's lookouts have no binoculars", aria: { label: "Your idea" }, oninput: () => mine.text = t.value }), to = el("select", { onchange: () => { mine.to = to.value; fits(); }, aria: { label: "Channel" } }, L.map(c => el("option", { value: c.id, selected: c.id === mine.to }, c.name)));
+  const go_ = async (more, said) => { const w = t.value.trim(); if (!w) return tell("Write your idea first."); t.blur(); mine.text = ""; if (!await studio("go", { id: to.value }, { thought: w, ...more }, said)) { mine.text = w; if ($("own")) $("own").querySelector("textarea").value = w; } };
+  const long = btn("Plan a long film", () => go_({}, "The team checks the facts. The idea comes back in some minutes.")), fits = () => long.style.display = L.find(c => c.id === to.value)?.format === "short" ? "none" : ""; fits();
+  return el("section", { className: "glass card", id: "own" }, el("h2", {}, "Your own idea"), t, L.length > 1 && to, el("div", { className: "acts" }, btn("Make a one minute video", () => go_({ fast: true }, "The team makes it now. You watch it before it goes online."), "act main"), long));
+}
+
 function all() {
   const L = D.channels, items = L.flatMap(c => c.todo.map(x => ({ c, x }))).sort((a, b) => a.x.by < b.x.by ? -1 : a.x.by > b.x.by ? 1 : 0), you = items.filter(i => i.x.who === "you"), team = items.filter(i => i.x.who === "team"), now = you.filter(i => i.x.by <= D.today).length;
   const first = L.map(c => ({ c, m: next(c) })).filter(x => x.m).sort((a, b) => a.m.date < b.m.date ? -1 : 1)[0];
   return [el("div", { className: "top" }, el("h1", {}, now ? `${now} thing${now > 1 ? "s" : ""} for you today` : "Nothing is due today"), first && el("p", {}, `Next online: ${first.c.name}, ${long(first.m.date)} at ${clock(first.m.time)}.`)),
     el("div", { className: "tiles" }, L.map(c => { const m = next(c); return btn([pic(c), el("b", {}, c.name), el("dl", {}, [["Next", m ? short(m.date) : "–"], ["YouTube", num(last(c, "yt_subs")), plus(c.pace.yt_subs)], ["TikTok", num(last(c, "tt_fans")), plus(c.pace.tt_fans)]].map(([a, b, d]) => el("div", {}, el("dt", {}, a), el("dd", {}, d && el("span", { className: "plus", title: "Since your last entry" }, d + " "), b)))),
       el("small", {}, c.paused ? "Paused" : c.phase.now === "start" ? `Starts in ${c.phase.days} days` : `Week ${c.phase.week}`)], () => go(c.id), "glass tile"); })),
+    idea(L),
     el("div", { className: "two" },
       el("section", { className: "glass card" }, el("h2", {}, "Your list"), you.length ? todoList(you.slice(0, 8)) : el("p", {}, "You are done. The team goes on."), you.length > 8 && el("details", {}, el("summary", {}, `${you.length - 8} more`), todoList(you.slice(8)))),
       el("div", { className: "stack" },
@@ -131,7 +141,7 @@ function answers() {
     T.wait.map(x => {
       const c = { id: x.channel }, wish = el("textarea", { rows: 3, placeholder: "At 1:20 the mirror is too dark. Make the ending shorter." });
       return el("section", { className: "glass card answer" }, el("div", { className: "tag" }, face(x.channel), el("span", {}, T.names[x.channel])), el("h2", {}, x.title), el("div", { className: x.kind === "stuck" ? "stack" : "seat" }, el("div", { className: "stack" }, x.kind === "stuck" ? el("p", {}, "The team could not make this one well enough.") : [el("video", { src: x.video, poster: x.poster || "", controls: true, playsInline: true, preload: "none" }), x.short && el("details", {}, el("summary", {}, "Watch the Short"), el("video", { className: "tall", src: x.short, controls: true, playsInline: true, preload: "none" }))]),
-        el("div", { className: "stack" }, el("div", { className: "acts" }, x.kind === "stuck" ? btn("Try again", () => studio("make", c, { id: x.id }, "The team tries again."), "act main") : btn(x.upload ? "Yes, upload it at the next free time" : "Yes, it is good", () => studio("approve", c, { id: x.id, when: "next" }, x.upload ? "Approved. It goes out at the next free time." : "Approved. Uploads are not connected yet, so you post it by hand."), "act main")),
+        el("div", { className: "stack" }, el("div", { className: "acts" }, x.kind === "stuck" ? btn("Try again", () => studio("make", c, { id: x.id }, "The team tries again."), "act main") : btn(x.upload ? "Yes, upload it at the next free time" : "Yes, it is good", () => studio("approve", c, { id: x.id, when: "next" }, x.upload ? "Approved. It goes out at the next free time." : "Approved. Uploads are not connected yet, so you post it by hand."), "act main"), x.kind !== "stuck" && x.upload && btn("Yes, upload it now", () => studio("approve", c, { id: x.id, when: "now" }, "Approved. It goes out in about 4 minutes."))),
         el("label", {}, "Or tell the team what to change", wish), el("div", { className: "acts" }, btn("Send to the team", async () => { if (!wish.value.trim()) return tell("Write what should be different."); const w = wish.value; wish.value = ""; wish.blur(); if (!await studio("better", c, { id: x.id, wish: w }, "The team is on it. Follow it here.")) wish.value = w; })))));
     })];
 }

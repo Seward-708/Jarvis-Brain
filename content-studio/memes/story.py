@@ -347,8 +347,11 @@ def typed(add="", done=""):
 
 
 def idea(thought, say=print):
-    import brain
+    import brain, channels
     typed(add=thought)
+    if channels.info(meme.CHANNEL).get("kind") == "film":
+        import filmbrain
+        i = filmbrain.quick(thought, say); typed(done=thought); return i
     x = brain.room(thought, say)
     i = brain.accept(x, liked=False)
     typed(done=thought)

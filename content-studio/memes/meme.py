@@ -384,7 +384,7 @@ def posted(i):
 
 def places(i):
     """A film goes to YouTube by hand. Its short goes to both places. A channel of one minute videos has only the short."""
-    if load(i).get("kind") != "film": return SITES
+    if load(i).get("kind") != "film" or load(i).get("quick") is True: return SITES
     f = channel_dir(CHANNEL)/"channel.json"
     return SITES if f.exists() and json.loads(f.read_text()).get("format") == "short" else ("film", *SITES)
 

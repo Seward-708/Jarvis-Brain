@@ -267,7 +267,7 @@ def do(what, n, q):
         raise ValueError("That video is not in this channel.")
     if what == "go":                          # the one box
         t = " ".join(text(q, "thought", 1500).split())
-        if channels.info(n).get("kind") == "film":
+        if channels.info(n).get("kind") == "film" and q.get("fast") is not True:
             start("write", n, "Looking into: "+t[:80], ["brain.py", "complete", "--", t], "typed:"+t)
         else:
             start("make", n, t, ["story.py", "idea", "--", t], "typed:"+t)

@@ -23,13 +23,16 @@ def on():
     return channels.info(meme.CHANNEL).get("kind") == "film"
 
 
+QUICK = False                                                 # the owner's own idea, made fast: one minute, also on a channel of long films
+
+
 def small():
-    """A channel of one minute videos: one chapter, shown upright."""
-    return channels.info(meme.CHANNEL).get("format") == "short"
+    """A video of one minute: one chapter, shown upright."""
+    return QUICK or channels.info(meme.CHANNEL).get("format") == "short"
 
 
 def size():
-    return "THIS CHANNEL MAKES ONE MINUTE VIDEOS, NOT FILMS. Where the rules below speak of a film with 5 to 7 chapters, make exactly one chapter of 9 to 13 lines: the thing is open in the first picture, then one hidden part, one surprise, and the answer. No greeting and no goodbye.\n" if small() else ""
+    return "THIS IS A ONE MINUTE VIDEO, NOT A FILM. Where the rules below speak of a film with 5 to 7 chapters, make exactly one chapter of 9 to 13 lines: the thing is open in the first picture, then one hidden part, one surprise, and the answer. No greeting and no goodbye.\n" if small() else ""
 
 
 def about():
@@ -59,7 +62,7 @@ def judged(ideas):
     return [by.get(n+base) for n in range(len(ideas))]
 
 
-def think(wish="", want=3, say=print, mine=False):
+def think(wish="", want=3, say=print, mine=False, keep=True):
     k = brain.learned(); used = brain.used()
     say("Looking for true stories with good sources.")
     got = brain.ask(f"You are the RESEARCHER of a film channel. {about()}\n{guide().split('# How the pictures')[0]}\nThe owner liked: {'; '.join(k['liked']) or 'nothing yet'}. The owner refused: {'; '.join(k['refused']) or 'nothing yet'}. Already used: {'; '.join(used) or 'nothing'}.\n"
@@ -69,9 +72,23 @@ def think(wish="", want=3, say=print, mine=False):
     if not ideas: raise RuntimeError("no complete film idea came back")
     say(f"Judging {len(ideas)} film ideas.")
     out = [x for x in brain.rank(ideas, judged([{q: x[q] for q in IDEA if q in x} for x in ideas])) if mine or brain.good(x["judge"])][:want]
-    if out: brain.write(meme.WORK/"ideas.json", brain.read(meme.WORK/"ideas.json", [])+out)
+    if out and keep: brain.write(meme.WORK/"ideas.json", brain.read(meme.WORK/"ideas.json", [])+out)
     say(f"{len(out)} of {len(ideas)} film ideas passed the judge.")
     return out
+
+
+def quick(thought, say=print):
+    """One sentence from the owner becomes a one minute video without more questions. The owner still watches it before it goes online."""
+    global QUICK
+    QUICK = True
+    try: x = think(thought, 1, say, mine=True, keep=False)[0]
+    except (RuntimeError, IndexError): raise RuntimeError("I found no true story with good sources for this idea. Write it in another way, or name the thing, the place or the year") from None
+    i = brain.accept(x, liked=False); save(i, {**meme.load(i), "quick": True}); return i
+
+
+def mode(m):
+    global QUICK
+    QUICK = m.get("quick") is True
 
 
 # --- from the idea to the script ---
@@ -85,7 +102,7 @@ def save(i, m):
 
 def write(i, say=print):
     """Facts first, then words, then a second pair of eyes, then pictures. Every step is kept, so a stop costs only one step."""
-    m = meme.load(i)
+    m = meme.load(i); mode(m)
     if m.get("chapters"): return m
     idea = {k: m[k] for k in IDEA if k in m}
     long_as, words = ("a video of one minute", "the whole video, 165 to 185 spoken words") if small() else ("a film of 10 minutes", "the whole film, 1400 to 1700 spoken words")
@@ -117,7 +134,7 @@ def write(i, say=print):
         if small() and (n > 230 or len(script["chapters"]) != 1): raise RuntimeError("the script is too long for a one minute video")
         brain.write(f, script)
     d = meme.WORK/i/"chapters"; done, pics = [], {k: {q: p[q] for q in ("url", "credit") if q in p} for k, p in (facts.get("pictures") or {}).items()}
-    whole = {"kind": "film", **idea, "title": str(script.get("title") or idea["title"])[:100], "description": script.get("description") or idea["description"], "sources": facts["sources"], "pictures": pics}
+    whole = {"kind": "film", **({"quick": True} if QUICK else {}), **idea, "title": str(script.get("title") or idea["title"])[:100], "description": script.get("description") or idea["description"], "sources": facts["sources"], "pictures": pics}
     for n, c in enumerate(script["chapters"], 1):
         g = d/f"{n}.json"; got = brain.read(g, {})
         if not got:
@@ -161,7 +178,7 @@ def draw_plan(whole, chapter, facts, before, say, wish="", old=None):
 
 def look(i, say=print, rounds=3):
     """Test pictures of every shot, before the long render. Claude sees them as a viewer does and sends weak ones back."""
-    m = meme.load(i); facts = brain.read(notes(i), {}); seen = meme.WORK/i/"looked.txt"
+    m = meme.load(i); mode(m); facts = brain.read(notes(i), {}); seen = meme.WORK/i/"looked.txt"
     if seen.exists() and seen.read_text() == film.made_from(i): return True
     film.pictures(i, m, say); only = ()
     for r in range(rounds):
@@ -203,11 +220,11 @@ def finish(i, say=print):
 
 
 def change(i, wish, say=print):
-    m = meme.load(i)
+    m = meme.load(i); mode(m)
     if not m.get("chapters"):
         got = brain.ask(f"You are the RESEARCHER of a film channel. {about()}\nFILM IDEA\n{json.dumps(m, ensure_ascii=False)}\nTHE OWNER SAYS: {wish}\nChange it. Stay true to real sources. Answer with only one JSON object: {SHAPE}", "WebSearch,WebFetch", 900)
         if not idea_ok(got): raise RuntimeError("the changed idea was not complete, so I kept the old one")
-        save(i, {"kind": "film", **{k: got[k] for k in IDEA if k in got}})
+        save(i, {"kind": "film", **({"quick": True} if QUICK else {}), **{k: got[k] for k in IDEA if k in got}})
     else:
         lines = [{"shot": n, "say": s["say"], "picture": s["show"]["type"]} for n, (_, s) in enumerate(film.shots(m), 1)]
         v = brain.ask(f"A film exists. The owner watched it and says: {wish}\nSHOTS\n{json.dumps(lines, ensure_ascii=False)}\nSOURCES AND FACTS\n{json.dumps(brain.read(notes(i), {'sources': m['sources']}), ensure_ascii=False)}\nWhich shots must change, and how? New words may use only the facts. Leave everything else alone. "
