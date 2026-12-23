@@ -10,7 +10,7 @@ It never approves, uploads or posts anything.
 """
 import datetime, json, re, shutil, statistics, sys
 from pathlib import Path
-import brain, channels, meme
+import brain, brands, channels, meme
 
 KITS = meme.HERE/"kits"
 FILE = meme.HERE/"work/growth.json"
@@ -33,10 +33,7 @@ SETUP = [
 ]
 
 
-def kits():
-    names = brain.read(KITS/"names.json", {})
-    out = json.loads((KITS/"kits.json").read_text())
-    return [{**k, "name": names.get(k["id"], k["name"])} for k in out]
+kits = brands.kits
 
 
 def kit(i):
@@ -193,10 +190,10 @@ def data(chans, weeks=16):
     for k in kits():
         c = by.get(k["id"]); v = (c or {}).get("videos") or []
         ms = [moment(k, s, d, x) for d, x in slots(k, s, v, upto) if x or d >= today]      # a date that went by empty is gone; nagging does not bring it back
-        out.append({**{q: k[q] for q in ("id", "name", "handle", "line", "bio", "about", "category", "words", "tags", "format", "every", "time", "plan", "colors", "voice")}, "start": start(k, s), "made": bool(c), "paused": bool(c and c.get("paused")), "phase": phase(k, s),
+        out.append({**{q: k[q] for q in ("id", "name", "handle", "line", "bio", "about", "category", "words", "tags", "format", "every", "time", "plan", "colors", "voice", "look", "idea", "sign")}, "first": k["ideas"], "mine": bool(k.get("mine")), "changed": k["id"] in brands.read(brands.OWN, {}) and not k.get("mine"), "art": round(max([f.stat().st_mtime for f in (brands.art(k["id"], "profile"), brands.art(k["id"], "banner")) if f] or [0])), "start": start(k, s), "made": bool(c), "paused": bool(c and c.get("paused")), "phase": phase(k, s),
                     "moments": ms, "todo": todo(k, s, ms, bool(c)), "ideas": ideas_left(k, v), "advice": advice(k, s, c or {}, ms), "offers": offers(k, c or {}), "videos": scores(c or {})[0], "unmeasured": scores(c or {})[1], "pace": {g: pace(s.get(k["id"], {}).get("counts", []), g) for g in ("yt_subs", "tt_fans")},
                     "reach": {g: reach(s.get(k["id"], {}).get("counts", []), g, full) for g, _, _, full in GOALS if g in ("yt_subs", "tt_fans")}, "done": s.get(k["id"], {}).get("done", {}), "counts": s.get(k["id"], {}).get("counts", []), "views": (c or {}).get("views") or [], "numbers": (c or {}).get("numbers") or []})
-    return {"today": today.isoformat(), "channels": out, "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
+    return {"today": today.isoformat(), "channels": out, "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "choices": {"voice": brands.VOICES, "sign": brands.SIGNS, "every": {str(n): t for n, t in brands.EVERY.items()}}, "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
 
 
 # --- the team, live ---
@@ -258,8 +255,19 @@ def team(chans, co, jobs):
 # --- the buttons ---
 def open_channel(i):
     k = kit(i)
-    if i not in channels.names(): channels.new(i, k["name"], k["line"]+". "+" ".join(k["about"].split("\n\n")[1].split())[:380], k["look"], k["idea"], "English", kind="film")
-    f = meme.channel_dir(i)/"channel.json"; brain.write(f, {**json.loads(f.read_text()), "kit": i, "format": k["format"], "tags": k["tags"]})
+    if i not in channels.names(): channels.new(i, k["name"], in_short(k), k["look"], k["idea"], "English", kind="film")
+    follow(k)
+
+
+def in_short(k):
+    p = k["about"].split("\n\n"); return k["line"]+". "+" ".join(p[min(1, len(p)-1)].split())[:380]
+
+
+def follow(k):
+    """The makers read channel.json, so every change of the kit goes there too. Finished videos stay as they are."""
+    if not brands.made(k["id"]): return
+    f = meme.channel_dir(k["id"])/"channel.json"
+    brain.write(f, {**json.loads(f.read_text()), "kit": k["id"], "name": k["name"], "about": in_short(k), "look": k["look"], "idea": k["idea"], "format": k["format"], "tags": k["tags"]})
 
 
 def do(what, q):
@@ -279,6 +287,9 @@ def do(what, q):
         old = [x for x in m["counts"] if x["date"] != row["date"]]; same = next((x for x in m["counts"] if x["date"] == row["date"]), {}); m["counts"] = old+[{**same, **row}]
     elif what == "start":
         d = str(q["date"]); day(d); m["start"] = d
+    elif what == "edit": follow(brands.save(k["id"], q["fields"])); return {}
+    elif what == "reset": brands.reset(k["id"]); follow(kit(k["id"])); return {}
+    elif what == "remove": brands.remove(k["id"]); s.pop(k["id"], None)
     elif what == "open": open_channel(k["id"]); m["done"]["open"] = now().date().isoformat()
     else: raise ValueError("Unknown button.")
     FILE.parent.mkdir(exist_ok=True); brain.write(FILE, s)
@@ -294,7 +305,7 @@ def sheet(k):
                       rule("YOUTUBE KEYWORDS"), ", ".join(k["words"]), rule("YOUTUBE SETTINGS"), f"Country: United States. Language: English. Made for kids: No. Category: {k['category']}.",
                       rule("PICTURES"), "profile_picture.png for YouTube and TikTok. youtube_banner.jpg for YouTube.",
                       rule("STEPS"), *[f"{n}. {t}. {how} {link}".rstrip() for n, (_, t, how, link) in enumerate(SETUP, 1)],
-                      rule("SCHEDULE"), ("One long film and one Short" if long else "One Short")+(" every week" if k["every"] == 7 else " every two weeks")+f", {d:%A} at {k['time']} Central. The Short also goes to TikTok.", *[f"{x:%A, %B} {x.day}, {x.year}" for x in dates],
+                      rule("SCHEDULE"), ("One long film and one Short" if long else "One Short")+" "+brands.EVERY[k["every"]].lower()+f", {d:%A} at {k['time']} Central. The Short also goes to TikTok.", *[f"{x:%A, %B} {x.day}, {x.year}" for x in dates],
                       rule("FIRST TEN IDEAS (questions only; the agents check the facts before a script is written)"), *[f"{n}. {x}" for n, x in enumerate(k["ideas"], 1)],
                       rule("GROWTH PLAN"), "Weeks 1 to 4, learn: keep every date. Change only one thing at a time.", "Weeks 5 to 12, repeat: make more of the two videos that people watched longest.", "Week 12, decide: keep, change or stop, from the numbers.", *["- "+x for x in k["plan"]]])+"\n"
 
@@ -303,7 +314,7 @@ def pack(to):
     to = Path(to)
     for n, k in enumerate(kits(), 1):
         d = to/f"{n}_{k['name'].replace(' ', '-')}"; d.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(KITS/f"art/{k['id']}-profile.png", d/"profile_picture.png"); shutil.copy2(KITS/f"art/{k['id']}-banner.jpg", d/"youtube_banner.jpg"); (d/"channel_texts_and_plan.txt").write_text(sheet(k))
+        shutil.copy2(brands.art(k["id"], "profile"), d/"profile_picture.png"); shutil.copy2(brands.art(k["id"], "banner"), d/"youtube_banner.jpg"); (d/"channel_texts_and_plan.txt").write_text(sheet(k))
     return to
 
 

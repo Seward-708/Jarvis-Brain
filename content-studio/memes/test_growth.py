@@ -8,8 +8,8 @@ sys.path.insert(0, str(S)); os.chdir(S); os.environ.pop("MEME_CHANNEL", None)
 import channels, film, growth
 res = []
 def ok(name, cond, info=""): res.append(bool(cond)); print(("PASS  " if cond else "FAIL  ")+name+("" if cond else f"\n      {str(info)[-600:]}"))
-def fails(f, *a):
-    try: f(*a)
+def fails(f, *a, **k):
+    try: f(*a, **k)
     except ValueError: return True
 real = datetime.datetime
 def on(d): growth.now = lambda: real.fromisoformat(d+"T10:00:00")
@@ -91,6 +91,27 @@ print("OUT "+json.dumps({"made": made, "queue": meme.ids(), "approved": [i for i
     b = drive("team", "springs"); ok("a weekly channel gets one video for each week, three at most, and only as a Short", len(b.get("made", [])) == 1+(len(b.get("made", [])) > 1)+(len(b.get("made", [])) > 2) and 1 <= len(b["made"]) <= 3 and b["places"] == ["youtube", "tiktok"], b)
     c = drive("weak"); ok("after two weak videos it waits for the owner instead of trying for ever", len(c.get("made", [])) == 2, c)
     c = drive("owner"); ok("the owner can take the choice back", c.get("made") == [] and len(c["ideas"]) >= 3, c); company.SET.unlink()
+    # add and edit
+    import brands; real_draw, drawn = brands.draw, []; brands.draw = drawn.append
+    K = lambda i: next(k for k in brands.kits() if k["id"] == i); E = lambda i, **q: growth.do("edit", {"kit": i, "fields": q})
+    if "springs" not in channels.names(): growth.do("open", {"kit": "springs"})
+    E("springs", bio="A new bio for this channel.", every="14", tags="#One, two , two"); k = K("springs"); ok("an edit is kept, and only the change is stored", (k["bio"], k["every"], k["tags"]) == ("A new bio for this channel.", 14, ["one", "two"]) and set(brands.read(brands.OWN, {})["springs"]) == {"bio", "every", "tags"} and not drawn, k)
+    ok("the makers see the change", channels.info("springs")["tags"] == ["one", "two"])
+    E("springs", name="Cogs and Screws"); ok("a new name draws new pictures and reaches the opening", drawn == ["springs"] and channels.info("springs")["name"] == "Cogs and Screws" and K("springs")["name"] == "Cogs and Screws")
+    ok("impossible texts are refused, and nothing is saved", all(fails(E, "springs", **{f: v}) for f, v in (("name", "x"), ("bio", "b"*81), ("handle", "no spaces"), ("time", "25:00"), ("every", "5"), ("voice", "me"), ("sign", "../x"), ("look", "It looks like a YouTube video on a phone."), ("ideas", " \n "), ("name", "Rope and Stone"))) and K("springs")["name"] == "Cogs and Screws")
+    E("springs", colors={"base": "#ffffff", "right": "#111111", "wrong": "#ff0000", "gold": "#884400"}); c = K("springs")["colors"]; ok("bad colours are made readable", brands.contrast(c["back"][0], "#f4efe6") >= 7 and all(brands.contrast(c[q], c["back"][0]) >= 4.4 for q in ("right", "wrong", "gold")), c)
+    ok("an own channel cannot be thrown away once it has videos, a built-in one never", fails(growth.do, "remove", {"kit": "springs"}))
+    growth.do("reset", {"kit": "springs"}); ok("back to the original", K("springs")["name"] == "Springs and Screws" and channels.info("springs")["name"] == "Springs and Screws")
+    good = {"name": "Storm Glass", "handle": "stormglass", "line": "True stories of great storms", "bio": "Storms, and what people learned.", "about": "What does a storm teach?\n\nEvery video shows one storm.\n\nSources are under every video.", "tags": ["weather", "history", "storm"], "words": ["storm"], "look": "Dark slate background and white cloud drawings.", "idea": "One storm, one decision, one lesson with sources.", "sign": "ring", "voice": "bf_emma", "colors": {"base": "#26364a", "right": "#a5d8ff", "wrong": "#ff8f70", "gold": "#e8c98a"}, "ideas": ["Why did the sky turn green?"]*2+["How is a storm named?"], "plan": ["One storm in each video."]}
+    asked, answers = [], [{**good, "name": "Rope and Stone"}, {**good, "bio": ""}, good]; growth.brain.ask = lambda p, *a: asked.append(p) or answers[len(asked)-1]
+    i = brands.plan("storms", "short", lambda t: None); k = K(i); ok("a new channel from one sentence: a bad plan is refused with the reason, a good one becomes a kit", i == "stormglass" and len(asked) == 3 and "already used" in asked[1] and "missing: bio" in asked[2] and k["format"] == "short" and k["every"] == 7 and len(k["ideas"]) == 2, asked[-1][-300:])
+    c = get([], "stormglass"); ok("the new channel is in the dashboard with its schedule", c["mine"] and not c["made"] and c["moments"] and c["name"] == "Storm Glass")
+    brands.draw = real_draw; brands.draw(i); from subprocess import run as sh
+    size = lambda f: sh(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(f)], capture_output=True, text=True).stdout.strip()
+    ok("its pictures have the right size", size(brands.art(i, "profile")) == "800,800" and size(brands.art(i, "banner")) == "2560,1440" and brands.art(i, "banner").stat().st_size < 6e6)
+    if os.environ.get("KEEP_PICTURE"): shutil.copy(brands.art(i, "banner"), os.environ["KEEP_PICTURE"])
+    meme_channel = meme.CHANNEL; meme.CHANNEL = i; pl = film.paint([{}]); meme.CHANNEL = "space"; ok("an own colour reaches the film, and the first channel stays as it was", pl[0].get("colors") == k["colors"] and film.paint([{}]) == [{}]); meme.CHANNEL = meme_channel
+    growth.do("remove", {"kit": i}); ok("a channel that was only planned can be removed", all(x["id"] != i for x in brands.kits()))
     d = growth.pack(T/"kit"); ok("the kit folder is complete", all({"profile_picture.png", "youtube_banner.jpg", "channel_texts_and_plan.txt"} == {f.name for f in x.iterdir()} for x in d.iterdir()) and len(list(d.iterdir())) == 5)
 finally:
     shutil.rmtree(T, ignore_errors=True)

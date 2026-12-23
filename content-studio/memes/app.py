@@ -9,7 +9,7 @@ The work runs in a server without a window (--serve), so closing the window stop
 import argparse, collections, csv, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-import auto, brain, channels, company, growth, helper, machine, meme, publisher, story
+import auto, brain, brands, channels, company, growth, helper, machine, meme, publisher, story
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.mkdtemp(prefix="channel-watch-"))
@@ -473,6 +473,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             what, n = str(q["do"]), str(q.get("channel") or meme.CATS)
             if n not in channels.names():
                 raise ValueError("There is no such channel.")
+            if what == "growth_add":
+                form = "short" if q.get("format") == "short" else "film"; t = " ".join(text(q, "about", 1000).split())
+                with LOCK: use(meme.CATS); start("write", meme.CATS, "A new channel: "+t[:80], ["brands.py", "plan", "--format", form, "--", t], "new-channel")
+                return self.reply(200, b'{"ok": true}', "application/json")
             if what.startswith("growth_"):
                 with LOCK: growth.do(what[7:], q)
                 return self.reply(200, b'{"ok": true}', "application/json")
@@ -501,6 +505,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.reply(403, b"Open this from the Channel Studio app.")
                 with LOCK: chans = [channel(n) for n in channels.names()]; use(meme.CATS)
                 out = growth.data(chans); out["team"] = growth.team(chans, {**company.state(), "diary": brain.read(company.DIARY, []), "times": brain.read(company.TIMES, {})}, jobs())
+                out["adding"] = [{"id": j["id"], "label": j["label"], "state": j["state"], "line": (j["lines"] or ["It starts in a moment."])[-1].removeprefix("STOP: "), "at": j.get("ended") or j["since"]} for j in jobs() if j["about"] == "new-channel"][:3]
                 return self.reply(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
             if path == "/machine":
                 if not self.trusted():
@@ -508,7 +513,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 roots = [os.getpid(), (company.state()["now"] or {}).get("pid")]
                 return self.reply(200, json.dumps(machine.look([r for r in roots if r])).encode(), "application/json")
             m = re.fullmatch(r"/kit/([a-z0-9-]+)-(profile|banner)", path)
-            if m and (f := growth.KITS/"art"/f"{m[1]}-{m[2]}.{'png' if m[2] == 'profile' else 'jpg'}").exists():
+            if m and (f := brands.art(m[1], m[2])):
                 return self.file(f, "image/png" if m[2] == "profile" else "image/jpeg")
             files = {"/growth": ("growth.html", "text/html; charset=utf-8"), "/growth.js": ("growth.js", "text/javascript"), "/growth.css": ("growth.css", "text/css"), "/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css")}
             if path in files:

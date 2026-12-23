@@ -14,7 +14,7 @@ It never approves or posts anything.
 """
 import argparse, collections, copy, hashlib, http.server, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 from pathlib import Path
-import meme
+import brands, meme
 
 KIT, VENV, FPS, BIG, TALL = meme.HERE/"film", meme.HERE/".film", 30, (1920, 1080), (1080, 1920)
 VOICE_FILES = {"kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5", "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"}
@@ -190,26 +190,14 @@ def plan(i, m, say=print):
 
 def paint(plan_):
     b = brand()
-    if b.get("sign", "ring") != "ring":
+    if b.get("sign", "ring") != "ring" or b.get("colors") and b["colors"] != next((k["colors"] for k in brands.built() if k["sign"] == "ring"), None):      # the first channel uses the colours that the drawings were made in
         for x in plan_: x["colors"] = b["colors"]
     return plan_
 
 
-def kits():
-    f = meme.HERE/"kits/kits.json"
-    return json.loads(f.read_text()) if f.exists() else []
-
-
 def brand():
     """The name, colours, voice and sign of the current channel. A film channel without a kit has no opening."""
-    c = meme.CHANNEL
-    k = next((k for k in kits() if k["id"] == c), None)
-    return {**k, "name": BRAND_NAME().get(c) or k["name"]} if k else {}
-
-
-def BRAND_NAME():
-    f = meme.HERE/"kits/names.json"                # the owner may choose another name; the drawing stays the same
-    return json.loads(f.read_text()) if f.exists() else {}
+    return next((k for k in brands.kits() if k["id"] == meme.CHANNEL), {})
 
 
 OPEN = {"spring": (5.0, [(.1, "wind", 1.3), (1.75, "boing", 1), (2.35, "label", 1)]), "stone": (5.0, [(.05, "creak", 1.5), (1.6, "stone", 1), (2.3, "hit", 1), (2.56, "hit", 1)]),

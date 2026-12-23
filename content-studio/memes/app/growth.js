@@ -8,7 +8,7 @@ const day = s => new Date(s + "T12:00:00"), iso = d => `${d.getFullYear()}-${Str
 const short = s => day(s).toLocaleDateString("en-US", { month: "short", day: "numeric" }), long = s => day(s).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 const num = n => n == null ? "–" : n >= 1e6 ? (n / 1e6).toFixed(1).replace(".0", "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n.toLocaleString("en-US");
 const clock = t => { const [h, m] = t.split(":"); return `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`; };
-const pic = c => el("img", { src: `/kit/${c.id}-profile`, alt: "" });
+const pic = c => el("img", { src: `/kit/${c.id}-profile?${c.art}`, alt: "" });
 const dark = matchMedia("(prefers-color-scheme: dark)");
 function tell(t) { $("told").textContent = t; $("told").classList.add("on"); clearTimeout(timer); timer = setTimeout(() => $("told").classList.remove("on"), 4200); }
 function copy(t, name) { const a = el("textarea", { value: t, style: "position:fixed;opacity:0" }); document.body.append(a); a.select(); const ok = document.execCommand("copy"); a.remove(); tell(ok ? `${name} copied.` : "Could not copy. Select the text and copy it."); }
@@ -23,7 +23,8 @@ async function send(what, more, said) {
 async function load() {
   try {
     const r = await fetch("/growth-data", { headers: { "X-Key": KEY } }); if (!r.ok) throw new Error(await r.text());
-    const t = await r.text(); if (t === seen) return; if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName) && seen && view !== "team") return;
+    const t = await r.text(); if (t === seen) return; if (seen && (view.startsWith("edit:") || view === "new" && $("newbox")?.value)) { D = JSON.parse(t); return view === "new" && adding(); }
+    if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName) && seen && view !== "team") return;
     seen = t; D = JSON.parse(t); draw();
   } catch (e) { if (!D) $("main").replaceChildren(el("p", { className: "wait" }, e.message.includes("fetch") ? "Channel Studio does not answer. Open it again." : e.message)); }
 }
@@ -80,7 +81,7 @@ function all() {
 const ago = s => { const m = Math.max(0, Math.round((Date.now() / 1000 - s) / 60)); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`; };
 const CREW = [["Researcher", "Finds true stories and their sources"], ["Writer", "Writes the script"], ["Fact checker", "Compares every sentence with the sources"], ["Judge", "Lets only strong ideas through"], ["Animator", "Voice, pictures and sound"], ["Checker", "Watches the video before you do"], ["Uploader", "Posts what you said yes to"], ["Analyst", "Reads the numbers once a week"]];
 const ROLE = { Maker: "Animator" };
-const face = id => D.channels.some(c => c.id === id) ? el("img", { src: `/kit/${id}-profile`, alt: "" }) : el("span", { className: "mark" }, (D.team.names[id] || "?")[0]);
+const face = id => D.channels.some(c => c.id === id) ? el("img", { src: `/kit/${id}-profile?${D.channels.find(c => c.id === id).art}`, alt: "" }) : el("span", { className: "mark" }, (D.team.names[id] || "?")[0]);
 const span = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, z = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${z}` : `${m}:${z}`; };
 const rough = s => s < 90 ? "about a minute left" : s < 5400 ? `about ${Math.round(s / 60)} minutes left` : `about ${(s / 3600).toFixed(1).replace(".0", "")} hours left`;
 const say = t => { const d = Date.now() / 1000 - t.at; t.e.textContent = t.back ? rough(-d) : span(d); };
@@ -141,6 +142,41 @@ function teamPage() {                                         // the live part m
   $("main").replaceChildren(l, mac(), w, r); watch();
 }
 
+function addPage() {
+  const about = el("textarea", { id: "newbox", rows: 4, maxLength: 1000, placeholder: "True stories of famous storms, and what people learned from them" }), form = el("select", {}, el("option", { value: "film" }, "Long films with a Short and a TikTok"), el("option", { value: "short" }, "Only one minute videos"));
+  return [el("div", { className: "top" }, el("h1", {}, "Add a channel"), el("p", {}, "Write what it is about. The team plans the rest: name, texts, colours, voice, opening, schedule and ten first ideas. You can change everything afterwards.")),
+    el("section", { className: "glass card fields" }, el("label", {}, "What is the channel about?", about), el("label", {}, "What does it post?", form), el("div", { className: "acts" }, btn("Let the team plan it", async () => { if (about.value.trim().length < 10) return tell("Write one sentence about the channel."); const t = about.value; about.value = ""; if (!await send("add", { about: t, format: form.value }, "The team plans it. This takes some minutes.")) about.value = t; }, "act main"))),
+    el("div", { id: "adding", className: "stack" })];
+}
+function adding() {
+  $("adding")?.replaceChildren(...D.adding.map(j => el("section", { className: "glass card" }, el("div", { className: "bar" }, el("h2", {}, j.label), el("small", {}, { working: "Working", waiting: "Waiting", done: "Ready", failed: "Did not work", stopped: "Stopped" }[j.state] || "")), el("p", {}, j.line), j.state === "done" && D.channels.filter(c => j.line.endsWith(": " + c.name)).map(c => el("div", { className: "acts" }, btn("Look at " + c.name, () => go(c.id), "act main"))))));
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function editPage(c) {
+  const F = {}, put = (n, label, e, note) => { F[n] = e; e.name = n; return el("label", {}, label, e, note && el("small", {}, note)); };
+  const line = (n, label, v, max, note) => put(n, label, el("input", { value: v, maxLength: max, autocomplete: "off" }), note), area = (n, label, v, rows, max, note) => put(n, label, el("textarea", { value: v, rows, ...(max ? { maxLength: max } : {}) }), note);
+  const pick = (n, label, list, v, note) => put(n, label, el("select", {}, Object.entries(list).map(([k, t]) => el("option", { value: k, selected: k === String(v) }, t))), note), hue = (n, label, v) => put(n, label, el("input", { type: "color", value: v }));
+  const part = (t, ...k) => el("section", { className: "glass card fields" }, el("h2", {}, t), k), K = c.colors;
+  const texts = part("Name and texts", line("name", "Name", c.name, 26), line("handle", "Handle", c.handle, 24, "Check that it is free before you change it on YouTube and TikTok."), line("line", "Short line under the name", c.line, 60), line("bio", "TikTok bio", c.bio, 80), area("about", "YouTube description", c.about, 9, 1000), line("words", "YouTube keywords, with commas", c.words.join(", "), 480), line("tags", "Hashtags, with commas", c.tags.join(", "), 120));
+  const look = part("Look and sound", el("div", { className: "hues" }, hue("base", "Background", K.back[0]), hue("right", "Main colour", K.right), hue("wrong", "Mistake colour", K.wrong), hue("gold", "Material", K.gold)), el("small", {}, "A colour that makes words hard to read is made lighter or darker by itself."), pick("sign", "Opening", D.choices.sign, c.sign), pick("voice", "Voice", D.choices.voice, c.voice));
+  const when = part("Schedule", pick("format", "Kind of video", { film: "Long films with a Short and a TikTok", short: "Only one minute videos" }, c.format), pick("every", "How often", D.choices.every, c.every), put("time", "Time, Central", el("input", { type: "time", value: c.time })), put("start", "First date", el("input", { type: "date", value: c.start })));
+  const make = part("What the team makes", area("idea", "What a video must be", c.idea, 4, 600), area("look", "How the pictures look", c.look, 4, 600), area("ideas", "First ideas, one on each line", c.first.join("\n"), 10), area("plan", "Your rules for this channel, one on each line", c.plan.join("\n"), 5));
+  const save = async () => {
+    const q = {}, was = { name: c.name, handle: c.handle, line: c.line, bio: c.bio, about: c.about, words: c.words.join(", "), tags: c.tags.join(", "), sign: c.sign, voice: c.voice, format: c.format, every: String(c.every), time: c.time, idea: c.idea, look: c.look, ideas: c.first.join("\n"), plan: c.plan.join("\n") };
+    for (const n in was) if (F[n].value !== was[n]) q[n] = F[n].value;
+    const col = Object.fromEntries(["base", "right", "wrong", "gold"].map(n => [n, F[n].value])); if (!same(col, { base: K.back[0], right: K.right, wrong: K.wrong, gold: K.gold })) q.colors = col;
+    const date = F.start.value && F.start.value !== c.start; if (!Object.keys(q).length && !date) return tell("Nothing changed.");
+    if (["name", "line", "sign", "colors"].some(n => n in q)) tell("Saving, and drawing the new pictures.");
+    if (Object.keys(q).length && !await send("edit", { kit: c.id, fields: q })) return; if (date && !await send("start", { kit: c.id, date: F.start.value })) return;
+    go(c.id); tell("Saved. The next videos use it.");
+  };
+  const acts = () => el("div", { className: "acts" }, btn("Save", save, "act main"), btn("Cancel", () => go(c.id)));
+  let sure = 0; const twice = (t, f) => btn(t, async e => { if (Date.now() - sure > 6000) { sure = Date.now(); return tell("Press again to do it."); } await f(); });
+  return [el("div", { className: "top" }, el("h1", {}, "Edit " + c.name), el("p", {}, "Changes count for the next videos. Finished videos stay as they are. On YouTube and TikTok you change the name and pictures yourself."), acts()),
+    el("div", { className: "two" }, el("div", { className: "stack" }, texts, make), el("div", { className: "stack" }, look, when,
+      part("This channel", el("div", { className: "acts" }, c.made && btn(c.paused ? "Start it again" : "Pause it", async () => { if (await studio("pause", c, { on: !c.paused }, c.paused ? "Active again." : "Paused. The team skips it, nothing is deleted.")) go(c.id); }), c.changed && twice("Back to the original kit", async () => { if (await send("reset", { kit: c.id }, "The original kit is back.")) go(c.id); }), c.mine && !c.made && twice("Remove it", async () => { if (await send("remove", { kit: c.id }, "Removed.")) go(""); }), !c.made && !c.changed && !c.mine && el("p", {}, "It is not open in Channel Studio yet."))))), acts()];
+}
+
 function graph(c) {
   const rows = c.counts.filter(x => x.yt_subs != null || x.tt_fans != null); if (rows.length < 2) return el("p", { className: "soft" }, "The graph starts after your second weekly entry.");
   const t0 = +day(rows[0].date), t1 = +day(rows.at(-1).date), top = Math.max(1, ...rows.flatMap(r => [r.yt_subs || 0, r.tt_fans || 0])), X = r => 4 + (day(r.date) - t0) / (t1 - t0) * 592, Y = v => 124 - v / top * 112, path = k => rows.filter(r => r[k] != null).map((r, i) => `${i ? "L" : "M"}${X(r).toFixed(1)} ${Y(r[k]).toFixed(1)}`).join("");
@@ -158,12 +194,12 @@ function one(c) {
   const left = D.setup.filter(x => !(x.id in c.done) && !(x.id === "open" && c.made)).length;
   const setup = el("section", { className: "glass card" }, el("div", { className: "bar" }, el("h2", {}, "Set it up"), el("small", {}, left ? `${left} steps left` : "All done")),
     el("ul", { className: "todo" }, D.setup.map(x => { const on = x.id in c.done || x.id === "open" && c.made; return el("li", {}, check(c, x.id, on, x.text), el("div", {}, el("b", {}, x.text), el("small", {}, x.how)), x.id === "open" && !on ? btn("Open it", () => send("open", { kit: c.id }, `${c.name} is open in Channel Studio.`)) : ""); })));
-  const texts = el("section", { className: "glass card" }, el("h2", {}, "The kit"), el("div", { className: "pics" }, el("a", { className: "act", href: `/kit/${c.id}-profile`, download: `${c.handle}-profile.png` }, "Save profile picture"), el("a", { className: "act", href: `/kit/${c.id}-banner`, download: `${c.handle}-banner.jpg` }, "Save banner")),
+  const texts = el("section", { className: "glass card" }, el("h2", {}, "The kit"), el("div", { className: "pics" }, el("a", { className: "act", href: `/kit/${c.id}-profile?${c.art}`, download: `${c.handle}-profile.png` }, "Save profile picture"), el("a", { className: "act", href: `/kit/${c.id}-banner?${c.art}`, download: `${c.handle}-banner.jpg` }, "Save banner")),
     el("div", { className: "copy" }, line("Name", c.name), line("Handle", "@" + c.handle), line("YouTube description", c.about, true), line("TikTok bio", c.bio), line("YouTube keywords", c.words.join(", "))));
   const plan = el("section", { className: "glass card" }, el("div", { className: "bar" }, el("h2", {}, "Growth plan"), el("small", {}, c.phase.now === "start" ? `Starts ${short(c.start)}` : `Week ${c.phase.week}`)),
     el("div", {}, el("div", { className: "weeks" }, Array.from({ length: 12 }, (_, i) => el("i", { className: i < c.phase.week ? "on" : "" }))), el("div", { className: "phases" }, el("span", {}, "Learn"), el("span", {}, "Repeat what works"))),
     el("ul", { className: "plain" }, el("li", {}, "Weeks 1 to 4: keep every date and change only one thing at a time."), el("li", {}, "Weeks 5 to 12: make more like the two videos that people watched longest."), el("li", {}, `${long(c.phase.decide)}: keep, change or stop this channel.`), c.plan.map(p => el("li", {}, p))));
-  const when = el("section", { className: "glass card" }, el("div", { className: "bar" }, el("h2", {}, "Schedule"), el("small", {}, `${c.every === 7 ? "Every week" : "Every two weeks"}, ${clock(c.time)}`)),
+  const when = el("section", { className: "glass card" }, el("div", { className: "bar" }, el("h2", {}, "Schedule"), el("small", {}, `${D.choices.every[c.every]}, ${clock(c.time)}`)),
     el("div", {}, c.moments.filter(m => m.date >= D.today || m.have < 4 || m.after.some(a => !a.done)).slice(0, 7).map(m => el("div", { className: "row" }, el("time", { dateTime: m.date }, short(m.date), el("small", {}, day(m.date).toLocaleDateString("en-US", { weekday: "short" }))),
       el("div", {}, el("b", { style: "font-weight:600" }, m.title || "Free, choose an idea"), el("div", {}, el("small", { className: m.late ? "late" : "" }, m.have >= 4 ? "Online" : `${m.late ? "Late: " : "Next: "}${m.next}`)), el("div", { className: "dots", role: "img", aria: { label: `${m.have} of 4 steps done` } }, [1, 2, 3, 4].map(n => el("i", { className: n <= m.have ? "on" : "" }))),
         m.after.length ? el("ul", { className: "todo", style: "margin-top:10px" }, m.after.map(a => el("li", {}, check(c, a.id, a.done, a.text), el("div", {}, a.text)))) : "")))),
@@ -174,16 +210,20 @@ function one(c) {
   const add = x => { const f = el("form", { className: "mini", onsubmit: async e => { e.preventDefault(); const q = Object.fromEntries(new FormData(f)); document.activeElement.blur(); if (!/^\d+$/.test(q.views.replace(/[, ]/g, "")) || !(+q.watched >= 0 && +q.watched <= 200 && q.watched)) return tell("Write the views and the percent, for example 1250 and 46."); await studio("numbers", c, { id: x.video, site: x.site, views: q.views.replace(/[, ]/g, ""), watched: q.watched }, "Saved."); } }, el("b", {}, `${x.title}, ${SITE[x.site]}`), el("label", {}, "Views", el("input", { name: "views", inputMode: "numeric", autocomplete: "off" })), el("label", {}, "Average percent watched", el("input", { name: "watched", inputMode: "decimal", autocomplete: "off" })), el("button", { className: "act", type: "submit" }, "Save")); return f; };
   const works = (c.videos.length || c.unmeasured.length) && el("section", { className: "glass card" }, el("h2", {}, "Which videos work"), c.videos.length ? el("ul", { className: "works" }, c.videos.map(v => el("li", {}, el("div", { className: "bar" }, el("b", {}, v.title), el("small", { className: v.word || "" }, v.word ? WORD[v.word] : SITE[v.site])), el("div", { className: "meter" }, el("i", { style: `width:${Math.min(100, v.watched)}%` }), v.usual && el("u", { style: `left:${Math.min(100, v.usual.watched)}%`, title: "Your usual video" })), el("small", {}, `${SITE[v.site]}: ${Math.round(v.watched)}% watched, ${num(v.views)} views`)))) : "", c.unmeasured.length ? el("details", {}, el("summary", {}, `Add numbers for ${c.unmeasured.length} more`), c.unmeasured.slice(0, 6).map(add)) : "");
   const ideas = el("section", { className: "glass card" }, el("h2", {}, "First ideas"), el("p", {}, "Only questions. The agents check the facts before they write a script."), el("ol", { className: "plain" }, c.ideas.map(x => el("li", {}, x))));
-  return [el("section", { className: "glass hero" }, el("img", { className: "wide", src: `/kit/${c.id}-banner`, alt: `Banner of ${c.name}` }), el("div", { className: "who" }, pic(c), el("div", {}, el("h1", {}, c.name), el("p", { className: "soft" }, `@${c.handle}. ${c.format === "film" ? "Long films with Shorts and TikToks" : "Shorts and TikToks"}.`)))),
+  return [el("section", { className: "glass hero" }, el("img", { className: "wide", src: `/kit/${c.id}-banner?${c.art}`, alt: `Banner of ${c.name}` }), el("div", { className: "who" }, pic(c), el("div", { className: "grow" }, el("h1", {}, c.name), el("p", { className: "soft" }, `@${c.handle}. ${c.format === "film" ? "Long films with Shorts and TikToks" : "Shorts and TikToks"}.`)), btn("Edit", () => go("edit:" + c.id)))),
     el("div", { className: "two" }, el("div", { className: "stack" }, left ? [setup, when, plan] : [makeNext, when, plan]), el("div", { className: "stack" }, left ? [makeNext, texts, nums, works] : [nums, works, texts, setup], ideas))];
 }
 function draw() {
-  if (!D) return; const c = D.channels.find(x => x.id === view), y = scrollY; if (!c && view !== "team") view = "";
+  if (!D) return; const c = D.channels.find(x => x.id === view), y = scrollY; const E = view.startsWith("edit:") && D.channels.find(x => x.id === view.slice(5)); if (!c && !E && !["team", "new"].includes(view)) view = "";
   document.documentElement.style.setProperty("--c", c && dark.matches ? c.colors.right : c ? c.colors.back[0] : ""); if (!c) document.documentElement.style.removeProperty("--c");
-  lamps(c ? [c] : D.channels);
-  $("tabs").replaceChildren(...[null, { id: "team" }, ...D.channels].map(x => { const T = x?.id === "team", b = btn(T ? [D.team.run.length ? el("i", { className: "beat" }) : "", "Team"] : x ? [pic(x), el("span", {}, x.name)] : "All channels", () => go(x ? x.id : ""), x && !T ? "" : "word"); b.setAttribute("aria-current", (x ? x.id : "") === view); if (x && !T) b.setAttribute("aria-label", x.name); return b; }));
+  lamps(c || E ? [c || E] : D.channels);
+  $("tabs").replaceChildren(...[null, { id: "team" }, ...D.channels].map(x => { const T = x?.id === "team", b = btn(T ? [D.team.run.length ? el("i", { className: "beat" }) : "", "Team"] : x ? [pic(x), el("span", {}, x.name)] : "All channels", () => go(x ? x.id : ""), x && !T ? "" : "word"); b.setAttribute("aria-current", (x ? x.id : "") === (E ? E.id : view)); if (x && !T) b.setAttribute("aria-label", x.name); return b; }));
+  $("tabs").classList.toggle("many", D.channels.length > 4); $("add").setAttribute("aria-pressed", view === "new"); const cur = $("tabs").querySelector("[aria-current=true]"); if (cur) $("tabs").scrollLeft = cur.offsetLeft - ($("tabs").clientWidth - cur.offsetWidth) / 2;
+  if (view === "new") { $("main").replaceChildren(...addPage()); adding(); return scrollTo(0, y); }
+  if (E) { $("main").replaceChildren(...editPage(E)); return scrollTo(0, y); }
   if (view === "team") { teamPage(); return scrollTo(0, y); }
   $("main").replaceChildren(...(c ? one(c) : all())); scrollTo(0, y);
 }
+$("add").onclick = () => go("new");
 dark.addEventListener("change", draw);
 load(); setInterval(() => document.hidden || load(), 5000);
