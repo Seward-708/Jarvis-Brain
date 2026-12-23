@@ -69,6 +69,7 @@ def check(m):
     if not isinstance(src, list) or not src or any(not isinstance(s, dict) or not s.get("title") or not str(s.get("url", "")).startswith("https://") for s in src):
         return bad+["the film has no list of sources with links"]
     if m.get("open"): bad.append("facts still to check: "+"; ".join(map(str, m["open"]))[:300])
+    if sum("slip" in s for _, s in shots(m)) > 1: bad.append("the picture may slip only once in a film, at the moment of the mistake")
     row, was = 0, ""
     for n, (_, s) in enumerate(shots(m), 1):
         try: bad += [f"shot {n}: {b}" for b in check_shot(m, s, len(src))]
@@ -96,7 +97,7 @@ def check_shot(m, s, n_src):
     bad += [f"{q['type']} needs {k}" for k in NEEDS[q["type"]] if q.get(k) in (None, "", [])]
     if bad: return bad
     text = " ".join(flat(say))
-    for x, k in each_cue([q, s.get("heads") or []]):
+    for x, k in each_cue([q, s.get("heads") or [], [{"at": s["slip"]}] if "slip" in s else []]):
         if isinstance(x[k], str) and f" {' '.join(flat(cue_words(x[k])[0]))} " not in f" {text} ": bad.append(f"it waits for the words '{x[k]}', but the voice never says them")
     if q["type"] == "scene":
         seen = set()
@@ -177,13 +178,28 @@ def plan(i, m, say=print):
         for k, d in FOR.items():
             for x in ([q[k]] if isinstance(q.get(k), dict) else q.get(k) or []): x.setdefault("for", d)
         for x in heads: x.setdefault("at", .3)
+        slip = {"slip": round(when(s["slip"], words, dur), 3)} if s.get("slip") is not None else {}
         if q["type"] == "quote":
             a, w = flat(q["text"]), [(z, x[1]) for x in words for z in flat(x[0])]; q["words"] = [next((b for z, b in w[k:] if z == y), .3+k*.25) for k, y in enumerate(a)] if len(a) == len(q["text"].split()) else []
         note = s.get("note") or ("Drawing, not to scale" if q["type"] == "scene" else "Image: "+m["pictures"][q["img"]]["credit"] if q["type"] == "photo" else "")
         out.append({"n": n+1, "at": round(t, 4), "dur": dur, "say": s["say"], "words": words, "wav": str(wav), "lead": lead, "show": q, "heads": heads, "note": note, "first": n == 0, "last": n == len(every)-1,
-                    "chapter": c["title"] if s is c["shots"][0] and n else "", "mood": c.get("mood", "calm")})
+                    "chapter": c["title"] if s is c["shots"][0] and n else "", "mood": c.get("mood", "calm"), **slip})
         t += dur
     return out
+
+
+def brand():
+    f = KIT/"brand.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def dress(m, plan_):
+    """Our own opening after the first chapter, when the viewer already wants the answer, and our closing with room for the next film."""
+    b = brand()
+    if not b.get("name") or len(m["chapters"]) < 2: return plan_
+    own = lambda kind, dur, mood, **q: {"n": kind, "at": 0, "dur": dur, "say": "", "words": [], "wav": "", "lead": 0, "show": {"type": kind, "name": b["name"], **q}, "heads": [], "note": "", "chapter": "", "mood": mood, "first": False, "last": False}
+    k = len(m["chapters"][0]["shots"])
+    return shift(plan_[:k]+[own("opening", 5.4, plan_[k-1]["mood"], line=b.get("line", ""))]+plan_[k:]+[own("ending", 14.0, plan_[-1]["mood"], next=m["next"] if len(str(m.get("next") or "")) in range(1, 71) else "")])
 
 
 def subs(sh, most=4):
@@ -284,7 +300,7 @@ def workers():
 
 def look_of(sh):
     """Only what changes the picture. The same picture is never drawn twice."""
-    keep = {k: sh[k] for k in ("dur", "show", "heads", "note", "first", "last", "chapter", "subs", "thumb", "thumbTone") if k in sh}
+    keep = {k: sh[k] for k in ("dur", "show", "heads", "note", "first", "last", "chapter", "subs", "thumb", "thumbTone", "slip") if k in sh}
     return json.dumps(keep, sort_keys=True, ensure_ascii=False)
 
 
@@ -351,6 +367,9 @@ def cues(plan_):
     for k, sh in enumerate(plan_):
         q, t, add = sh["show"], sh["at"], lambda a, kind, d=.5: out.append([round(sh["at"]+a, 3), kind, d])
         if k: add(0, "push")
+        if "slip" in sh: add(sh["slip"], "slip")
+        if q["type"] == "opening": add(.05, "closer", 1.25); add(1.3, "clack"); add(1.36, "almost", 3.4); add(3.0, "slip")      # the same moments as in kit.js
+        if q["type"] == "ending": add(.1, "almost", 1.5); add(1.5, "fit", 7)
         for x in q.get("moves") or [] if q["type"] == "scene" else []:
             add(x["at"], "rub" if "circle" in x else "break" if x.get("sound") == "break" else "move", x["for"]) if x.get("sound") != "none" and set(x) & {"pos", "by", "circle", "size", "h", "sound"} else None
         for x in q.get("rays") or []: add(x["at"], "ray", x["for"])
@@ -369,7 +388,7 @@ def sound(i, plan_, out):
     d = meme.WORK/i; dur = plan_[-1]["at"]+plan_[-1]["dur"]
     moods = [[s["at"], s["mood"]] for k, s in enumerate(plan_) if not k or s["mood"] != plan_[k-1]["mood"]]
     j, raw = d/f"_{out.stem}.json", d/f"_{out.stem}_raw.wav"
-    j.write_text(json.dumps({"dur": dur, "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"]} for s in plan_], "cues": cues(plan_), "moods": moods}))
+    j.write_text(json.dumps({"dur": dur, "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"]} for s in plan_ if s["wav"]], "cues": cues(plan_), "moods": moods, "hush": [[s["at"], s["at"]+s["dur"]] for s in plan_ if s["show"]["type"] == "opening"]}))
     r = subprocess.run([py(), str(KIT/"sound.py"), str(j), str(raw)], capture_output=True, text=True, timeout=1800)
     if r.returncode: raise RuntimeError("the sound failed: "+r.stderr.strip()[-300:])
     loud = lambda f: float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr)[-1])
@@ -528,9 +547,10 @@ def make(i, say=print):
     bad = heard(i, p, say)
     if bad: raise RuntimeError("the voice says it wrong: "+"; ".join(bad)[:600])
     say(f"The film is {p[-1]['at']+p[-1]['dur']:.0f} seconds long, with {len(p)} pictures.")
-    info = render(i, p, BIG, d/"film.mp4", say)
+    whole = dress(m, p)                      # p stays as written: the short and the thumbnail count its shots
+    info = render(i, whole, BIG, d/"film.mp4", say)
     say("Checking the finished film.")
-    bad = faults(d/"film.mp4", p, BIG)
+    bad = faults(d/"film.mp4", whole, BIG)
     if info["voice_over_bed"] < 6: bad.append(f"the music is too loud under the voice ({info['voice_over_bed']} dB)")
     if bad: (d/"faults.txt").write_text("\n".join(bad)); raise RuntimeError("the finished film has faults: "+"; ".join(bad)[:600])
     if m.get("short"):
@@ -541,9 +561,9 @@ def make(i, say=print):
     if m.get("thumb"):
         t = m["thumb"]; s = {**copy.deepcopy(p[t["shot"]-1]), "thumb": t["words"], "thumbTone": t.get("tone"), "first": True, "last": True, "heads": [], "note": "", "chapter": ""}
         s["show"]["labels"] = []; stills(i, [(s, float(t.get("at", s["dur"]*.6)), d/"thumbnail.jpg")])
-    body, srt = texts(m, p)
+    body, srt = texts(m, whole)
     (d/"description.txt").write_text(body); (d/"subtitles.srt").write_text(srt)
-    (d/"plan.json").write_text(json.dumps(p, ensure_ascii=False))
+    (d/"plan.json").write_text(json.dumps(whole, ensure_ascii=False))
     if bad: (d/"faults.txt").write_text("\n".join(bad)); raise RuntimeError("the finished film has faults: "+"; ".join(bad)[:600])
     (d/"faults.txt").unlink(missing_ok=True); (d/"approval.json").unlink(missing_ok=True); (d/"dropped.txt").unlink(missing_ok=True)
     (d/"film.mp4").replace(d/"final.mp4")

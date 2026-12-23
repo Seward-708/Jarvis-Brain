@@ -15,13 +15,15 @@ Never: victims as decoration, conspiracy, guesses told as facts, private people,
 
 **The shape.** The first chapter is one minute and gives the whole mystery with its answer in outline, so nobody feels cheated. Then 5 to 7 chapters. Each ends with a reason to stay. The last one gives the lesson in two sentences and names the next film.
 
+**Our sign.** The channel shows small mistakes, so the picture itself breaks: at "slip" its right half drops a little, with a sound. Use it exactly once in a film, in the first chapter, on the words that name the mistake. The opening after the first chapter and the closing are added by the program; never write them. Give "next" as the title of the next film, at most 70 letters.
+
 # How the pictures are written
 
 The film is one JSON object:
 {"kind": "film", "caption": "Why was Hubble blurry?", "title": "...", "description": "...", "logline": "...", "sources": [{"title": "...", "url": "https://..."}], "pictures": {"m100": {"url": "https://images-assets.nasa.gov/...", "credit": "NASA, ESA"}},
  "chapters": [{"title": "The wrong shape", "mood": "calm | tense | bright", "shots": [SHOT, ...]}], "thumb": {"shot": 1, "words": "1.3 mm off", "tone": "wrong"}, "short": {"shots": [1, 13], "title": "...", "description": "..."}}
 
-SHOT = {"say": "what the voice says, 5 to 48 words", "src": [1], "show": PICTURE, "heads": [{"text": "few words at the top", "at": CUE, "until": CUE, "tone": "wrong"}], "note": "small words at the bottom", "pause": 0.45}
+SHOT = {"say": "what the voice says, 5 to 48 words", "src": [1], "show": PICTURE, "heads": [{"text": "few words at the top", "at": CUE, "until": CUE, "tone": "wrong"}], "note": "small words at the bottom", "pause": 0.45, "slip": CUE}
 
 **One shot, one idea, 3 to 12 seconds. Something must move because the voice says so. Never a still picture, never a drift over a photo without a reason.**
 

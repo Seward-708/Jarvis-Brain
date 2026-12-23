@@ -56,6 +56,13 @@ try:
     for name, ch, word in (("no source, no sentence", lambda m: s0(m).pop("src"), "sourc"), ("a source that is not in the list", lambda m: s0(m).update(src=[7]), "sourc"), ("a picture that waits for a word nobody says", lambda m: s0(m)["show"]["moves"][0].update(at="screw"), "screw"),
                            ("a move of something that is not there", lambda m: s0(m)["show"]["moves"][0].update(part="zz"), "zz"), ("facts still to check stop the film", lambda m: m.update(open=["the year"]), "the year"), ("an unknown shape", lambda m: s0(m)["show"]["parts"][0].update(shape="cat"), "cat")):
         ok("refuses: "+name, word in bad(ch), bad(ch))
+    def twice(m): s0(m).update(slip="bolt"); m["chapters"].append({"title": "Two", "shots": [{**copy.deepcopy(s0(m))}]})
+    ok("the picture slips once, on a word that is said", "slip only once" in bad(twice) and bad(lambda m: s0(m).update(slip="loose")) == "" and "never says" in bad(lambda m: s0(m).update(slip="rocket")))
+    fake = [{"n": k+1, "at": 2.0*k, "dur": 2.0, "say": "x", "words": [["x", 0, 1]], "wav": "x.wav", "show": {"type": "number", "at": .5}, "chapter": "", "mood": "calm"} for k in range(3)]
+    d3 = film.dress({"chapters": [{"title": "One", "shots": [1, 2]}, {"title": "Two", "shots": [3]}], "next": "x"*90}, fake); kinds = [s["show"]["type"] for s in d3]; kit = (film.KIT/"kit.js").read_text()
+    ok("our opening comes after the first chapter, our closing at the end", kinds == ["number", "number", "opening", "number", "ending"] and d3[3]["at"] == 9.4 and d3[-1]["last"] and not d3[3]["last"] and d3[-1]["show"]["next"] == "" and len(fake) == 3, kinds)
+    c = [(round(t-4, 2), k) for t, k, _ in film.cues(d3) if 4 <= t < 9.3]
+    ok("the sounds of the opening fall on its pictures", (1.3, "clack") in c and (3.0, "slip") in c and "CLACK = 1.3, NAME = 3;" in kit, c)
     sp = channels.BASE/"space"
     ok("the space channel opens once and the cats only pause", channels.info("space")["kind"] == "film" and channels.active() == ["space"] and (S/"queue/job-interview.json").exists(), (channels.active(), opened.stdout+opened.stderr))
     hub = json.loads((sp/"queue/hubble.json").read_text()); ok("the first film waits in it, whole", film.check(hub) == [] and len(hub["chapters"]) == 7, film.check(hub))

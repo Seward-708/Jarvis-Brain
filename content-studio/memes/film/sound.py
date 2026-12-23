@@ -49,6 +49,17 @@ def tick(t, g=.08): x = noise(.018)*np.exp(-np.arange(int(.018*SR))/SR*260); add
 def rise(t, d, g=.02): d = min(d, 4); x = np.arange(int(d*SR))/SR; add(fx, t, np.sin(2*np.pi*(260*x+90*x*x/d))*np.sin(np.pi*x/d)**2, g)
 def slide(t, d, g=.09): d = min(max(d, .3), 4); x = np.linspace(0, 1, int(d*SR)); add(fx, t, band(noise(d), 120, 700)*np.sin(np.pi*x), g)
 def rub(t, d, g=.03): x = np.arange(int(d*SR))/SR; add(fx, t, band(noise(d), 500, 2600)*(.5+.5*np.sin(2*np.pi*.77*x))*np.minimum(1, np.minimum(x/.4, (d-x)/.4)), g)
+def clack(t, g=.3):                                     # two heavy pieces of steel
+    x = np.arange(int(1.6*SR))/SR
+    add(fx, t, sum(np.sin(2*np.pi*f*x+j)*np.exp(-x*d)/(1+j*.5) for j, (f, d) in enumerate([(311, 7), (857, 9), (1689, 13), (2794, 19), (4170, 28)]))*np.minimum(1, x/.0008), g*.3)
+    thud(t, g*1.5, 48); tick(t, g*.9); tick(t+.034, g*.45)
+def almost(t, d, to=0.0, g=.055):                       # our sound: two notes that are nearly the same, so they shake. to=1: they become one
+    x = np.arange(int(d*SR))/SR; k = np.clip((x-.05)/.35, 0, 1)*to; env = np.minimum(1, x/.012)*np.minimum(1, (d-x)/(d*.45))*np.exp(-x*.35)
+    for f, a in ((146.83, 1), (293.66, .8), (440.0, .45)):
+        off = f*.0145*(1-k); add(fx, t, (np.sin(2*np.pi*f*x)+np.sin(2*np.pi*np.cumsum(f+off)/SR))*env*a, g)
+    if to:
+        for j, f in enumerate((369.99, 587.33, 739.99)): y = np.maximum(0, x-.25-.09*j); add(fx, t, np.sin(2*np.pi*f*y)*np.minimum(1, y/.02)*np.exp(-y*.9)*np.minimum(1, (d-x)/1), g*.55, (-.4, .4, 0)[j])
+def closer(t, d, g=.16): x = np.linspace(0, 1, int(d*SR)); add(fx, t, band(noise(d), 90, 900)*x**3, g); add(fx, t, np.sin(2*np.pi*np.cumsum(55+75*x**2)/SR)*x**2.5, g*.7)
 last = {}
 for t, kind, d in P["cues"]:
     if t-last.get(kind, -9) < .12 and kind != "cut": continue        # never two of the same at once
@@ -64,6 +75,11 @@ for t, kind, d in P["cues"]:
     elif kind == "count": [tick(t+d*(j+.5)/24, .06) for j in range(24)]
     elif kind == "break": [(tick(t+.16*j, .16), tick(t+.16*j+.05, .09)) for j in range(6)]
     elif kind == "hit": thud(t, .3)
+    elif kind == "closer": closer(t, d)
+    elif kind == "clack": clack(t)
+    elif kind == "slip": clack(t, .22); almost(t, 1.6, 0, .03)
+    elif kind == "almost": almost(t, d)
+    elif kind == "fit": clack(t, .2); almost(t, d, 1)
 ir = rng.standard_normal((2, int(1.6*SR)))*np.exp(-np.arange(int(1.6*SR))/SR*3.8)
 for c in range(2):
     m = n+ir.shape[1]; wet = np.fft.irfft(np.fft.rfft(fx[c], m)*np.fft.rfft(low(ir[c], 3500), m), m)[:n]; fx[c] += .012*wet
@@ -72,6 +88,7 @@ vo = np.zeros(n)
 for x in P["lines"]:
     v, sr = sf.read(x["wav"]); q = np.interp(np.arange(int(len(v)*SR/sr))/SR, np.arange(len(v))/sr, v); i = int(x["at"]*SR); q = q[:max(0, n-i)]; vo[i:i+len(q)] += q
 tt = np.arange(n)/SR; e = np.sqrt(np.maximum(0, low(vo**2, 3))); duck = 1-.5*np.clip(e/.05, 0, 1); fade = np.minimum(1, np.minimum(tt/.6, (T-tt)/1.2))
+for a, b in P.get("hush") or []: duck = duck*(1-.85*np.clip(np.minimum((tt-a)/.4, (b-tt)/1.2), 0, 1))      # the music leaves room for the opening
 bed = (music*.5*duck+fx*.8*(1-.5*np.clip(e/.05, 0, 1)))*fade
 db = lambda z: 20*np.log10(np.sqrt((z**2).mean())+1e-9)
 talk = e > .02

@@ -252,6 +252,61 @@ DRAW.quote = (t, d, q, box, sh) => {
   text(q.who, x, y + cy + 100 * S, { size: 36, w: 500, color: TONE.gold, o: tw(t, .8), max });
 };
 
+// --- our own opening and closing: a steel ring in two halves that do not meet exactly ---
+const OFF = .085, CLACK = 1.3, NAME = 3;                                  // film.py puts the sounds at the same moments
+function halves() {                                                          // axis toward the camera, cut from top to bottom
+  const P = [];
+  for (const [id, sweep, glow] of [["L", [90, 270], "right"], ["R", [-90, 90], "wrong"]]) {
+    P.push({ id, shape: "group" }, { id: id + "f", shape: "group", turn: [90, 0, 0], in: id });
+    const add = (n, q) => P.push({ id: id + n, in: id + "f", sweep, ...q });
+    add("body", { shape: "cyl", mat: "steel", r: 1.5, hole: 1.17, h: .36 }); add("lip", { shape: "ring", mat: "silver", r: 1.5, w: .035, pos: [0, .15, 0] }); add("in", { shape: "cyl", mat: "brass", r: 1.18, hole: 1.09, h: .44 });
+    add("glow", { shape: "ring", mat: glow, r: 1.055, w: .022, pos: [0, .2, 0], fade: 0 });
+    for (let i = 0; i < 40; i++) { const d = sweep[0] + 2.25 + i * 4.5, a = d * Math.PI / 180, big = i % 5 === 2, l = big ? .17 : .095, r = 1.44 - l / 2; add("t" + i, { shape: "box", mat: "black", size: [l, .02, big ? .017 : .011], round: .01, pos: [r * Math.cos(a), .183, r * Math.sin(a)], turn: [0, -d, 0] }); }
+  }
+  return P;
+}
+function bloom(box, k) {                                                     // bright things shine a little
+  const w = W >> 2, h = H >> 2, c = box.bloom ||= new OffscreenCanvas(w, h), x = c.getContext("2d"); x.filter = "brightness(.62) contrast(3.2)"; x.drawImage(cv, 0, 0, w, h);
+  g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = k; g.filter = `blur(${26 * S}px)`; g.drawImage(c, 0, 0, W, H); g.restore();
+}
+function flash(x, y, c, k, len) {                                            // light through the gap
+  if (k <= 0) return; g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = clamp(k); const [r, a, b] = rgb(c);
+  const q = g.createRadialGradient(x, y, 0, x, y, len * .5); q.addColorStop(0, `rgba(${r},${a},${b},.75)`); q.addColorStop(1, `rgba(${r},${a},${b},0)`); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  const v = g.createLinearGradient(0, y - len, 0, y + len); v.addColorStop(0, `rgba(${r},${a},${b},0)`); v.addColorStop(.5, `rgba(255,240,225,.95)`); v.addColorStop(1, `rgba(${r},${a},${b},0)`); g.fillStyle = v; g.fillRect(x - 3 * S, y - len, 6 * S, 2 * len); g.restore();
+}
+function brandLine(y, k, off, joined) {                                      // blue and red never meet, until the closing
+  const c = joined > .5 ? TONE.right : TONE.wrong; line(mix(W / 2 - 7 * S, 0, k), y, W / 2 - 7 * S * (1 - joined), y, TONE.right, 4, k > 0 ? 1 : 0); line(W / 2 + 7 * S * (1 - joined), y + off, mix(W / 2 + 7 * S, W, k), y + off, c, 4, k > 0 ? 1 : 0);
+}
+function brandName(name, y, size, t, at, slip) {                             // the last word drops
+  const w = name.split(" "), last = w.pop(), head = w.join(" ") + " ", a = wide(head, size, 700), b = wide(last, size, 700), x = W / 2 - (a + b) / 2, o = tw(t, at, .3), rise = 26 * S * (1 - tw(t, at, .5));
+  text(head.trim(), x, y + rise, { size, w: 700, o }); const k = slip === undefined ? 0 : spring(t - slip); text(last, x + a, y + rise + 15 * S * k, { size, w: 700, o, color: k > .3 ? TONE.wrong : INK });
+}
+const spring = u => u <= 0 ? 0 : 1 - Math.exp(-u * 26) * Math.cos(u * 60);   // falls hard, shakes once, stands
+DRAW.opening = (t, d, q, box) => {
+  box.q ||= { type: "scene", stars: false, drift: .55, light: [-.6, .9, 1.1], parts: halves(), moves: [
+    { part: "L", at: 0, for: .01, pos: [-.62, 0, 0] }, { part: "R", at: 0, for: .01, pos: [.62, 0, 0] },
+    { part: "Lglow", at: CLACK + .15, for: .5, fade: 1 }, { part: "Rglow", at: CLACK + .15, for: .5, fade: 1 }],
+    camera: [{ eye: [.95, 2.15, 1.75], look: [0, 1.22, .1], lens: 46 }, { at: CLACK + .3, for: 1.1, eye: [0, .1, 10.4], look: [0, -.74, 0], lens: 44 }] };
+  const m = box.q.moves, u = clamp(t / CLACK) ** 3, gap = .62 * (1 - u), hit = t >= CLACK ? Math.exp(-(t - CLACK) * 9) * Math.cos((t - CLACK) * 70) * .02 : 0;
+  Object.assign(m[0], { at: -1, pos: [-gap - hit, 0, 0] }); Object.assign(m[1], { at: -1, pos: [gap + hit, -OFF, 0] });
+  DRAW.scene(t, d, box.q, box);
+  const dark = .72 * (1 - tw(t, .1, .9, io)); if (dark > 0) { g.fillStyle = `rgba(3,7,15,${dark})`; g.fillRect(0, 0, W, H); }
+  const p = new T.Vector3(0, 1.3, .2).project(box.w.cam); flash((p.x + 1) / 2 * W, (1 - p.y) / 2 * H, TONE.wrong, t < CLACK ? .25 * u : 1.1 * Math.exp(-(t - CLACK) * 3.2), H * .62);
+  bloom(box, .5);
+  const y = H * (tall ? .6 : .75), size = tall ? 104 : 128; brandName(q.name, y, size, t, NAME - .42, NAME);
+  brandLine(y + size * S * .78, tw(t, NAME, .55, out), 11 * S, 0); text(q.line, W / 2, y + size * S * 1.22, { size: tall ? 40 : 38, w: 500, at: "center", o: tw(t, NAME + .35, .4), color: TONE.soft });
+};
+const FIT = 1.5;
+DRAW.ending = (t, d, q, box) => {                                            // left: the ring and the words. right: room for the next film and the subscribe button of YouTube
+  box.q ||= { type: "scene", drift: .9, light: [-.6, .9, 1.1], parts: halves(), camera: [{ eye: [1.9, .3, 10.5], look: [1.9, -.25, 0], lens: 40 }, { at: 0, for: d, eye: [1.9, .3, 9.7], look: [1.9, -.25, 0] }],
+    moves: [{ part: "R", at: 0, for: .01, pos: [0, 0, 0] }, { part: "Lglow", at: -1, for: .1, fade: 1 }, { part: "Rglow", at: -1, for: .1, fade: 1 }, { part: "Lf", at: FIT + .5, for: 60, spin: [0, 0, 0] }] };
+  const k = t < FIT ? 0 : clamp(spring(t - FIT), 0, 1.15); Object.assign(box.q.moves[0], { at: -1, pos: [.012 * (1 - Math.min(k, 1)), -OFF * (1 - k), 0] });
+  DRAW.scene(t, d, box.q, box); const m = box.w.by.Rglow.grp.mat; m.color.set(k > .5 ? GLOW.right : GLOW.wrong);
+  const p = new T.Vector3(0, 1.3, .2).project(box.w.cam); flash((p.x + 1) / 2 * W, (1 - p.y) / 2 * H, TONE.right, t < FIT ? 0 : .8 * Math.exp(-(t - FIT) * 3), H * .4); bloom(box, .45);
+  const y = H * .82; brandLine(y, 1, 11 * S * (1 - Math.min(k, 1)), Math.min(k, 1)); text(q.name, 60 * S, y + 62 * S, { size: 46, w: 700 });
+  if (q.next) { text("Next film", W * .56, H * .13, { size: 30, w: 500, color: TONE.gold, o: tw(t, FIT + .5) }); text(q.next, W * .56, H * .2, { size: 46, w: 700, o: tw(t, FIT + .65), max: W * .4 }); }
+};
+
 // --- one frame ---
 const boxes = new Map();
 function judge() {                                                           // words that leave the picture or lie on each other
@@ -265,10 +320,14 @@ async function frame(sh, t) {
   if (!boxes.has(sh)) { const b = {}; boxes.set(sh, b); await READY[sh.show.type]?.(sh.show, b); }
   const box = boxes.get(sh), d = sh.dur;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = "none"; DRAW[sh.show.type](t, d, sh.show, box, sh);
+  if (t >= sh.slip) {                                                         // the moment of the mistake: the picture itself breaks
+    const c = box.copy ||= new OffscreenCanvas(W, H), u = t - sh.slip, x = Math.round(W / 2), dy = 17 * S * spring(u); c.getContext("2d").drawImage(cv, 0, 0);
+    g.drawImage(c, x, 0, W - x, H, x, dy, W - x, H); flash(x, H / 2, TONE.wrong, 1.2 * Math.exp(-u * 4), H * .9); line(x, 0, x, H, TONE.wrong, 3, .35 + .65 * Math.exp(-u * 3));
+  }
   const k = Math.max(sh.first ? 0 : 1 - tw(t, 0, .27), sh.last ? 0 : clamp((t - d + .2) / .2) ** 2);      // the cut hides inside a short push
   if (k > .01) { const c = box.copy ||= new OffscreenCanvas(W, H); c.getContext("2d").drawImage(cv, 0, 0); const z = 1 + (t > d / 2 ? .16 : .1) * k; g.filter = `blur(${14 * k * S}px) brightness(${1 + .25 * k})`; g.drawImage(c, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z); g.filter = "none"; }
   for (const h of sh.heads || []) text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", max: W * (tall ? .88 : .8) });
-  if (sh.chapter) { const o = vis(t, .15, 3); text(sh.chapter, W - 60 * S, 90 * S, { size: 30, w: 500, color: TONE.gold, at: "right", o: tall ? 0 : o }); }
+  if (sh.chapter) { const o = vis(t, .15, 3); text(sh.chapter, W - 60 * S, 90 * S, { size: 30, w: 500, color: TONE.gold, at: "right", o: tall ? 0 : o }); if (!tall && o > 0) { const L = 150 * S * tw(t, .3, .6), x = W - 60 * S, y = 122 * S; line(x - L, y + 5 * S, x, y + 5 * S, TONE.wrong, 3, o); line(x - 156 * S - L, y, x - 156 * S, y, TONE.right, 3, o); } }
   if (sh.note && !tall) text(sh.note, 60 * S, H - 48 * S, { size: 24, w: 500, color: "#c6d4e6", back: true, o: tw(t, sh.first ? .3 : 0, .3) });
   if (tall) for (const c of sh.subs || []) if (t >= c.a && t < c.b) text(c.text, W / 2, H * .765, { size: 60, w: 700, at: "center", max: W * .86, back: true });
   if (t > .35 && t < d - .35) judge();
