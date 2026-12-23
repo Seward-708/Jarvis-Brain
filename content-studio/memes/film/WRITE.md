@@ -25,6 +25,8 @@ SHOT = {"say": "what the voice says, 5 to 48 words", "src": [1], "show": PICTURE
 
 **One shot, one idea, 3 to 12 seconds. Something must move because the voice says so. Never a still picture, never a drift over a photo without a reason.**
 
+**The owner approved this look and this voice (am_michael). Do not change them.** Text on a plain background feels like a slideshow: use list, graph, sizes, time, number and quote only when a thing cannot show it, never for more than 8 seconds, never two in a row. "Money, time and a closed room" is a growing coin, a clock and a door that shuts, not three lines of text.
+
 **CUE**: words that the voice says in this shot ("too flat"), so the picture moves exactly then. "too flat +0.5" is half a second later. A number is seconds after the shot begins. "for" is how long a movement takes.
 **tone**: right (blue, what should be), wrong (red, the mistake), ink (cream, neutral), gold, soft. Blue and red never mean anything else.
 
