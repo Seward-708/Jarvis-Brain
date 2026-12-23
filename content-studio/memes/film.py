@@ -325,7 +325,7 @@ def draw(i, plan_, size, out, say=print):
             f = seg/(hashlib.sha256(f"{kit}|{size}|{look}|{photo}|{fr}".encode()).hexdigest()[:20]+".mp4"); files.append(f)
             if not f.exists() and not any(j["file"] == str(f) for j in jobs): jobs.append({"id": f"j{len(jobs)}", "shot": sh, "frames": list(range(*fr)), "fps": FPS, "w": size[0], "h": size[1], "file": str(f)})
     def sink(j):
-        f = Path(j["file"]); part = f.with_suffix(".part.mp4"); j["got"] = []
+        f = Path(j["file"]); part = f.with_suffix(f".{os.getpid()}.part.mp4"); j["got"] = []
         p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-g", "60",
                               "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-video_track_timescale", "30000", str(part)], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
         def put(n, b):
@@ -338,7 +338,7 @@ def draw(i, plan_, size, out, say=print):
         say(f"Drawing {sum(len(j['frames']) for j in jobs)} pictures.")
         try: Studio(pics(i), jobs, sink, say).run(workers())
         finally:
-            for f in seg.glob("*.part.mp4"): f.unlink()
+            for f in seg.glob(f"*.{os.getpid()}.part.mp4"): f.unlink()      # another run may be drawing too
     lst = out.with_suffix(".txt"); lst.write_text("".join(f"file '{f}'\n" for f in files))
     meme.ff("-f", "concat", "-safe", 0, "-i", lst, "-c", "copy", out); lst.unlink()
     return files

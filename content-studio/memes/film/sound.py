@@ -75,6 +75,12 @@ tt = np.arange(n)/SR; e = np.sqrt(np.maximum(0, low(vo**2, 3))); duck = 1-.5*np.
 bed = (music*.5*duck+fx*.8*(1-.5*np.clip(e/.05, 0, 1)))*fade
 db = lambda z: 20*np.log10(np.sqrt((z**2).mean())+1e-9)
 talk = e > .02
+at, cut = [], []                                          # where music and sounds come too close to the voice, they step back
+for i in range(0, max(1, n-SR//2), SR//4):
+    v, b = vo[i:i+SR//2], bed[:, i:i+SR//2]
+    at.append((i+SR//4)/SR); cut.append(min(0, db(v)-db(b)-9) if talk[i:i+SR//2].mean() > .5 else 0)
+cut = np.minimum(np.array(cut), np.minimum(np.r_[cut[1:], 0], np.r_[0, cut[:-1]]))
+bed = bed*10**(np.interp(tt, at, cut)/20)
 sf.write(sys.argv[2], (vo+bed).T.astype(np.float32), SR, subtype="FLOAT")
 near = [db(vo[i:i+SR])-db(bed[:, i:i+SR]) for i in range(0, n-SR, SR//2) if talk[i:i+SR].mean() > .8]
 print(json.dumps({"voice_over_bed": round(float(np.min(near)) if near else 99, 1)}))
