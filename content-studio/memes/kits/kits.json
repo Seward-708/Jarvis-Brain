@@ -1,0 +1,287 @@
+[
+ {
+  "id": "space",
+  "name": "A Millimeter Off",
+  "handle": "amillimeteroff",
+  "line": "True stories of space and engineering",
+  "sign": "ring",
+  "voice": "am_michael",
+  "key": 0,
+  "colors": {
+   "back": [
+    "#17345a",
+    "#0c1d36",
+    "#060d1b"
+   ],
+   "right": "#8fd6ff",
+   "wrong": "#ff8468",
+   "gold": "#f0c27a"
+  },
+  "bio": "True stories of space and engineering. One small thing changed everything.",
+  "about": "True stories of space and engineering, and the one small thing that changed everything.\n\nA lens in the wrong place. A bolt that did not fit. A number in the wrong unit. Each film follows one real event from the first clue to the answer, with moving 3D drawings, real photos and the original reports.\n\nA new film every two weeks. Sources are under every video.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
+  "category": "Science & Technology",
+  "tags": [
+   "space",
+   "engineering",
+   "history"
+  ],
+  "words": [
+   "space history",
+   "engineering failures",
+   "NASA",
+   "how it failed",
+   "3D animation"
+  ],
+  "look": "Navy background, brass and steel 3D drawings, blue for what is right, red for the mistake, cream words, real NASA photos.",
+  "idea": "A question a curious person would ask, with a small physical cause that can be drawn, a real turn, and primary sources.",
+  "format": "film",
+  "start": "2027-01-08",
+  "every": 14,
+  "time": "17:00",
+  "ideas": [
+   "Why was Hubble blurry?",
+   "Is anyone buried in Hoover Dam?",
+   "The number in the wrong unit that lost a Mars probe",
+   "Why did the Tacoma Narrows Bridge twist?",
+   "The rubber ring that failed in the cold: Challenger",
+   "The camera cover that landed under the probe on Venus",
+   "How Apollo 13 made a square filter fit a round hole",
+   "Why a new London bridge had to close after two days",
+   "The hotel walkway and one changed rod",
+   "Why the first Ariane 5 turned sideways"
+  ],
+  "plan": [
+   "One question in every title, one mistake in every film. The picture slips only once.",
+   "The Short shows the whole mystery in about a minute and links to the film.",
+   "After three films, compare which question people clicked, and make the next three like it."
+  ]
+ },
+ {
+  "id": "springs",
+  "name": "Springs and Screws",
+  "handle": "springsandscrews",
+  "line": "How everyday things really work",
+  "sign": "spring",
+  "voice": "af_heart",
+  "key": 5,
+  "colors": {
+   "back": [
+    "#48443a",
+    "#25231d",
+    "#100f0c"
+   ],
+   "right": "#ffd24d",
+   "wrong": "#ff7448",
+   "gold": "#ffd24d"
+  },
+  "bio": "Everyday things, cut open. See how they really work.",
+  "about": "You use it every day. Have you ever seen inside?\n\nA lock, a zipper, a pen that clicks. Every video opens one everyday thing in 3D and shows the small clever part that makes it work.\n\nA new Short every week. Sources are under every video.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
+  "category": "Science & Technology",
+  "tags": [
+   "howitworks",
+   "engineering",
+   "design"
+  ],
+  "words": [
+   "how it works",
+   "inside everyday things",
+   "cutaway",
+   "3D animation",
+   "simple machines"
+  ],
+  "look": "Warm dark grey background, clean cutaway 3D drawings in steel and brass, yellow for the part that matters, orange red for the force, few words.",
+  "idea": "One everyday thing that everyone has touched, with one hidden part that moves in a surprising way and can be cut open and drawn. One surprise, one minute, sources from patents or makers.",
+  "format": "short",
+  "start": "2027-01-13",
+  "every": 7,
+  "time": "12:00",
+  "ideas": [
+   "How does a lock know its key?",
+   "Why does a pen click twice?",
+   "What happens inside a zipper?",
+   "How does a toaster know when to stop?",
+   "How does a tape measure pull itself back?",
+   "Why can one hand stop a car? The brake",
+   "How does a gas pump know the tank is full?",
+   "What makes a light switch snap?",
+   "How does a soap pump lift soap?",
+   "Why does a microwave turn the plate?"
+  ],
+  "plan": [
+   "Show the thing already cut open in the first second. No greeting.",
+   "One thing, one hidden part, one surprise. Always a little longer than one minute, because TikTok pays only for videos of one minute or more.",
+   "After eight videos, make a series of the kind of thing that people watched to the end."
+  ]
+ },
+ {
+  "id": "rope",
+  "name": "Rope and Stone",
+  "handle": "ropeandstone",
+  "line": "How people built it before machines",
+  "sign": "stone",
+  "voice": "bm_george",
+  "key": -3,
+  "colors": {
+   "back": [
+    "#6a3524",
+    "#381a11",
+    "#170a06"
+   ],
+   "right": "#84dcc6",
+   "wrong": "#ff8f5a",
+   "gold": "#f3cf96"
+  },
+  "bio": "How did they build that without machines? Step by step in 3D.",
+  "about": "How did they build that, without engines?\n\nPyramids, roads, domes and harbors. Each film rebuilds one ancient work step by step in 3D: the rope, the ramp, the trick, and what the people who dug it up really found.\n\nWe say what is certain and what is only likely. A new film every two weeks. Sources are under every video.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
+  "category": "Education",
+  "tags": [
+   "history",
+   "ancient",
+   "engineering"
+  ],
+  "words": [
+   "ancient engineering",
+   "how it was built",
+   "archaeology",
+   "3D reconstruction",
+   "history"
+  ],
+  "look": "Red earth background, stone, wood and rope in warm 3D light, sand colored words, turquoise for what is proven, orange for what went wrong.",
+  "idea": "One ancient building or machine with a real puzzle: how did they do it without engines? The answer can be drawn step by step and rests on finds or experiments. What is only likely is called likely. No aliens, no lost civilizations.",
+  "format": "film",
+  "start": "2027-02-12",
+  "every": 14,
+  "time": "17:00",
+  "ideas": [
+   "How did they move the stones of the Great Pyramid?",
+   "Why is Roman concrete still standing in the sea?",
+   "How was Stonehenge lifted?",
+   "How did the Romans build a bridge under water?",
+   "The dome in Florence that was built without a frame",
+   "How did the statues of Easter Island walk?",
+   "The Greek computer from a shipwreck",
+   "How did Roman roads get so straight?",
+   "How did Egypt raise an obelisk?",
+   "How did the Inca cut stones that fit so well?"
+  ],
+  "plan": [
+   "Start with the finished work and one impossible looking step.",
+   "Every film has a try: one method that fails in the drawing before the one that works.",
+   "The first three films are the big names. After that, small unknown works that the comments ask for."
+  ]
+ },
+ {
+  "id": "fathoms",
+  "name": "Eleven Fathoms",
+  "handle": "elevenfathoms",
+  "line": "True stories from ships and the deep sea",
+  "sign": "depth",
+  "voice": "bm_fable",
+  "key": -5,
+  "colors": {
+   "back": [
+    "#0f4f4b",
+    "#062826",
+    "#010d0d"
+   ],
+   "right": "#86f0d2",
+   "wrong": "#ff9a5c",
+   "gold": "#ffd894"
+  },
+  "bio": "True stories from ships, submarines and the deep sea.",
+  "about": "A ship, a crew, and a clock that is running.\n\nEach film follows one true story from the sea: what broke, who saw it, and how people got out or why they could not. With moving 3D drawings and the official inquiries.\n\nWe tell these stories with respect for the people in them. Sources are under every video.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
+  "category": "Education",
+  "tags": [
+   "sea",
+   "ships",
+   "history"
+  ],
+  "words": [
+   "shipwreck",
+   "submarine rescue",
+   "maritime history",
+   "3D animation",
+   "sea stories"
+  ],
+  "look": "Deep green sea, dark steel and warm lamp light, mint for what holds, orange for water and danger, quiet pictures, no bodies.",
+  "idea": "One true event at sea with an official inquiry, a small cause below the surface and a decision that mattered. Told with respect: no blame without the report, no pictures of suffering.",
+  "format": "film",
+  "start": "2027-03-09",
+  "every": 14,
+  "time": "17:00",
+  "ideas": [
+   "Why did the Vasa sink on its first trip?",
+   "How 33 men got out of the submarine Squalus",
+   "The open door of the Herald of Free Enterprise",
+   "Why did the Edmund Fitzgerald vanish?",
+   "The door that let the sea into the Thetis",
+   "Why did the Titanic break in two?",
+   "How do you lift a whole ferry from the sea bed?",
+   "The rig that sank after one small window broke",
+   "What does pressure do to a submarine?",
+   "How did divers walk on the sea bed for months?"
+  ],
+  "plan": [
+   "Start with the clock: how much time was left.",
+   "Always name the inquiry. Never blame a person without it.",
+   "Comments here can be about real families. Read them every day in the first week."
+  ]
+ },
+ {
+  "id": "mistake",
+  "name": "One Expensive Mistake",
+  "handle": "oneexpensivemistake",
+  "line": "How big companies lost it all",
+  "sign": "coins",
+  "voice": "am_fenrir",
+  "key": 2,
+  "colors": {
+   "back": [
+    "#40306a",
+    "#1f1738",
+    "#0b0716"
+   ],
+   "right": "#c9f27c",
+   "wrong": "#ff6f86",
+   "gold": "#e6cbff"
+  },
+  "bio": "How big companies lost it all. One decision at a time.",
+  "about": "They had the money, the people and the lead. Then they signed one thing.\n\nEach film follows one company to the decision that cost the most, with moving charts and the original filings and reports.\n\nThis is history, not advice about investing. Sources are under every video.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
+  "category": "Education",
+  "tags": [
+   "business",
+   "history",
+   "money"
+  ],
+  "words": [
+   "business history",
+   "company failure",
+   "why it failed",
+   "money",
+   "animated charts"
+  ],
+  "look": "Plum background, stacks of gold coins and clean charts in 3D, lime for growth, pink red for the loss, large numbers.",
+  "idea": "One company and the one decision that cost the most, proven by filings, court papers or official reports. Numbers that can be drawn. Only facts that are on record, no rumors about living people, no advice about investing.",
+  "format": "film",
+  "start": "2027-03-16",
+  "every": 14,
+  "time": "17:00",
+  "ideas": [
+   "Why did Kodak wait with its digital camera?",
+   "The video shop that said no to Netflix",
+   "New Coke: 79 days",
+   "How a trader broke Barings Bank",
+   "The merger that lost almost 100 billion dollars",
+   "The phone that owned the world, then did not",
+   "Why did Concorde never pay for itself?",
+   "How one update cost a trader 440 million dollars",
+   "The airport bags that nobody could sort",
+   "Why did Toys R Us close?"
+  ],
+  "plan": [
+   "Start with the number that was lost, then go back to the day of the decision.",
+   "Every number comes from a filing or a report and is shown as a drawing.",
+   "This subject has the most competition. If it is weaker than the others after twelve weeks, stop it first."
+  ]
+ }
+]

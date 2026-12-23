@@ -141,7 +141,7 @@ def models():
 
 def voice(i, m, say=print):
     """One sound file for each shot, made once for the same words and voice."""
-    v, sp, d = m.get("voice") or "am_michael", float(m.get("speed") or 1), meme.WORK/i/"voice"
+    v, sp, d = m.get("voice") or brand().get("voice") or "am_michael", float(m.get("speed") or 1), meme.WORK/i/"voice"
     d.mkdir(parents=True, exist_ok=True)
     f = lambda s: d/(hashlib.sha256(f"{v}|{sp}|{s['spoken'] if s.get('spoken') else s['say']}|3".encode()).hexdigest()[:16]+".wav")
     out = [f(s) for _, s in shots(m)]
@@ -185,12 +185,35 @@ def plan(i, m, say=print):
         out.append({"n": n+1, "at": round(t, 4), "dur": dur, "say": s["say"], "words": words, "wav": str(wav), "lead": lead, "show": q, "heads": heads, "note": note, "first": n == 0, "last": n == len(every)-1,
                     "chapter": c["title"] if s is c["shots"][0] and n else "", "mood": c.get("mood", "calm"), **slip})
         t += dur
-    return out
+    return paint(out)
+
+
+def paint(plan_):
+    b = brand()
+    if b.get("sign", "ring") != "ring":
+        for x in plan_: x["colors"] = b["colors"]
+    return plan_
+
+
+def kits():
+    f = meme.HERE/"kits/kits.json"
+    return json.loads(f.read_text()) if f.exists() else []
 
 
 def brand():
-    f = KIT/"brand.json"
+    """The name, colours, voice and sign of the current channel. A film channel without a kit has no opening."""
+    c = meme.CHANNEL
+    k = next((k for k in kits() if k["id"] == c), None)
+    return {**k, "name": BRAND_NAME().get(c) or k["name"]} if k else {}
+
+
+def BRAND_NAME():
+    f = meme.HERE/"kits/names.json"                # the owner may choose another name; the drawing stays the same
     return json.loads(f.read_text()) if f.exists() else {}
+
+
+OPEN = {"spring": (5.0, [(.1, "wind", 1.3), (1.75, "boing", 1), (2.35, "label", 1)]), "stone": (5.0, [(.05, "creak", 1.5), (1.6, "stone", 1), (2.3, "hit", 1), (2.56, "hit", 1)]),
+        "depth": (5.4, [(.05, "deep", 2.0), (2.0, "bell", 3), (2.55, "good", 1)]), "coins": (5.2, [(.1, "coins", 1.6), (1.95, "crash", 1.2), (2.6, "bad", 1)])}      # the same moments as SIGN in kit.js
 
 
 def dress(m, plan_):
@@ -199,7 +222,7 @@ def dress(m, plan_):
     if not b.get("name") or len(m["chapters"]) < 2: return plan_
     own = lambda kind, dur, mood, **q: {"n": kind, "at": 0, "dur": dur, "say": "", "words": [], "wav": "", "lead": 0, "show": {"type": kind, "name": b["name"], **q}, "heads": [], "note": "", "chapter": "", "mood": mood, "first": False, "last": False}
     k = len(m["chapters"][0]["shots"])
-    return shift(plan_[:k]+[own("opening", 5.4, plan_[k-1]["mood"], line=b.get("line", ""))]+plan_[k:]+[own("ending", 14.0, plan_[-1]["mood"], next=m["next"] if len(str(m.get("next") or "")) in range(1, 71) else "")])
+    return shift(paint(plan_[:k]+[own("opening", OPEN.get(b.get("sign"), (5.4,))[0], plan_[k-1]["mood"], line=b.get("line", ""), sign=b.get("sign", "ring"))]+plan_[k:]+[own("ending", 14.0, plan_[-1]["mood"], sign=b.get("sign", "ring"), next=m["next"] if len(str(m.get("next") or "")) in range(1, 71) else "")]))
 
 
 def subs(sh, most=4):
@@ -300,7 +323,7 @@ def workers():
 
 def look_of(sh):
     """Only what changes the picture. The same picture is never drawn twice."""
-    keep = {k: sh[k] for k in ("dur", "show", "heads", "note", "first", "last", "chapter", "subs", "thumb", "thumbTone", "slip") if k in sh}
+    keep = {k: sh[k] for k in ("dur", "show", "heads", "note", "first", "last", "chapter", "subs", "thumb", "thumbTone", "slip", "colors") if k in sh}
     return json.dumps(keep, sort_keys=True, ensure_ascii=False)
 
 
@@ -368,8 +391,10 @@ def cues(plan_):
         q, t, add = sh["show"], sh["at"], lambda a, kind, d=.5: out.append([round(sh["at"]+a, 3), kind, d])
         if k: add(0, "push")
         if "slip" in sh: add(sh["slip"], "slip")
-        if q["type"] == "opening": add(.05, "closer", 1.25); add(1.3, "clack"); add(1.36, "almost", 3.4); add(3.0, "slip")      # the same moments as in kit.js
-        if q["type"] == "ending": add(.1, "almost", 1.5); add(1.5, "fit", 7)
+        if q.get("sign") in OPEN and q["type"] == "opening": [add(*x) for x in OPEN[q["sign"]][1]]
+        elif q["type"] == "opening": add(.05, "closer", 1.25); add(1.3, "clack"); add(1.36, "almost", 3.4); add(3.0, "slip")      # the same moments as in kit.js
+        if q.get("sign") in OPEN and q["type"] == "ending": add(1.5, "good")
+        elif q["type"] == "ending": add(.1, "almost", 1.5); add(1.5, "fit", 7)
         for x in q.get("moves") or [] if q["type"] == "scene" else []:
             add(x["at"], "rub" if "circle" in x else "break" if x.get("sound") == "break" else "move", x["for"]) if x.get("sound") != "none" and set(x) & {"pos", "by", "circle", "size", "h", "sound"} else None
         for x in q.get("rays") or []: add(x["at"], "ray", x["for"])
@@ -388,7 +413,7 @@ def sound(i, plan_, out):
     d = meme.WORK/i; dur = plan_[-1]["at"]+plan_[-1]["dur"]
     moods = [[s["at"], s["mood"]] for k, s in enumerate(plan_) if not k or s["mood"] != plan_[k-1]["mood"]]
     j, raw = d/f"_{out.stem}.json", d/f"_{out.stem}_raw.wav"
-    j.write_text(json.dumps({"dur": dur, "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"]} for s in plan_ if s["wav"]], "cues": cues(plan_), "moods": moods, "hush": [[s["at"], s["at"]+s["dur"]] for s in plan_ if s["show"]["type"] == "opening"]}))
+    j.write_text(json.dumps({"dur": dur, "key": brand().get("key", 0), "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"]} for s in plan_ if s["wav"]], "cues": cues(plan_), "moods": moods, "hush": [[s["at"], s["at"]+s["dur"]] for s in plan_ if s["show"]["type"] == "opening"]}))
     r = subprocess.run([py(), str(KIT/"sound.py"), str(j), str(raw)], capture_output=True, text=True, timeout=1800)
     if r.returncode: raise RuntimeError("the sound failed: "+r.stderr.strip()[-300:])
     loud = lambda f: float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr)[-1])

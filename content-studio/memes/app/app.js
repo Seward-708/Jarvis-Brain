@@ -61,7 +61,7 @@ function drawSide() {
     group("Being made", vid("making")), group("Ready to upload", vid("upload")), group("Not made yet", vid("new", false)),
     fold("Old short clips", vid("new", true)),
     fold("Posted", vid("posted")), fold("Refused", vid("dropped"))].filter(Boolean));
-  $("foot").replaceChildren(item("numbers", "Numbers"), item("settings", "Channel settings", D.night.on ? `Night job on, ${D.night.start}` : "Night job is off"));
+  $("foot").replaceChildren(el("button", { type: "button", onclick: () => location.href = "/growth" }, "Growth", el("small", {}, "All channels, schedule, goals")), item("numbers", "Numbers"), item("settings", "Channel settings", D.night.on ? `Night job on, ${D.night.start}` : "Night job is off"));
 }
 
 function drawWork() {

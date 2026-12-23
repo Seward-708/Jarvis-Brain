@@ -2,6 +2,8 @@
 // film.py opens this page, the page draws its frames and posts them back. Nothing here goes to the internet.
 import * as T from "./three.js";
 
+const HOME = { back: ["#17345a", "#0c1d36", "#060d1b"], right: "#8fd6ff", wrong: "#ff8468", gold: "#f0c27a" };
+let BACK = HOME.back;                                                      // another channel brings its own colours
 const INK = "#f4efe6", TONE = { ink: INK, right: "#8fd6ff", wrong: "#ff8468", soft: "#a9bdd6", gold: "#f0c27a" }, FONT = "'Instrument Sans'";
 let W = 1920, H = 1080, S = 1, tall = false, g, cv, job;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
@@ -33,7 +35,7 @@ function line(x1, y1, x2, y2, c, w = 3, o = 1, dash) { if (o <= 0) return; g.sav
 function dot(x, y, r, c, o = 1) { g.save(); g.globalAlpha *= clamp(o); g.fillStyle = c; g.beginPath(); g.arc(x, y, r * S, 0, 7); g.fill(); g.restore(); }
 function backdrop(t) {
   const r = g.createRadialGradient(W * .5, H * .42, 0, W * .5, H * .42, Math.max(W, H) * .74);
-  r.addColorStop(0, "#17345a"); r.addColorStop(.55, "#0c1d36"); r.addColorStop(1, "#060d1b"); g.fillStyle = r; g.fillRect(0, 0, W, H);
+  r.addColorStop(0, BACK[0]); r.addColorStop(.55, BACK[1]); r.addColorStop(1, BACK[2]); g.fillStyle = r; g.fillRect(0, 0, W, H);
 }
 const STARS = (() => { const r = noise(7); return Array.from({ length: 260 }, () => [r(), r(), .4 + 1.5 * r() ** 3, .25 + .75 * r()]); })();
 function starry(t, o = 1) { g.fillStyle = "#050a16"; g.fillRect(0, 0, W, H); for (const [x, y, r, a] of STARS) dot(((x * W * 1.1 + t * 5 * r * S) % (W * 1.1)) - W * .05, y * H, r, "#dfeaff", a * o); }
@@ -108,7 +110,7 @@ const SHAPE = {
   dish: p => { const i = p.hole || 0, q = arc(48, k => { const r = mix(i, p.r, k); return [r, p.depth * (r / p.r) ** 2 - (p.sag || 0) * Math.max(0, (r / p.r - .35) / .65) ** 2]; }); return lathe([...q, [p.r, -p.thick], [i, -p.thick]], true, p.sweep, 200); },
   lens: p => { const e = p.thick * .16, m = p.thick / 2; return lathe([...arc(20, k => [p.r * k, m - (m - e) * k * k]), ...arc(20, k => [p.r * (1 - k), -(m - (m - e) * (1 - k) ** 2)])], true); },
   tube: p => bar(p.pts, p.r),
-  spring: p => bar(arc(p.turns * 16, k => [p.r * Math.cos(k * p.turns * 6.2832), mix(-p.h / 2, p.h / 2, k), p.r * Math.sin(k * p.turns * 6.2832)]), p.w),
+  spring: p => bar(arc(p.turns * (p.fine || 16), k => [p.r * Math.cos(k * p.turns * 6.2832), mix(-p.h / 2, p.h / 2, k), p.r * Math.sin(k * p.turns * 6.2832)]), p.w),
 };
 const KEYS = ["pos", "turn", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "round"];
 const lerp = (a, b, k) => Array.isArray(a) ? a.map((x, i) => mix(x, b[i], k)) : mix(a, b, k);
@@ -283,6 +285,7 @@ function brandName(name, y, size, t, at, slip) {                             // 
 }
 const spring = u => u <= 0 ? 0 : 1 - Math.exp(-u * 26) * Math.cos(u * 60);   // falls hard, shakes once, stands
 DRAW.opening = (t, d, q, box) => {
+  if (SIGN[q.sign]) return signed(t, d, q, box, false);
   box.q ||= { type: "scene", stars: false, drift: .55, light: [-.6, .9, 1.1], parts: halves(), moves: [
     { part: "L", at: 0, for: .01, pos: [-.62, 0, 0] }, { part: "R", at: 0, for: .01, pos: [.62, 0, 0] },
     { part: "Lglow", at: CLACK + .15, for: .5, fade: 1 }, { part: "Rglow", at: CLACK + .15, for: .5, fade: 1 }],
@@ -297,7 +300,9 @@ DRAW.opening = (t, d, q, box) => {
   brandLine(y + size * S * .78, tw(t, NAME, .55, out), 11 * S, 0); text(q.line, W / 2, y + size * S * 1.22, { size: tall ? 40 : 38, w: 500, at: "center", o: tw(t, NAME + .35, .4), color: TONE.soft });
 };
 const FIT = 1.5;
-DRAW.ending = (t, d, q, box) => {                                            // left: the ring and the words. right: room for the next film and the subscribe button of YouTube
+DRAW.ending = (t, d, q, box) => {
+  if (SIGN[q.sign]) return signed(t, d, q, box, true);
+                                             // left: the ring and the words. right: room for the next film and the subscribe button of YouTube
   box.q ||= { type: "scene", drift: .9, light: [-.6, .9, 1.1], parts: halves(), camera: [{ eye: [1.9, .3, 10.5], look: [1.9, -.25, 0], lens: 40 }, { at: 0, for: d, eye: [1.9, .3, 9.7], look: [1.9, -.25, 0] }],
     moves: [{ part: "R", at: 0, for: .01, pos: [0, 0, 0] }, { part: "Lglow", at: -1, for: .1, fade: 1 }, { part: "Rglow", at: -1, for: .1, fade: 1 }, { part: "Lf", at: FIT + .5, for: 60, spin: [0, 0, 0] }] };
   const k = t < FIT ? 0 : clamp(spring(t - FIT), 0, 1.15); Object.assign(box.q.moves[0], { at: -1, pos: [.012 * (1 - Math.min(k, 1)), -OFF * (1 - k), 0] });
@@ -306,6 +311,57 @@ DRAW.ending = (t, d, q, box) => {                                            // 
   const y = H * .82; brandLine(y, 1, 11 * S * (1 - Math.min(k, 1)), Math.min(k, 1)); text(q.name, 60 * S, y + 62 * S, { size: 46, w: 700 });
   if (q.next) { text("Next film", W * .56, H * .13, { size: 30, w: 500, color: TONE.gold, o: tw(t, FIT + .5) }); text(q.next, W * .56, H * .2, { size: 46, w: 700, o: tw(t, FIT + .65), max: W * .4 }); }
 };
+
+// --- the signs of the other channels: a screwed down spring, a stone on a rope, a line into the deep, coins that fall ---
+// each: parts, moves, camera; hit = the big moment, name = when the words come. film.py reads the same moments from OPEN.
+const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const SIGN = {
+  spring: { hit: 1.75, name: 2.35, look: [0, .1, 0], far: 9.6, make: hit => { const free = 1.25, tight = .62;
+    const screw = (id, x) => [{ id, shape: "group", pos: [x, 1.95, 0] }, { id: id + "h", in: id, shape: "cyl", mat: "brass", r: .3, h: .17 }, { id: id + "s", in: id, shape: "box", mat: "black", size: [.42, .05, .07], pos: [0, .075, 0] }, { id: id + "b", in: id, shape: "cyl", mat: "brass", r: .115, h: 1.9, pos: [0, -1, 0] }, { id: id + "t", in: id, shape: "spring", mat: "brass", r: .125, h: 1.8, w: .035, turns: 15, pos: [0, -1, 0] }];
+    return { parts: [{ id: "base", shape: "box", mat: "cream", size: [3.5, .26, 1.5], pos: [0, -1.38, 0] }, { id: "top", shape: "group", pos: [0, free, 0] }, { id: "plate", in: "top", shape: "box", mat: "cream", size: [3.5, .22, 1.5] }, { id: "coil", shape: "spring", mat: "yellow", r: .62, h: 2.4, w: .1, turns: 6, fine: 40, pos: [0, 0, 0] }, ...screw("a", -1.35), ...screw("b", 1.35)],
+      frame: (t, m) => { const k = io(t / (hit - .25)), u = t - hit, y = u < 0 ? mix(free, -tight + .55, k) : mix(-tight + .55, free, 1 - Math.exp(-u * 5) * Math.cos(u * 19)), fly = Math.max(0, u);
+        m.top.pos = [0, y, 0]; m.top.turn = [0, 0, u > 0 ? 5 * Math.exp(-u * 4) * Math.sin(u * 15) : 0]; m.coil.h = y - .11 + 1.25; m.coil.pos = [0, (y - .11 - 1.25) / 2, 0];
+        for (const [n, s] of [["a", -1], ["b", 1]]) { m[n].pos = [s * (1.35 + fly * 1.6), (u < 0 ? y + .2 : -.07 + 2.2) + (u < 0 ? 0 : fly * 9 - fly * fly * 3 - 2), 0]; m[n].turn = [fly * 200, -900 * k, s * fly * 260]; m[n + "h"].fade = m[n + "s"].fade = m[n + "b"].fade = m[n + "t"].fade = fly > .8 ? 0 : 1; } } }; } },
+  stone: { hit: 1.6, name: 2.3, look: [0, .1, 0], far: 11.6, make: hit => { const L = 1.42, H1 = .84, wall = []; for (let r = 0; r < 3; r++) for (let c = -3; c <= 3; c++) { const x = c * L + (r % 2 ? L / 2 : 0); if (r === 2 && (c === 0 || Math.abs(c) > 2)) continue; if (Math.abs(x) > 4.4) continue; wall.push({ id: `w${r}_${c + 3}`, shape: "box", mat: ["sand", "sand3", "sand2", "sand", "sand3"][(r * 3 + c * 7 + 35) % 5], size: [L - .03, H1 - .02, 1.15 + .1 * ((r + c + 9) % 3)], round: .05, pos: [x, -1.25 + r * H1, 0] }); }
+    const X = (L - .03) / 2 + .03, Y = H1 / 2 + .02, Z = .64;
+    return { parts: [{ id: "soil", shape: "cyl", mat: "soil", r: 26, h: .5, pos: [0, -1.92, 0] }, ...wall, { id: "s", shape: "group", pos: [0, 4, 0] }, { id: "sb", in: "s", shape: "box", mat: "sand", size: [L - .04, H1 - .02, 1.2], round: .05 }, ...[-.4, .4].map((x, i) => ({ id: "r" + i, in: "s", shape: "tube", mat: "rope", r: .045, pts: [[x, -Y, -Z], [x, -Y, Z], [x, Y, Z], [0, 1.5, 0], [x, Y, -Z], [x, -Y, -Z]] })), { id: "up", in: "s", shape: "tube", mat: "rope", r: .055, pts: [[0, 1.5, 0], [0, 12, 0]] }],
+      frame: (t, m) => { const k = clamp(t / hit), u = t - hit, y = .43; m.s.pos = [.12 * Math.sin(t * 2.6) * (1 - k), u < 0 ? mix(3.1, y, k < .82 ? k * .86 : mix(.705, 1, ((k - .82) / .18) ** 2)) : y + .02 * Math.exp(-u * 12) * Math.cos(u * 60), 0]; m.s.turn = [0, 14 * (1 - k) * Math.sin(t * 1.4 + 1), 3 * Math.sin(t * 2.6 + .8) * (1 - k)]; } }; } },
+  depth: { hit: 2.0, name: 2.55, look: [0, .1, 0], far: 9.4, make: hit => ({ parts: [{ id: "line", shape: "cyl", mat: "rope", r: .035, h: 60, pos: [0, 30, 0] }, ...range(11, i => ({ id: "k" + i, shape: "ring", mat: i === 0 ? "right" : "brass", r: .1, w: .055, pos: [0, 1.5 + i * 2.2, 0] })), { id: "lead", shape: "group", pos: [0, 0, 0] },
+        { id: "leadb", in: "lead", shape: "cyl", mat: "brass", r: .42, r2: .16, h: 1.25 }, { id: "eye", in: "lead", shape: "ring", mat: "brass", r: .14, w: .045, pos: [0, .75, 0], turn: [90, 0, 0] }, { id: "lamp", in: "lead", shape: "ball", mat: "light", r: .12, pos: [0, .22, .36] },
+        ...range(150, i => ({ id: "p" + i, shape: "ball", mat: "white", r: .012 + .012 * (i % 3), pos: [((i * 37 % 71) / 71 - .5) * 7, .3 + i * .19, 1.6 - (i * 23 % 41) / 41 * 4], fade: .75 })), { id: "bed", shape: "ball", mat: "seabed", r: 40, pos: [0, -40.62, 0] }, ...range(9, i => ({ id: "rock" + i, shape: "ball", mat: "rock", r: .16 + .1 * (i * 7 % 4), pos: [(i % 2 ? 1 : -1) * (.9 + i * .42), -.66, -1.4 + (i * 5 % 7) * .4] }))],
+      frame: (t, m) => { const k = clamp(t / hit), drop = 24 * (1 - k) ** 1.5; for (const n in m) if (n === "lead" || n === "line" || /^k\d/.test(n)) m[n].pos = [m[n].home[0], m[n].home[1] + drop, m[n].home[2]]; }, follow: t => 24 * (1 - clamp(t / hit)) ** 1.5 }) },
+  coins: { hit: 2.0, name: 2.5, look: [.1, .1, 0], far: 10.4, make: hit => { const n = [4, 7, 11, 16, 23], P = []; n.forEach((c, i) => { for (let j = 0; j < c; j++) P.push({ id: `c${i}_${j}`, shape: "cyl", mat: j % 6 === 5 ? "brass" : "gold", r: .44, h: .105, pos: [-2.3 + i * 1.12, -1.3 + j * .112, 0] }); });
+    return { parts: [{ id: "table", shape: "box", mat: "dark", size: [7.2, .14, 2.2], pos: [-.05, -1.43, 0] }, ...P],
+      frame: (t, m) => { const u = Math.max(0, t - hit + .12); n.forEach((c, i) => { for (let j = 0; j < c; j++) { const o = m[`c${i}_${j}`], a = .1 + i * .26 + j * .022, k = clamp((t - a) / .22), [x, y, z] = o.home; o.fade = k > 0 ? 1 : 0; o.pos = [x + .03 * Math.sin(j * 9 + i), y + .9 * (1 - k) ** 2, z + .03 * Math.cos(j * 7)]; o.turn = [0, 0, 0];
+          if (i === 4 && j > 2 && u > 0) { const h = (j - 2) / 21, r = Math.sin(j * 12.9) , w = Math.max(0, u - .1 * (1 - h)), lean = 1.5 * w * w * (1 + h * 2.4), fall = 6.2 * w * w * (.25 + h * .6); const Y = y - fall, floor = -1.3 + .06 * (j % 4), down = Y < floor; const st = down ? Math.sqrt((y - floor) / (6.2 * (.25 + h * .6))) : w; o.pos = [x + (down ? 1.5 * st * st * (1 + h * 2.4) + .16 * r * Math.min(1, (w - st) * 3) : lean) * .62, Math.max(Y, floor), z + r * .9 * Math.min(1, st * 1.4)]; o.turn = [down ? 8 * r : 260 * w * r, 0, down ? -10 * h : -200 * w * h]; } } }); } }; } },
+};
+Object.assign(MAT, { cream: [0xb9ae98, .75, .34], yellow: [0xf0ac00, .45, .3], sand: [0xa87c4e, 0, .92], sand2: [0x8a5c36, 0, .94], sand3: [0xbb9468, 0, .9], soil: [0x4a2415, 0, .97], rope: [0xd8b27c, 0, .85], seabed: [0x35524a, 0, .97] });
+function signed(t, d, q, box, end) {
+  const G = SIGN[q.sign], hit = G.hit, at = end ? 1.5 : hit, T0 = end ? hit + 3 + t * .001 : t;
+  if (!box.q) { const s = box.s = G.make(hit), [lx, ly, lz] = G.look; box.q = { type: "scene", drift: end ? .9 : .7, light: [-.6, .9, 1.1], parts: s.parts, moves: [], camera: end ? [{ eye: [lx + 2.6, ly + .9, G.far * 1.28], look: [lx + 2.6, ly - .5, 0], lens: 40 }, { at: 0, for: d, eye: [lx + 2.6, ly + .8, G.far * 1.18], look: [lx + 2.6, ly - .5, 0] }]
+      : [{ eye: [lx + 2.2, ly + .7, 5.4], look: [lx, ly + .15, 0], lens: 44 }, { at: hit - .1, for: 1, eye: [lx, ly + .75, G.far], look: [lx, ly - 1.0, 0], lens: 44 }] };
+    box.m = {}; for (const p of s.parts) { p.home = p.pos || [0, 0, 0]; box.m[p.id] = p; } }
+  box.s.frame(T0, box.m); const c = box.q.camera, f = !end && box.s.follow ? box.s.follow(t) : 0; if (f || box.f) { box.f = 1; c[0].eye[1] = G.look[1] + .7 + f; c[0].look[1] = G.look[1] + .15 + f; }
+  DRAW.scene(t, d, box.q, box);
+  if (!end) { const dark = Math.max(.75 * (1 - tw(t, .05, .7, io)), 0); if (dark > 0) { g.fillStyle = `rgba(4,6,8,${dark})`; g.fillRect(0, 0, W, H); } }
+  const o = new T.Vector3(...(q.sign === "depth" ? [0, .2, .4] : q.sign === "coins" ? [2.6, -.6, 0] : q.sign === "stone" ? [0, 0, .5] : [0, .5, 0])).project(box.w.cam), X = (o.x + 1) / 2 * W, Y = (1 - o.y) / 2 * H;
+  if (q.sign === "depth") { flash2(X, Y, "#ffe9bd", end ? .55 : t < hit ? .5 : .55 + .7 * Math.exp(-(t - hit) * 3), H * (end ? .5 : mix(.8, .55, tw(t, hit, 1)))); if (!end && t < hit + .5) text(`${Math.max(1, Math.min(11, Math.ceil(11 * (1 - (1 - clamp(t / hit)) ** 1.5) + .01)))}`, W * .2, H * .5, { size: 260, w: 700, color: TONE.right, at: "center", o: vis(t, .2, hit + .5) }); }
+  else if (t > at) flash2(X, Y, q.sign === "coins" && !end ? TONE.wrong : q.sign === "stone" ? TONE.gold : TONE.right, (end ? .4 : q.sign === "stone" ? .5 : .85) * Math.exp(-(t - at) * 3.4), H * .7);
+  bloom(box, .4);
+  if (end) { const y = H * .82; ornament(q.sign, y, tw(t, .1, 1, io), t); text(q.name, 60 * S, y + 62 * S, { size: 46, w: 700 }); if (q.next) { text("Next film", W * .56, H * .13, { size: 30, w: 500, color: TONE.gold, o: tw(t, 2) }); text(q.next, W * .56, H * .2, { size: 46, w: 700, o: tw(t, 2.15), max: W * .4 }); } return; }
+  let size = 128; while (wide(q.name, size, 700) > W * .9) size -= 4; const y = H * .75, w = q.name.split(" "); let x = W / 2 - wide(q.name, size, 700) / 2;
+  w.forEach((s, i) => { const a = G.name + i * .13, u = t - a, k = u <= 0 ? 0 : 1 - Math.exp(-u * 9) * Math.cos(u * 22), from = q.sign === "stone" ? -90 : q.sign === "depth" ? 0 : 70, last = i === w.length - 1; if (u > 0) text(s, x, y + from * S * (1 - k), { size, w: 700, o: tw(t, a, q.sign === "depth" ? .6 : .15), color: last && q.sign === "coins" ? TONE.wrong : last || q.sign !== "coins" && i === 0 && w.length < 3 ? TONE.right : INK }); x += wide(s + " ", size, 700); });
+  ornament(q.sign, y + 100 * S, tw(t, G.name + .3, .7, io), t); text(q.line, W / 2, y + 156 * S, { size: 38, w: 500, at: "center", o: tw(t, G.name + .6, .4), color: "#e9dfcf" });
+}
+function flash2(x, y, c, k, len) { if (k <= 0) return; const [r, a, b] = rgb(c), q = g.createRadialGradient(x, y, 0, x, y, len); g.save(); g.globalCompositeOperation = "lighter"; q.addColorStop(0, `rgba(${r},${a},${b},${clamp(k * .75)})`); q.addColorStop(.25, `rgba(${r},${a},${b},${clamp(k * .26)})`); q.addColorStop(1, `rgba(${r},${a},${b},0)`); g.fillStyle = q; g.fillRect(0, 0, W, H); g.restore(); }
+function ornament(sign, y, k, t) {                                           // the line under the name: a wire, blocks, knots, falling steps
+  if (k <= 0) return; g.save(); g.beginPath(); g.rect(W / 2 - W / 2 * k, 0, W * k, H); g.clip(); const c = TONE.right;
+  if (sign === "spring") { g.strokeStyle = c; g.lineWidth = 4 * S; g.beginPath(); for (let x = 0; x <= W; x += 3 * S) { const a = 11 * S * Math.exp(-(((x - W / 2) / (W * .22)) ** 2)); g.lineTo(x, y + a * Math.sin((x - W / 2) / (9 * S))); } g.stroke(); }
+  if (sign === "stone") for (let x = -40 * S, i = 0; x < W; i++) { const w = (92 + 34 * (i * 7 % 3)) * S; g.fillStyle = i % 5 === 3 ? TONE.right : TONE.gold; g.globalAlpha = i % 5 === 3 ? 1 : .75; g.fillRect(x, y - 6 * S, w - 7 * S, 12 * S); x += w; }
+  if (sign === "depth") { line(0, y, W, y, c, 3, .8); for (let i = 0; i < 11; i++) dot(W / 2 + (i - 5) * 130 * S, y, 9, i === 10 ? TONE.gold : c); }
+  if (sign === "coins") { let x = 0, Y = y - 8 * S; g.strokeStyle = c; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(0, Y); for (; x < W * .62; x += 60 * S) { g.lineTo(x, Y); Y -= 1.1 * S; g.lineTo(x, Y); } g.lineTo(W * .62, Y); g.stroke(); line(W * .62, Y, W * .635, y + 16 * S, TONE.wrong, 4); line(W * .635, y + 16 * S, W, y + 16 * S, TONE.wrong, 4); }
+  g.restore();
+}
 
 // --- one frame ---
 const boxes = new Map();
@@ -317,6 +373,7 @@ function judge() {                                                           // 
 }
 async function frame(sh, t) {
   boxed = [];
+  const look = sh.colors || HOME; BACK = look.back; for (const k of ["right", "wrong", "gold"]) { TONE[k] = look[k]; if (k !== "gold") GLOW[k] = parseInt(look[k].slice(1), 16); } if (!sh.colors) GLOW.wrong = 0xff7a5c;
   if (!boxes.has(sh)) { const b = {}; boxes.set(sh, b); await READY[sh.show.type]?.(sh.show, b); }
   const box = boxes.get(sh), d = sh.dur;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = "none"; DRAW[sh.show.type](t, d, sh.show, box, sh);

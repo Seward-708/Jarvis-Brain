@@ -5,7 +5,8 @@ import numpy as np, soundfile as sf
 
 SR = 48000
 P = json.load(open(sys.argv[1])); T = P["dur"]; n = int(T*SR); rng = np.random.default_rng(P.get("seed", 3))
-hz = lambda m: 440*2**((m-69)/12)
+KEY = P.get("key", 0)                                      # every channel has its own key
+hz = lambda m: 440*2**((m+KEY-69)/12)
 
 
 def low(x, fc):
@@ -76,6 +77,14 @@ for t, kind, d in P["cues"]:
     elif kind == "break": [(tick(t+.16*j, .16), tick(t+.16*j+.05, .09)) for j in range(6)]
     elif kind == "hit": thud(t, .3)
     elif kind == "closer": closer(t, d)
+    elif kind == "wind": [tick(t+d*(1-(1-j/22)**1.5), .05+.004*j) for j in range(22)]; rise(t, d, .03)
+    elif kind == "boing": x = np.arange(int(1.5*SR))/SR; f = 95+150*np.exp(-x*3)*(1+.35*np.sin(2*np.pi*13*x)*np.exp(-x*2)); tick(t, .3); add(fx, t, (np.sin(2*np.pi*np.cumsum(f)/SR)+.5*np.sin(4*np.pi*np.cumsum(f)/SR))*np.exp(-x*3.2)*np.minimum(1, x/.002), .22); ping(t+.05, 1760, .04)
+    elif kind == "creak": [add(fx, t+d*q, band(noise(.09), 260, 900)*np.hanning(int(.09*SR)), .16, .2) for q in (0, .1, .17, .33, .41, .6, .68, .8)]; slide(t, d, .07)
+    elif kind == "stone": thud(t, .62, 42); add(fx, t, low(noise(.9), 700)*np.exp(-np.arange(int(.9*SR))/SR*6), .5); [tick(t+.05+.07*j, .1/(j+1)) for j in range(5)]
+    elif kind == "deep": closer(t, d, .1); x = np.arange(int((d+2)*SR))/SR; add(fx, t, np.sin(2*np.pi*41*x)*np.minimum(1, x/.8)*np.minimum(1, (d+2-x)/1), .1); [ping(t+d*(1-(1-(j+1)/11)**(2/3)), 520-26*j, .022, 9, .5) for j in range(11)]
+    elif kind == "bell": x = np.arange(int(3.4*SR))/SR; add(fx, t, sum(a*np.sin(2*np.pi*f*x)*np.exp(-x*q) for f, a, q in ((196, 1, 1.1), (392, .6, 1.4), (470, .5, 1.9), (588, .35, 2.4), (1046, .2, 4)))*np.minimum(1, x/.002), .13); thud(t, .3, 45)
+    elif kind == "coins": [ping(t+d*j/30, 2100+38*j, .016, 22, .25) for j in range(30)]
+    elif kind == "crash": [ping(t+.75*(j/26)**.6, 1500+900*rng.random(), .04*(1-j/34), 9+8*rng.random(), .6) for j in range(26)]; thud(t+.5, .4, 52); closer(t-.1, .55, .05)
     elif kind == "clack": clack(t)
     elif kind == "slip": clack(t, .22); almost(t, 1.6, 0, .03)
     elif kind == "almost": almost(t, d)

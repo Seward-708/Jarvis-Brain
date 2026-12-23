@@ -9,7 +9,7 @@ The work runs in a server without a window (--serve), so closing the window stop
 import argparse, collections, csv, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-import auto, brain, channels, company, helper, meme, publisher, story
+import auto, brain, channels, company, growth, helper, meme, publisher, story
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.mkdtemp(prefix="channel-watch-"))
@@ -471,6 +471,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             what, n = str(q["do"]), str(q.get("channel") or meme.CATS)
             if n not in channels.names():
                 raise ValueError("There is no such channel.")
+            if what.startswith("growth_"):
+                with LOCK: growth.do(what[7:], q)
+                return self.reply(200, b'{"ok": true}', "application/json")
             if what in ("say", "answer", "hush", "new_chat"):        # the chat waits for nothing else
                 out = {"say": lambda: helper.say(text(q, "text", 4000)), "answer": lambda: helper.answer(str(q["id"]), q["yes"] is True), "hush": helper.stop, "new_chat": helper.fresh}[what]()
             else:
@@ -491,7 +494,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not self.trusted():
                     return self.reply(403, b"Open this from the Channel Studio app.")
                 return self.reply(200, json.dumps(data(), ensure_ascii=False).encode(), "application/json")
-            files = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css")}
+            if path == "/growth-data":
+                if not self.trusted():
+                    return self.reply(403, b"Open this from the Channel Studio app.")
+                with LOCK: out = growth.data([channel(n) for n in channels.names()]); use(meme.CATS)
+                return self.reply(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
+            m = re.fullmatch(r"/kit/([a-z0-9-]+)-(profile|banner)", path)
+            if m and (f := growth.KITS/"art"/f"{m[1]}-{m[2]}.{'png' if m[2] == 'profile' else 'jpg'}").exists():
+                return self.file(f, "image/png" if m[2] == "profile" else "image/jpeg")
+            files = {"/growth": ("growth.html", "text/html; charset=utf-8"), "/growth.js": ("growth.js", "text/javascript"), "/growth.css": ("growth.css", "text/css"), "/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css")}
             if path in files:
                 return self.reply(200, (PAGE/files[path][0]).read_bytes(), files[path][1])
             m = re.fullmatch(r"/(video|poster|sheet|short|thumb)/([a-z0-9-]+)/([a-z0-9-]+)", path) or re.fullmatch(r"/(clip)/([a-z0-9-]+)/([a-z0-9-]+)/(\d)/(\d+)", path)
