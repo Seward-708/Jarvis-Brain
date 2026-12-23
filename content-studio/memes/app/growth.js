@@ -18,13 +18,13 @@ const btn = (t, f, cls = "act") => el("button", { type: "button", className: cls
 async function send(what, more, said) {
   try {
     const r = await fetch("/do", { method: "POST", headers: { "X-Key": KEY }, body: JSON.stringify({ do: "growth_" + what, ...more }) }), j = await r.json();
-    if (!j.ok) return tell(j.why); if (said) tell(said); seen = ""; await load(); return true;
+    if (!j.ok) return tell(j.why); if (said) tell(said); if (!["voice", "own"].includes(what)) seen = ""; await load(); return true;      // the voices are made while the page is being edited: what is typed stays
   } catch { tell(GONE); }
 }
 async function load() {
   try {
     const r = await fetch("/growth-data", { headers: { "X-Key": KEY } }); if (!r.ok) throw new Error(await r.text());
-    const t = await r.text(); if (t === seen) return; if (seen && (view.startsWith("edit:") || view === "new" && $("newbox")?.value)) { D = JSON.parse(t); return view === "new" && adding(); }
+    const t = await r.text(); if (t === seen) return; if (seen && (view.startsWith("edit:") || view === "new" && $("newbox")?.value)) { D = JSON.parse(t); if (view.startsWith("edit:")) return hearing(D.channels.find(c => c.id === view.slice(5))); return adding(); }
     if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName) && seen && !["team", "yes", "chat"].includes(view)) return;
     seen = t; D = JSON.parse(t); draw();
   } catch (e) { if (!D) $("main").replaceChildren(el("p", { className: "wait" }, e instanceof TypeError ? GONE : e.message.startsWith("<") ? "This phone is not linked any more. Scan a new code on your Mac." : e.message)); }
@@ -185,6 +185,12 @@ function addPage() {
 function adding() {
   $("adding")?.replaceChildren(...D.adding.map(j => el("section", { className: "glass card" }, el("div", { className: "bar" }, el("h2", {}, j.label), el("small", {}, { working: "Working", waiting: "Waiting", done: "Ready", failed: "Did not work", stopped: "Stopped" }[j.state] || "")), el("p", {}, j.line), j.state === "done" && D.channels.filter(c => j.line.endsWith(": " + c.name)).map(c => el("div", { className: "acts" }, btn("Look at " + c.name, () => go(c.id), "act main"))))));
 }
+function hearing(c) {                                         // the free and the own voice say the same words, side by side
+  const h = $("hearing"), v = D.voicing?.channel === c.id ? D.voicing : null, busy = v && ["working", "waiting"].includes(v.state), sig = JSON.stringify([c.id, c.samples, v, D.own, c.made]); if (!h || h.sig === sig || [...h.querySelectorAll("audio")].some(a => !a.paused)) return; h.sig = sig;
+  const play = (n, t) => c.samples[n] && el("div", {}, el("small", {}, t), el("audio", { src: `/voice/${c.id}-${n}?${c.samples[n]}`, controls: true, preload: "none" }));
+  h.replaceChildren(el("h3", {}, "Listen to the voices"), ...[play("free", "Free voice, Kokoro"), play("own", "Own voice, VoxCPM2"), v && v.state !== "done" && el("p", { className: "soft" }, v.line.charAt(0).toUpperCase()+v.line.slice(1)),
+    !c.made ? el("small", {}, "Open the channel first, in the steps under Set it up.") : !busy && el("div", { className: "acts" }, btn(c.samples.free ? "Make the samples again" : "Make the samples", () => send("voice", { kit: c.id }, "This takes some minutes.")), D.own ? c.samples.own && btn("Try another own voice", () => send("voice", { kit: c.id, again: true }, "A new voice comes in some minutes.")) : btn("Install the own voice, 5 GB", () => send("own", { kit: c.id }, "It is free and loads once. You can go on working.")))].filter(Boolean));
+}
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function editPage(c) {
   const F = {}, put = (n, label, e, note) => { F[n] = e; e.name = n; return el("label", {}, label, e, note && el("small", {}, note)); };
@@ -192,11 +198,11 @@ function editPage(c) {
   const pick = (n, label, list, v, note) => put(n, label, el("select", {}, Object.entries(list).map(([k, t]) => el("option", { value: k, selected: k === String(v) }, t))), note), hue = (n, label, v) => put(n, label, el("input", { type: "color", value: v }));
   const part = (t, ...k) => el("section", { className: "glass card fields" }, el("h2", {}, t), k), K = c.colors;
   const texts = part("Name and texts", line("name", "Name", c.name, 26), line("handle", "Handle", c.handle, 24, "Check that it is free before you change it on YouTube and TikTok."), line("line", "Short line under the name", c.line, 60), line("bio", "TikTok bio", c.bio, 80), area("about", "YouTube description", c.about, 9, 1000), line("words", "YouTube keywords, with commas", c.words.join(", "), 480), line("tags", "Hashtags, with commas", c.tags.join(", "), 120));
-  const look = part("Look and sound", el("div", { className: "hues" }, hue("base", "Background", K.back[0]), hue("right", "Main colour", K.right), hue("wrong", "Mistake colour", K.wrong), hue("gold", "Material", K.gold)), el("small", {}, "A colour that makes words hard to read is made lighter or darker by itself."), pick("sign", "Opening", D.choices.sign, c.sign), pick("voice", "Voice", D.choices.voice, c.voice));
+  const look = part("Look and sound", el("div", { className: "hues" }, hue("base", "Background", K.back[0]), hue("right", "Main colour", K.right), hue("wrong", "Mistake colour", K.wrong), hue("gold", "Material", K.gold)), el("small", {}, "A colour that makes words hard to read is made lighter or darker by itself."), pick("sign", "Opening", D.choices.sign, c.sign), pick("voice", "Voice in the videos", D.choices.voice, c.voice), el("div", { id: "hearing", className: "stack" }), area("sound", "How the own voice sounds", c.sound, 3, 300, "Describe a kind of person, never a real one. Save, then make the samples again."));
   const when = part("Schedule", pick("format", "Kind of video", { film: "Long films with a Short and a TikTok", short: "Only one minute videos" }, c.format), pick("every", "How often", D.choices.every, c.every), put("time", "Time, Central", el("input", { type: "time", value: c.time })), put("start", "First date", el("input", { type: "date", value: c.start })));
   const make = part("What the team makes", area("idea", "What a video must be", c.idea, 4, 600), area("look", "How the pictures look", c.look, 4, 600), area("ideas", "First ideas, one on each line", c.first.join("\n"), 10), area("plan", "Your rules for this channel, one on each line", c.plan.join("\n"), 5));
   const save = async () => {
-    const q = {}, was = { name: c.name, handle: c.handle, line: c.line, bio: c.bio, about: c.about, words: c.words.join(", "), tags: c.tags.join(", "), sign: c.sign, voice: c.voice, format: c.format, every: String(c.every), time: c.time, idea: c.idea, look: c.look, ideas: c.first.join("\n"), plan: c.plan.join("\n") };
+    const q = {}, was = { name: c.name, handle: c.handle, line: c.line, bio: c.bio, about: c.about, words: c.words.join(", "), tags: c.tags.join(", "), sign: c.sign, voice: c.voice, sound: c.sound, format: c.format, every: String(c.every), time: c.time, idea: c.idea, look: c.look, ideas: c.first.join("\n"), plan: c.plan.join("\n") };
     for (const n in was) if (F[n].value !== was[n]) q[n] = F[n].value;
     const col = Object.fromEntries(["base", "right", "wrong", "gold"].map(n => [n, F[n].value])); if (!same(col, { base: K.back[0], right: K.right, wrong: K.wrong, gold: K.gold })) q.colors = col;
     const date = F.start.value && F.start.value !== c.start; if (!Object.keys(q).length && !date) return tell("Nothing changed.");
@@ -258,7 +264,7 @@ function draw() {
   if (view === "chat") return chatPage();
   if (view === "phone") { phonePage(); return scrollTo(0, y); }
   if (view === "new") { $("main").replaceChildren(...addPage()); adding(); return scrollTo(0, y); }
-  if (E) { $("main").replaceChildren(...editPage(E)); return scrollTo(0, y); }
+  if (E) { $("main").replaceChildren(...editPage(E)); hearing(E); return scrollTo(0, y); }
   if (view === "team") { teamPage(); return scrollTo(0, y); }
   $("main").replaceChildren(...(c ? one(c) : all())); scrollTo(0, y);
 }

@@ -5,6 +5,8 @@
   film.py start              opens the channel "space" with the first film in it
   film.py check ID           is the script complete, and can every picture be drawn?
   film.py look ID [SHOT ..]  one picture sheet: three moments of every shot, before anything is rendered
+  film.py setup --own        installs VoxCPM2 for own voices (about 5 GB, Mac with an Apple chip)
+  film.py samples            the free voice and the own voice of a channel, to compare
   film.py make ID            voice, pictures, sound, checks, short, thumbnail and texts
   film.py part ID A B        only shots A to B, as a test film
   film.py pictures ID        loads the real photos that the script names (NASA and Wikimedia only)
@@ -141,7 +143,9 @@ def models():
 
 def voice(i, m, say=print):
     """One sound file for each shot, made once for the same words and voice."""
-    v, sp, d = m.get("voice") or brand().get("voice") or "am_michael", float(m.get("speed") or 1), meme.WORK/i/"voice"
+    own, sp, d = brand().get("voice") == "own" and not m.get("voice_wish"), float(m.get("speed") or 1), meme.WORK/i/"voice"
+    if own: return own_voice(i, m, say)
+    v = m.get("voice") or brand().get("voice") or "am_michael"; v = FREE if v == "own" else v
     d.mkdir(parents=True, exist_ok=True)
     f = lambda s: d/(hashlib.sha256(f"{v}|{sp}|{s['spoken'] if s.get('spoken') else s['say']}|3".encode()).hexdigest()[:16]+".wav")
     out = [f(s) for _, s in shots(m)]
@@ -152,6 +156,120 @@ def voice(i, m, say=print):
         r = subprocess.run([py(), str(KIT/"voice.py"), str(models()), v, str(sp)], input=json.dumps([{"text": t, "out": o} for o, t in todo.items()]), capture_output=True, text=True, timeout=1800)
         if r.returncode: raise RuntimeError("the voice failed: "+r.stderr.strip()[-300:])
     return [(o, json.loads(o.with_suffix(".json").read_text())) for o in out]
+
+
+FREE, OWN, SPOKEN = "am_michael", meme.HERE/".ownvoice", meme.HERE/"work/voices"
+FIRST = "Something small went wrong, and nobody noticed. The numbers looked right. The drawings looked right. So how did it happen? Let us go back to the beginning, and look closely."
+
+
+def listener():
+    return os.access(meme.path(meme.config().get("hear_python") or str(meme.HERE/".hear/bin/python")), os.X_OK)
+
+
+def own_ready():
+    """The listener belongs to it: a made voice can say a word wrong, and the listener finds the exact time of every word."""
+    return os.access(OWN/"bin/python", os.X_OK) and (OWN/"ready").exists() and listener()
+
+
+def own_ref(again=False):
+    """The recording that defines the voice. New words for how it sounds, or "another one", make a new voice."""
+    ref = SPOKEN/f"{meme.CHANNEL}.wav"; note, sound = ref.with_suffix(".json"), brand().get("sound") or "A calm narrator with a clear, warm voice"
+    old = json.loads(note.read_text()) if note.exists() else {}
+    if again or old.get("sound") != sound:
+        SPOKEN.mkdir(parents=True, exist_ok=True); ref.unlink(missing_ok=True); old = {"seed": old.get("seed", 0)+1, "sound": sound}; note.write_text(json.dumps(old))
+    return ref, old
+
+
+def own_job(lines, say=print):
+    """Speaks lines with the own voice of this channel. The voice itself is made the first time."""
+    if not own_ready(): raise RuntimeError("the own voice is not installed. Open the channel, press Edit, and install it there")
+    ref, note = own_ref()
+    if not ref.exists(): say("Making the own voice of this channel.")
+    p = subprocess.run([str(OWN/"bin/python"), str(KIT/"ownvoice.py")], input=json.dumps({"ref": str(ref), "sound": note["sound"], "say": FIRST, "seed": note["seed"], "lines": lines}), capture_output=True, text=True, timeout=7200)
+    if p.returncode: raise RuntimeError("the own voice failed: "+p.stderr.strip()[-300:])
+    return ref
+
+
+def match(said, words, spoken):
+    """The listener knows when each word was heard. Words it did not understand keep their place between the others."""
+    import difflib
+    a = [("".join(flat(w)), n) for n, (w, _, _) in enumerate(words)]; b = [("".join(flat(x["word"])), x) for x in spoken]
+    hit = {}
+    for t, x, y, n in ((o.a, o.b, 0, o.size) for o in difflib.SequenceMatcher(None, [w for w, _ in a], [w for w, _ in b], False).get_matching_blocks()):
+        for k in range(n): hit[a[t+k][1]] = b[x+k][1]
+    if len(hit) < len(words)*.6: return words
+    out, end = [], words[-1][2]; known = sorted(hit)
+    for n, (w, s, e) in enumerate(words):
+        if n in hit: out.append([w, round(hit[n]["from"], 3), round(max(hit[n]["to"], hit[n]["from"]+.05), 3)]); continue
+        p, q = max((k for k in known if k < n), default=None), min((k for k in known if k > n), default=None)
+        t0, t1 = hit[p]["to"] if p is not None else 0.0, hit[q]["from"] if q is not None else end
+        lo, hi = -1 if p is None else p, len(words) if q is None else q; z = max(0.0, t1-t0)/(hi-lo-1)
+        out.append([w, round(t0+z*(n-lo-1), 3), round(t0+z*(n-lo), 3)])
+    for x, y in zip(out, out[1:]): y[1] = max(y[1], x[1]); y[2] = max(y[2], y[1])
+    return out
+
+
+def likeness(want, got):
+    import difflib
+    return difflib.SequenceMatcher(None, "".join(flat(want)), "".join(flat(got)), False).ratio()
+
+
+def own_voice(i, m, say=print):
+    """A made voice sometimes says a word wrong. Every line is listened to, and a wrong one is spoken again, at most three times."""
+    import story
+    d, (ref, _) = meme.WORK/i/"voice", own_ref(); d.mkdir(parents=True, exist_ok=True)
+    if not ref.exists(): ref = own_job([], say)
+    key = hashlib.sha256(ref.read_bytes()).hexdigest(); every = [s for _, s in shots(m)]; text = lambda s: s.get("spoken") or s["say"]
+    out = [d/(hashlib.sha256(f"{key}|{text(s)}|1".encode()).hexdigest()[:16]+".wav") for s in every]
+    todo = {o: text(s) for o, s in zip(out, every) if not o.with_suffix(".json").exists() or not o.with_suffix(".good").exists()}
+    if todo: say(f"Recording the voice: {len(todo)} pieces.")
+    best = {}
+    for turn in range(3):
+        if not todo: break
+        if turn: say(f"Recording the voice again: {len(todo)} pieces were not clear.")
+        tries = {o: o.with_name(f"{o.stem}-{turn}.wav") for o in todo}
+        own_job([{"text": t, "out": str(tries[o]), "seed": 11+turn} for o, t in todo.items()], say)
+        for o, t in list(todo.items()):
+            f = tries[o]; w = story.hear(f); q = json.loads(f.with_suffix(".json").read_text()); said = " ".join(x["word"] for x in w or [])
+            mark = 1.0 if w is None or re.search(r"\d", said+t) and len(said) > len(t)*.4 else likeness(t, said)
+            if o not in best or mark > best[o][0]:
+                best[o] = (mark, f)
+                f.replace(o); f.with_suffix(".json").unlink(); q["words"] = match(t, q["words"], w) if w else q["words"]
+                o.with_suffix(".json").write_text(json.dumps(q, ensure_ascii=False))
+                if w is not None: o.with_suffix(".heard").write_text(said)
+            else: f.unlink(); f.with_suffix(".json").unlink()
+            if mark >= .93: todo.pop(o)
+    for o in out: o.with_suffix(".good").touch()              # what is still unclear after three times is stopped by the listening check of the whole film
+    return [(o, json.loads(o.with_suffix(".json").read_text())) for o in out]
+
+
+def samples(again=False, say=print):
+    """The same words in the free voice and in the own voice of this channel, to compare by ear."""
+    b = brand(); SPOKEN.mkdir(parents=True, exist_ok=True); t = f"{b.get('name', 'This channel')}. {b.get('line', '')}. "+FIRST
+    free = b.get("voice") if b.get("voice") != "own" else next((k["voice"] for k in brands.built() if k["id"] == meme.CHANNEL and k["voice"] != "own"), FREE); wav = SPOKEN/f"new-{meme.CHANNEL}-free.wav"
+    say("Speaking with the free voice.")
+    r = subprocess.run([py(), str(KIT/"voice.py"), str(models()), free, "1"], input=json.dumps([{"text": t, "out": str(wav)}]), capture_output=True, text=True, timeout=300)
+    if r.returncode: raise RuntimeError("the free voice failed: "+r.stderr.strip()[-300:])
+    todo = [(wav, "free")]
+    if own_ready():
+        if again: own_ref(True)
+        say("Speaking with the own voice."); wav = SPOKEN/f"new-{meme.CHANNEL}-own.wav"; own_job([{"text": t, "out": str(wav), "seed": 11}], say); todo.append((wav, "own"))
+    for f, n in todo:
+        meme.ff("-i", f, "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", f.with_suffix(".m4a")); f.with_suffix(".m4a").replace(SPOKEN/f"{meme.CHANNEL}-{n}.m4a"); f.unlink(); f.with_suffix(".json").unlink(missing_ok=True)
+    say("The samples are ready. Listen to them.")
+
+
+def setup_own(say=print):
+    """VoxCPM2 for Apple chips. About 5 GB, once."""
+    import platform
+    if sys.platform != "darwin" or platform.machine() != "arm64": raise RuntimeError("the own voice needs a Mac with an Apple chip")
+    if shutil.disk_usage(meme.HERE).free < 15e9: raise RuntimeError("the own voice needs 15 GB of free space")
+    if not os.access(OWN/"bin/python", os.X_OK): say("Installing the own voice."); subprocess.run([sys.executable, "-m", "venv", str(OWN)], check=True)
+    subprocess.run([str(OWN/"bin/pip"), "install", "-q", "--disable-pip-version-check", "mlx-audio==0.6.13", "soundfile", "scipy"], check=True)
+    say("Loading the voice, about 5 GB. This takes a while."); r = subprocess.run([str(OWN/"bin/python"), "-c", "from mlx_audio.tts.utils import load; load('mlx-community/VoxCPM2-bf16')"], capture_output=True, text=True)
+    if r.returncode: raise RuntimeError("the own voice did not load: "+r.stderr.strip()[-300:])
+    if not listener(): say("Installing the listener."); subprocess.run([sys.executable, str(meme.HERE/"story.py"), "setup"], check=True)
+    (OWN/"ready").touch(); say("The own voice is installed.")
 
 
 def when(v, words, total):
@@ -590,6 +708,7 @@ def ready():
     """What is missing on this computer, or an empty list."""
     bad = []
     if not os.access(py(), os.X_OK) or any(not (models()/f).exists() for f in VOICE_FILES): bad.append("the free voice is missing. Run: python3 film.py setup")
+    if brand().get("voice") == "own" and not own_ready(): bad.append("the own voice is missing. Run: python3 film.py setup --own")
     try: browser()
     except RuntimeError as e: bad.append(str(e))
     return bad
@@ -630,14 +749,15 @@ def setup(say=print):
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = a.add_subparsers(dest="cmd", required=True)
-    s.add_parser("setup"); s.add_parser("start")
+    x = s.add_parser("setup"); x.add_argument("--own", action="store_true", help="the own voice of a channel, about 5 GB"); s.add_parser("start"); s.add_parser("samples").add_argument("--again", action="store_true")
     for k in ("check", "make", "pictures", "look", "part"):
         x = s.add_parser(k); x.add_argument("id")
         if k == "look": x.add_argument("shots", nargs="*", type=int)
         if k == "part": x.add_argument("a", type=int); x.add_argument("b", type=int); x.add_argument("--tall", action="store_true")
     o = a.parse_args(); say = lambda t: print(t, flush=True)
     try:
-        if o.cmd == "setup": setup(say); sys.exit()
+        if o.cmd == "setup": (setup_own if o.own else setup)(say); sys.exit()
+        if o.cmd == "samples": samples(o.again, say); sys.exit()
         if o.cmd == "start": start(say); sys.exit()
         m = meme.load(o.id)
         if not is_film(m): meme.die(f"{o.id} is not a film")

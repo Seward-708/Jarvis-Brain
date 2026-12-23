@@ -3,7 +3,7 @@
 import copy, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="filmtest_")); S = T/"studio/memes"
-shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film"))
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", ".ownvoice"))
 (T/"bin").mkdir()
 HERE = Path(__file__).resolve().parent; mine = {}
 if (HERE/"config.local.json").exists(): mine = json.loads((HERE/"config.local.json").read_text())
@@ -72,6 +72,34 @@ try:
     m = filmbrain.write(i, quiet); asked = (T/"asked").read_text()
     ok("research, script, fact check, repair, pictures, repair", len(film.shots(m)) == 150 and asked.count("FACT CHECKER") == 2 and asked.count("ANIMATOR") == 2 and asked.count("WRITER") == 2, asked)
     n = asked.count("\n"); filmbrain.write(i, quiet); ok("a finished script is not written again", (T/"asked").read_text().count("\n") == n)
+    # the own voice, with a stand-in for VoxCPM2 and for the listener
+    import brands, story; real_kits, real_hear = brands.kits, story.hear
+    o = film.OWN/"bin"; o.mkdir(parents=True); (o/"python").write_text(f'''#!{sys.executable}
+import json, subprocess, sys
+from pathlib import Path
+q = json.load(sys.stdin); T = {str(T)!r}; r = Path(q["ref"]); open(T+"/own", "a").write(json.dumps(q)+"\\n")
+if not r.exists(): r.parent.mkdir(parents=True, exist_ok=True); r.write_text(q["sound"]+str(q["seed"]))
+for x in q["lines"]:
+    w = x["text"].split(); subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"sine=f=300:d={{len(w)*.3}}:r=48000",x["out"]],check=True)
+    open(x["out"][:-4]+".json","w").write(json.dumps({{"dur": len(w)*.3, "words": [[a, n*.3, n*.3+.28] for n, a in enumerate(w)]}}))
+'''); (o/"python").chmod(0o755)
+    mine_ = {"voice": "own", "sound": "An old man with a low voice"}; brands.kits = lambda: [{**k, **mine_} if k["id"] == "space" else k for k in real_kits()]
+    (meme.QUEUE/"v.json").write_text(json.dumps(F)); V = lambda: film.voice("v", meme.load("v"), quiet); jobs = lambda: [json.loads(x) for x in (T/"own").read_text().splitlines()] if (T/"own").exists() else []
+    ok("without the own voice the maker says how to get it", "setup --own" in " ".join(film.ready()) and "not installed" in fails(V)); (film.OWN/"ready").touch(); real_l, film.listener = film.listener, lambda: True
+    turn = {}
+    def hear(f):
+        k = Path(f).stem.split("-")[0]; turn[k] = turn.get(k, 0)+1; first = json.loads(Path(f).with_suffix(".json").read_text())["words"]
+        return [{"word": "nonsense", "from": 0, "to": 1}] if turn[k] == 1 and first[0][0] == "One" else [{"word": "bolts" if w == "bolt" else w.lower(), "from": s+.1, "to": e+.1} for w, s, e in first]
+    story.hear = hear; r = V(); j = jobs()
+    ok("a line that is spoken wrong is spoken again, the others are not", len(r) == len(film.shots(F)) and len(j) == 3 and [len(x["lines"]) for x in j] == [0, len(r), 1] and j[1]["lines"][0]["seed"] != j[2]["lines"][0]["seed"], [len(x["lines"]) for x in j])
+    w = r[0][1]["words"]; ok("the pictures follow the words that were heard, and unheard words keep their place", [x[0] for x in w] == s0(F)["say"].split() and abs(w[1][1]-.4) < .01 and w[1][2] <= w[2][1]+.001 <= w[3][1]+.002, w)
+    ok("the listener's words are kept for the check of the whole film", all(f.with_suffix(".heard").exists() for f, _ in r) and not list(r[0][0].parent.glob("*-?.wav")))
+    V(); ok("a finished line is not spoken twice", len(jobs()) == 3)
+    mine_["sound"] = "A young woman with a bright voice"; r2 = V(); ok("other words for the sound make a new voice", r2[0][0] != r[0][0] and "young woman" in jobs()[-1]["sound"], jobs()[-1])
+    say_ = []; film.samples(say=say_.append); a = film.SPOKEN/"space-own.m4a"; ok("both voices can be compared by ear", a.exists() and (film.SPOKEN/"space-free.m4a").exists() and set(brands.sounds("space")) == {"free", "own"} and not list(film.SPOKEN.glob("new-*")), say_)
+    old = (film.SPOKEN/"space.wav").read_text(); film.samples(again=True, say=quiet); ok("another own voice on request", (film.SPOKEN/"space.wav").read_text() != old)
+    (meme.QUEUE/"v.json").write_text(json.dumps({**F, "voice": "bm_george", "voice_wish": True})); n = len(jobs()); V(); ok("another voice for one film only stays possible", len(jobs()) == n)
+    brands.kits, story.hear, film.listener = real_kits, real_hear, real_l; (meme.QUEUE/"v.json").unlink(); shutil.rmtree(meme.WORK/"v", ignore_errors=True)
     try: film.browser(); there = os.access(REAL, os.X_OK)
     except RuntimeError: there = False
     if not there: print("SKIP  drawing: run film.py setup first")

@@ -8,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # name, what it does, how its command looks
-TOOLS = (("Claude", "Finds stories, writes and checks", r"(^|/)claude( |$)|claude-code"), ("Kokoro", "Speaks the text", r"voice\.py"), ("Chrome", "Draws the 3D pictures", r"--headless"), ("Sound maker", "Makes music and sounds", r"sound\.py"),
+TOOLS = (("Claude", "Finds stories, writes and checks", r"(^|/)claude( |$)|claude-code"), ("Kokoro", "Speaks the text", r"/voice\.py"), ("VoxCPM2", "Speaks with the own voice", r"ownvoice\.py"), ("Chrome", "Draws the 3D pictures", r"--headless"), ("Sound maker", "Makes music and sounds", r"sound\.py"),
          ("ffmpeg", "Builds and checks the video", r"(^|/)ffmpeg( |$)"), ("Whisper", "Listens if every word is right", r"faster_whisper|WhisperModel"), ("Hermes", "Your assistant", r"(^|/)hermes( |$)"), ("LTX", "Makes the cat clips", r"ltx|mlx_video"))
 L, LAST, BEFORE = threading.Lock(), {"at": 0, "is": None}, {}
 

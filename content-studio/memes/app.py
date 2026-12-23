@@ -506,6 +506,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 form = "short" if q.get("format") == "short" else "film"; t = " ".join(text(q, "about", 1000).split())
                 with LOCK: use(meme.CATS); start("write", meme.CATS, "A new channel: "+t[:80], ["brands.py", "plan", "--format", form, "--", t], "new-channel")
                 return self.reply(200, b'{"ok": true}', "application/json")
+            if what in ("growth_voice", "growth_own"):
+                k = str(q["kit"])
+                if not brands.made(k) or k not in channels.names(): raise ValueError("Open the channel first, in the steps under Set it up.")
+                with LOCK: use(k); start("write", k, *(("The voices", ["film.py", "samples", *(["--again"] if q.get("again") else [])]) if what == "growth_voice" else ("Installing the own voice", ["film.py", "setup", "--own"])), "voices")
+                return self.reply(200, b'{"ok": true}', "application/json")
             if what.startswith("growth_"):
                 with LOCK: growth.do(what[7:], q)
                 return self.reply(200, b'{"ok": true}', "application/json")
@@ -537,6 +542,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 with LOCK: chans = [channel(n) for n in channels.names()]; use(meme.CATS)
                 out = growth.data(chans); out["team"] = growth.team(chans, {**company.state(), "diary": brain.read(company.DIARY, []), "times": brain.read(company.TIMES, {})}, jobs())
                 out["chat"], out["hermes"], out["phone"] = helper.state(), HERMES["state"], None if self.guest else phone.state()
+                out["voicing"] = next(({"channel": j["channel"], "state": j["state"], "line": (j["lines"] or ["It starts in a moment."])[-1].removeprefix("STOP: ")} for j in jobs() if j["about"] == "voices"), None)
                 out["adding"] = [{"id": j["id"], "label": j["label"], "state": j["state"], "line": (j["lines"] or ["It starts in a moment."])[-1].removeprefix("STOP: "), "at": j.get("ended") or j["since"]} for j in jobs() if j["about"] == "new-channel"][:3]
                 return self.reply(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
             if path == "/machine":
@@ -547,6 +553,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             m = re.fullmatch(r"/kit/([a-z0-9-]+)-(profile|banner)", path)
             if m and (f := brands.art(m[1], m[2])):
                 return self.file(f, "image/png" if m[2] == "profile" else "image/jpeg")
+            m = re.fullmatch(r"/voice/([a-z0-9-]+)-(free|own)", path)
+            if m and (f := meme.HERE/f"work/voices/{m[1]}-{m[2]}.m4a").exists(): return self.file(f, "audio/mp4")
             files = {"/growth": ("growth.html", "text/html; charset=utf-8"), "/growth.js": ("growth.js", "text/javascript"), "/growth.css": ("growth.css", "text/css"), "/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css"), "/icon.png": ("icon.png", "image/png")}
             if path in files:
                 b = (PAGE/files[path][0]).read_bytes()

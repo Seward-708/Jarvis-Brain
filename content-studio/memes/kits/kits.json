@@ -54,7 +54,8 @@
    "One question in every title, one mistake in every film. The picture slips only once.",
    "The Short shows the whole mystery in about a minute and links to the film.",
    "After three films, compare which question people clicked, and make the next three like it."
-  ]
+  ],
+  "sound": "A man in his forties, American, deep and calm, close to the microphone, curious, speaks slowly like a science documentary"
  },
  {
   "id": "springs",
@@ -111,7 +112,8 @@
    "Show the thing already cut open in the first second. No greeting.",
    "One thing, one hidden part, one surprise. Always a little longer than one minute, because TikTok pays only for videos of one minute or more.",
    "After eight videos, make a series of the kind of thing that people watched to the end."
-  ]
+  ],
+  "sound": "A woman in her thirties, American, bright and warm, smiling, quick and clear, like showing a friend how something works"
  },
  {
   "id": "rope",
@@ -168,7 +170,8 @@
    "Start with the finished work and one impossible looking step.",
    "Every film has a try: one method that fails in the drawing before the one that works.",
    "The first three films are the big names. After that, small unknown works that the comments ask for."
-  ]
+  ],
+  "sound": "An older man, British, deep and gravelly, patient, tells a story by the fire, slow with long pauses"
  },
  {
   "id": "fathoms",
@@ -225,7 +228,8 @@
    "Start with the clock: how much time was left.",
    "Always name the inquiry. Never blame a person without it.",
    "Comments here can be about real families. Read them every day in the first week."
-  ]
+  ],
+  "sound": "A woman in her fifties, British, low and quiet, serious and close, slow, like a night radio story"
  },
  {
   "id": "mistake",
@@ -282,6 +286,7 @@
    "Start with the number that was lost, then go back to the day of the decision.",
    "Every number comes from a filing or a report and is shown as a drawing.",
    "This subject has the most competition. If it is weaker than the others after twelve weeks, stop it first."
-  ]
+  ],
+  "sound": "A man in his thirties, American, dry and confident, slightly amused, crisp and direct, medium pace"
  }
 ]

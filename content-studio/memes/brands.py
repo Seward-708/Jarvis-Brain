@@ -9,12 +9,12 @@ from pathlib import Path
 import meme
 
 BUILT, OWN, PICS = meme.HERE/"kits", meme.HERE/"work/kits.json", meme.HERE/"work/kits"
-VOICES = {"am_michael": "Michael, American, calm", "am_fenrir": "Fenrir, American, strong", "am_puck": "Puck, American, lively", "af_heart": "Heart, American, warm", "af_bella": "Bella, American, clear", "bm_george": "George, British, serious", "bm_fable": "Fable, British, storyteller", "bf_emma": "Emma, British, clear"}
+VOICES = {"own": "Own voice, made for this channel", "am_michael": "Michael, American, calm", "am_fenrir": "Fenrir, American, strong", "am_puck": "Puck, American, lively", "af_heart": "Heart, American, warm", "af_bella": "Bella, American, clear", "bm_george": "George, British, serious", "bm_fable": "Fable, British, storyteller", "bf_emma": "Emma, British, clear"}
 SIGNS = {"ring": "The ring that does not fit", "spring": "The spring that jumps", "stone": "The stone on the rope", "depth": "The weight that sinks", "coins": "The coins that fall"}
 KEYS = {"ring": 0, "spring": 5, "stone": 3, "depth": -4, "coins": 2}
 EVERY = {3: "Every three days", 7: "Every week", 14: "Every two weeks", 28: "Every four weeks"}
-LONG = {"name": (3, 26), "line": (5, 60), "bio": (5, 80), "about": (20, 1000), "look": (20, 600), "idea": (20, 600)}      # TikTok allows 80 letters in a bio, YouTube 1000 in a description
-SAID = {"name": "The name", "line": "The short line", "bio": "The TikTok bio", "about": "The YouTube description", "look": "The look", "idea": "What a video must be"}
+LONG = {"name": (3, 26), "line": (5, 60), "bio": (5, 80), "about": (20, 1000), "look": (20, 600), "idea": (20, 600), "sound": (15, 300)}      # TikTok allows 80 letters in a bio, YouTube 1000 in a description
+SAID = {"name": "The name", "line": "The short line", "bio": "The TikTok bio", "about": "The YouTube description", "look": "The look", "idea": "What a video must be", "sound": "How the own voice sounds"}
 LISTS = {"words": 12, "tags": 5, "ideas": 20, "plan": 6}
 
 
@@ -107,6 +107,8 @@ def clean(old, q):
 
 
 def save(i, q):
+    import film
+    if q.get("voice") == "own" and not film.own_ready(): raise ValueError("Install the own voice first, under Listen to the voices.")
     old = next((k for k in kits() if k["id"] == i), None)
     if not old: raise ValueError("There is no such channel.")
     new = clean(old, q)
@@ -131,6 +133,11 @@ def remove(i):
     if any(k["id"] == i for k in built()) or i not in own: raise ValueError("Only a channel that you added can be removed. You can pause this one.")
     if made(i): raise ValueError("This channel already has its own folder with videos. Pause it instead.")
     own.pop(i); write(OWN, own)
+
+
+def sounds(i):
+    """The voice samples that exist, with the time they were made."""
+    return {n: round(f.stat().st_mtime) for n in ("free", "own") if (f := meme.HERE/f"work/voices/{i}-{n}.m4a").exists()}
 
 
 # --- the pictures ---
@@ -160,7 +167,7 @@ def draw(i):
 
 # --- a new channel from one sentence ---
 SHAPE = {"name": "2 to 4 words, at most 26 letters, no 'AI', no 'facts', not like a known channel", "handle": "the name in small letters without spaces, at most 24", "line": "what it shows, at most 60 letters", "bio": "at most 80 letters", "about": "three short paragraphs, with an empty line between: a question, what every video does, that sources are under every video and the voice is made by a computer",
-         "category": "a YouTube category", "tags": ["3 hashtags without #"], "words": ["5 search words"], "look": "background, materials, which colour means what, few words", "idea": "what a story must have to be good here: one object or decision, a cause that can be drawn, a surprise, primary sources", "sign": "one of: "+"; ".join(f"{k} ({v})" for k, v in SIGNS.items()), "voice": "one of: "+"; ".join(f"{k} ({v})" for k, v in VOICES.items()),
+         "category": "a YouTube category", "tags": ["3 hashtags without #"], "words": ["5 search words"], "look": "background, materials, which colour means what, few words", "idea": "what a story must have to be good here: one object or decision, a cause that can be drawn, a surprise, primary sources", "sign": "one of: "+"; ".join(f"{k} ({v})" for k, v in SIGNS.items()), "voice": "one of: "+"; ".join(f"{k} ({v})" for k, v in VOICES.items() if k != "own"), "sound": "one sentence that describes a narrator: age, man or woman, accent, tone, pace. Never a real person",
          "colors": {"base": "#dark background", "right": "#what is right", "wrong": "#the mistake", "gold": "#material"}, "ideas": ["10 questions for the first videos, each about a true thing that can be checked"], "plan": ["3 short rules how this channel grows"]}
 
 

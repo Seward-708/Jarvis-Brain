@@ -212,7 +212,7 @@ def change(i, wish, say=print):
         lines = [{"shot": n, "say": s["say"], "picture": s["show"]["type"]} for n, (_, s) in enumerate(film.shots(m), 1)]
         v = brain.ask(f"A film exists. The owner watched it and says: {wish}\nSHOTS\n{json.dumps(lines, ensure_ascii=False)}\nSOURCES AND FACTS\n{json.dumps(brain.read(notes(i), {'sources': m['sources']}), ensure_ascii=False)}\nWhich shots must change, and how? New words may use only the facts. Leave everything else alone. "
                       'Answer with only one JSON object: {"voice": "am_michael, bm_george, af_heart or empty", "shots": [{"shot": 3, "say": "new words or empty", "picture": "what must be different in the picture, or empty"}]}', timeout=900)
-        if v.get("voice"): m["voice"] = v["voice"] if re.fullmatch(r"[a-z]{2}_[a-z]+", v["voice"]) else m.get("voice")
+        if v.get("voice") and re.fullmatch(r"[a-z]{2}_[a-z]+", v["voice"]): m["voice"], m["voice_wish"] = v["voice"], True      # the owner asked for another voice in this film
         todo = {int(x["shot"]): x for x in v.get("shots") or [] if 1 <= int(x.get("shot", 0)) <= len(lines)}
         if not todo and not v.get("voice"): raise RuntimeError("I did not understand which part must change")
         n = 0

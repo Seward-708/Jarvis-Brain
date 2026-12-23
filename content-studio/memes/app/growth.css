@@ -101,3 +101,4 @@ textarea { font: inherit; color: var(--ink); width: 100%; border-radius: 18px; b
   #told { width: max-content; max-width: calc(100vw - 28px); border-radius: 26px; bottom: calc(92px + env(safe-area-inset-bottom)) !important; } .say { position: sticky; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 4; background: light-dark(rgb(246 248 252 / .92), rgb(20 25 37 / .92)); }
 }
 [data-phone] #link { display: none; } [data-phone] body { -webkit-tap-highlight-color: transparent; }
+#hearing { gap: 10px; } #hearing audio { width: 100%; height: 44px; margin-top: 4px; }
