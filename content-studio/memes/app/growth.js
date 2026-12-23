@@ -81,10 +81,34 @@ const ago = s => { const m = Math.max(0, Math.round((Date.now() / 1000 - s) / 60
 const CREW = [["Researcher", "Finds true stories and their sources"], ["Writer", "Writes the script"], ["Fact checker", "Compares every sentence with the sources"], ["Judge", "Lets only strong ideas through"], ["Animator", "Voice, pictures and sound"], ["Checker", "Watches the video before you do"], ["Uploader", "Posts what you said yes to"], ["Analyst", "Reads the numbers once a week"]];
 const ROLE = { Maker: "Animator" };
 const face = id => D.channels.some(c => c.id === id) ? el("img", { src: `/kit/${id}-profile`, alt: "" }) : el("span", { className: "mark" }, (D.team.names[id] || "?")[0]);
+const span = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, z = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${z}` : `${m}:${z}`; };
+const rough = s => s < 90 ? "about a minute left" : s < 5400 ? `about ${Math.round(s / 60)} minutes left` : `about ${(s / 3600).toFixed(1).replace(".0", "")} hours left`;
+const say = t => { const d = Date.now() / 1000 - t.at; t.e.textContent = t.back ? rough(-d) : span(d); };
+const tick = (at, back) => { const e = el("time", { className: "tick" }); e.at = { e, at, back }; say(e.at); return e; };        // counts by itself, every second
+setInterval(() => document.hidden || document.querySelectorAll(".tick").forEach(e => say(e.at)), 1000);
+
+let past = [], asking = false;                                // the last two minutes of the Mac
+const gb = b => b >= 1e12 ? (b / 1e12).toFixed(1) + " TB" : b >= 9.95e9 ? Math.round(b / 1e9) + " GB" : b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB", gib = b => b / 2 ** 30 >= 9.95 ? Math.round(b / 2 ** 30) + " GB" : (b / 2 ** 30).toFixed(1) + " GB";
+async function watch() {
+  if (view !== "team" || document.hidden || asking || !$("mac")) return; asking = true;
+  try { const r = await fetch("/machine", { headers: { "X-Key": KEY } }); if (r.ok) { past = [...past, await r.json()].slice(-60); if ($("mac")) $("mac").replaceWith(mac()); } } catch {} finally { asking = false; }
+}
+function mac() {
+  const m = past.at(-1), box = (...k) => el("div", { id: "mac", className: "two" }, k); if (!m) return box(el("section", { className: "glass card" }, el("h2", {}, "Your Mac"), el("p", {}, "Measuring.")));
+  const pct = x => x ? Math.round(100 * x.used / x.total) : null, G = [["Processor", x => x.cpu, `${m.cores} cores`], ["Graphics", x => x.gpu, "GPU"], ["Memory", x => pct(x.memory), m.memory ? `${gib(m.memory.used)} of ${gib(m.memory.total)}` : ""], ["Disk", x => pct(x.disk), `${gb(m.disk.free)} free`]];
+  const line = f => { const v = past.map(f), n = v.length; if (n < 2 || v.at(-1) == null) return ""; const s = el("span"); s.innerHTML = `<svg viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><path d="${v.map((y, i) => `${i ? "L" : "M"}${(120 - (n - 1 - i) * 120 / 59).toFixed(1)} ${(32 - (y ?? 0) * .3).toFixed(1)}`).join("")}" fill="none" stroke="var(--c)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; return s; };
+  const on = m.tools.filter(t => t.on);
+  return box(el("section", { className: "glass card" }, el("div", { className: "bar" }, el("h2", {}, "Your Mac"), m.power && el("small", {}, m.power.plugged ? "Plugged in" : `On battery, ${m.power.percent}%`)), el("div", { className: "gauges" }, G.map(([n, f, t]) => { const v = f(m); return el("div", { className: v >= 92 ? "hot" : "" }, el("small", {}, n), el("strong", {}, v == null ? "–" : v + "%"), el("div", { className: "meter", role: "meter", aria: { valuenow: v ?? 0, valuemin: 0, valuemax: 100, label: n } }, el("i", { style: `width:${v ?? 0}%` })), el("small", {}, v == null ? "Cannot be read" : t), n === "Disk" ? "" : line(f)); }))),
+    el("section", { className: "glass card" }, el("div", { className: "bar" }, el("h2", {}, "Tools"), el("small", {}, on.length ? `${on.length} running` : "None running")), el("ul", { className: "crew" }, [...on, ...m.tools.filter(t => !t.on)].map(t => el("li", { className: t.on ? "on" : "" }, el("i"), el("div", { className: "bar" }, el("div", {}, el("b", {}, t.name), el("small", {}, t.does)), t.on && el("small", { className: "use" }, `${t.cpu < 1 ? "under 1" : Math.round(t.cpu)}% CPU, ${gib(t.memory)}`)))))));
+}
+setInterval(watch, 2000);
+
 function live() {
   const T = D.team, first = D.channels.find(c => c.made);
-  const job = x => el("section", { className: "glass card job" }, el("div", { className: "bar" }, el("div", { className: "tag" }, face(x.channel), el("span", {}, T.names[x.channel] || "")), el("small", {}, x.what.startsWith("Waits for") ? "Waiting" : `On this step since ${new Date(x.since * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`)),
+  const job = x => el("section", { className: "glass card job" }, el("div", { className: "bar" }, el("div", { className: "tag" }, face(x.channel), el("span", {}, T.names[x.channel] || "")), x.what.startsWith("Waits for") ? el("small", {}, "Waiting") : el("small", {}, "On this step for ", tick(x.since))),
     el("h2", {}, x.title || (x.step === 0 ? "Looking for the next story" : "The next story")), el("p", {}, `${ROLE[x.who] || x.who}: ${x.what}`),
+    x.all != null && el("div", { className: "total" }, el("div", { className: "bar" }, el("strong", {}, `${x.all}%`), el("span", {}, "Working for ", tick(Date.now() / 1000 - x.worked)), x.togo != null && el("span", {}, tick(Date.now() / 1000 + x.togo, true))), el("div", { className: "meter big", role: "progressbar", aria: { valuenow: x.all, valuemin: 0, valuemax: 100, label: "The whole video" } }, el("i", { style: `width:${x.all}%` })),
+      el("small", {}, x.basis === "steps" ? "The whole video, counted in steps. The time left appears after the first finished video of this kind." : `The whole video. The time left comes from ${x.basis} finished ${x.basis === 1 ? "video" : "videos"} of this kind.`)),
     x.step != null && el("ol", { className: "steps" }, T.steps.map((s, i) => el("li", { className: i < x.step ? "did" : i === x.step ? "now" : "" }, el("i"), el("span", {}, s)))),
     x.percent != null && el("div", {}, el("div", { className: "meter", role: "progressbar", aria: { valuenow: x.percent, valuemin: 0, valuemax: 100, label: "Pictures drawn" } }, el("i", { style: `width:${x.percent}%` })), el("small", {}, `${x.percent}% drawn` + (x.left != null ? `, about ${x.left < 1 ? "1 minute" : x.left < 90 ? x.left + " minutes" : Math.round(x.left / 60) + " hours"} left for the pictures` : ""))),
     x.job && el("div", { className: "acts" }, btn("Stop this", () => studio("stop", { id: x.channel }, { job: x.job }, "Stopped. What is finished stays."))));
@@ -114,7 +138,7 @@ function teamPage() {                                         // the live part m
   if (old?.sig === sig) return move();
   if (old && (/TEXTAREA/.test(document.activeElement?.tagName) || [...old.querySelectorAll("textarea")].some(t => t.value.trim()) || [...old.querySelectorAll("video")].some(v => !v.paused))) return move();
   const a = answers().flat(9), w = el("div", { id: "waits", className: "stack" }, a.length && el("h2", { className: "sub" }, "It waits for you"), el("div", { className: "stack" }, a)); w.sig = sig; if (!a.length) w.hidden = true;
-  $("main").replaceChildren(l, w, r);
+  $("main").replaceChildren(l, mac(), w, r); watch();
 }
 
 function graph(c) {

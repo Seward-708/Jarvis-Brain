@@ -217,16 +217,31 @@ def drawn(what, began):
     return {"percent": round(100*a/b), **({"left": round(spent/a*(b-a)/60)} if a >= 3 and spent > 60 else {})}
 
 
+def whole(x, times, form):
+    """The bar for the complete video, from the facts to the last check. With finished videos of the same kind it knows the time; before that it counts steps."""
+    s, mine_ = x["step"], times.get(f"{x['channel']}/{x['video']}", {}); s = mine_.get("at", 1) if s is None else s
+    if not x["video"] or not 1 <= s <= 7: return {}
+    here = max(0, now().timestamp()-x["said"]); spent = {n: mine_.get(str(n), 0) for n in range(1, 8)}; spent[s] += here; total = sum(spent.values())
+    old = [v for k, v in times.items() if v.get("done") and k != f"{x['channel']}/{x['video']}" and form.get(k.split("/")[0]) == form.get(x["channel"])]
+    part = x["percent"]/100 if x.get("percent") is not None else None
+    if not old: return {"worked": round(total), "all": round(100*(s-1+(part or 0))/7), "basis": "steps"}
+    usual = {n: statistics.median(v.get(str(n), 0) for v in old) for n in range(1, 8)}
+    left = x["left"]*60 if x.get("left") is not None else max(usual[s]-spent[s], usual[s]*.08); left += sum(usual[n] for n in range(s+1, 8))
+    return {"worked": round(total), "all": min(99, round(100*total/max(1, total+left))), "togo": round(left), "basis": len(old)}
+
+
 def team(chans, co, jobs):
     """Who works, on which step, what is next, what waits for the owner, and what was done. Only what the files say."""
     by, run = {c["id"]: c for c in chans}, []
     def name(c, v): x = next((x for x in by.get(c, {}).get("videos") or [] if x["id"] == v), None); return (x.get("title") or x.get("caption") or v) if x else ""
     n = co.get("now") or {}
-    if n: run.append({"who": n["who"], "what": n["what"], "channel": n["channel"], "video": n.get("video") or "", "title": name(n["channel"], n.get("video")), "since": n.get("began", n["since"]), "step": step(n["what"]), **drawn(n["what"], n.get("began", n["since"]))})
+    if n: run.append({"who": n["who"], "what": n["what"], "channel": n["channel"], "video": n.get("video") or "", "title": name(n["channel"], n.get("video")), "since": n.get("began", n["since"]), "said": n["since"], "step": step(n["what"]), **drawn(n["what"], n.get("began", n["since"]))})
     for j in jobs:
         if j["state"] not in ("working", "waiting"): continue
         t = (j["lines"] or [""])[-1]; m = re.match(r"(Researcher|Writer|Fact checker|Animator|Checker|Judge): (.*)", t); v = name(j["channel"], j["about"])
-        run.append({"who": m[1] if m else "Writer" if j["lane"] == "write" else "Animator", "what": (m[2] if m else t) if j["state"] == "working" and t else j["label"] if j["state"] == "working" else "Waits for its turn: "+j["label"], "job": j["id"], "channel": j["channel"], "video": j["about"] if v else "", "title": v or j["label"], "since": j["since"], "step": step(t), **drawn(t, j["since"])})
+        run.append({"who": m[1] if m else "Writer" if j["lane"] == "write" else "Animator", "what": (m[2] if m else t) if j["state"] == "working" and t else j["label"] if j["state"] == "working" else "Waits for its turn: "+j["label"], "job": j["id"], "channel": j["channel"], "video": j["about"] if v else "", "title": v or j["label"], "since": j["since"], "said": j["since"], "step": step(t), **drawn(t, j["since"])})
+    form = {k["id"]: k["format"] for k in kits()}
+    for x in run: x.update(whole(x, co.get("times") or {}, form) if not x["what"].startswith("Waits for") else {})
     busy = {(x["channel"], x["video"]) for x in run if x["video"]}; wait, line = [], []
     for c in chans:
         for v in c["videos"]:

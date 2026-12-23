@@ -9,7 +9,7 @@ The work runs in a server without a window (--serve), so closing the window stop
 import argparse, collections, csv, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-import auto, brain, channels, company, growth, helper, meme, publisher, story
+import auto, brain, channels, company, growth, helper, machine, meme, publisher, story
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.mkdtemp(prefix="channel-watch-"))
@@ -500,8 +500,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not self.trusted():
                     return self.reply(403, b"Open this from the Channel Studio app.")
                 with LOCK: chans = [channel(n) for n in channels.names()]; use(meme.CATS)
-                out = growth.data(chans); out["team"] = growth.team(chans, {**company.state(), "diary": brain.read(company.DIARY, [])}, jobs())
+                out = growth.data(chans); out["team"] = growth.team(chans, {**company.state(), "diary": brain.read(company.DIARY, []), "times": brain.read(company.TIMES, {})}, jobs())
                 return self.reply(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
+            if path == "/machine":
+                if not self.trusted():
+                    return self.reply(403, b"Open this from the Channel Studio app.")
+                roots = [os.getpid(), (company.state()["now"] or {}).get("pid")]
+                return self.reply(200, json.dumps(machine.look([r for r in roots if r])).encode(), "application/json")
             m = re.fullmatch(r"/kit/([a-z0-9-]+)-(profile|banner)", path)
             if m and (f := growth.KITS/"art"/f"{m[1]}-{m[2]}.{'png' if m[2] == 'profile' else 'jpg'}").exists():
                 return self.file(f, "image/png" if m[2] == "profile" else "image/jpeg")

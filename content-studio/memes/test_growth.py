@@ -52,6 +52,16 @@ try:
     company.doing("Maker", "Drawing: 1 of 9 pieces.", "a"); b = company.state()["now"]["began"]; company.doing("Maker", "Drawing: 2 of 9 pieces.", "a"); company.doing("Maker", "Checking the finished film.", "a"); n = growth.brain.read(company.DIARY, [])
     ok("the diary keeps a counter in one line", [x["what"] for x in n] == ["Drawing: 2 of 9 pieces.", "Checking the finished film."] and company.state()["now"]["began"] >= b, n)
     company.doing("Writer", "Fact checker: comparing every sentence with the sources."); n = company.state()["now"]; ok("a worker who names itself does not stop the team", (n["who"], n["what"]) == ("Fact checker", "comparing every sentence with the sources."), n)
+    import machine
+    x = {"step": 5, "percent": 50, "left": 30, "channel": "space", "video": "b", "said": at-60}; T_ = {"space/b": {"1": 600, "2": 600, "5": 1740, "at": 5}, "rope/z": {"done": True, "at": 7, **{str(q): 600 for q in range(1, 8)}}, "springs/y": {"done": True, "at": 7, "6": 9}}
+    f = {"space": "film", "rope": "film", "springs": "short"}; w = growth.whole(x, T_, f); ok("the bar of the whole video learns from finished videos of the same kind", w == {"worked": 3000, "all": 50, "togo": 3000, "basis": 1}, w)
+    w = growth.whole(x, {"space/b": T_["space/b"]}, f); ok("before the first finished video it counts steps and gives no time", w["basis"] == "steps" and "togo" not in w and w["all"] == 64, w)
+    t = growth.brain.read(company.TIMES, {}); ok("the time of each step is written down", "5" in t.get("cats/a", {}), t)
+    ok("the numbers of a Mac are read right", machine.mac_cpu("CPU usage: 5.0% user, 5.0% sys, 90.0% idle\nCPU usage: 60.1% user, 12.4% sys, 27.5% idle") == 72 and machine.mac_gpu('"PerformanceStatistics" = {"Device Utilization %"=87,"Tiler Utilization %"=12}') == 87 and machine.mac_gpu("") is None
+       and machine.mac_memory("Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:   100.\nPages wired down:   300.\nPages purgeable:   50.\nAnonymous pages:   1000.\nPages occupied by compressor:   200.\n", 1e9) == 1450*16384 and machine.mac_power("Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t81%; charging") == {"plugged": True, "percent": 81})
+    ps = machine.table("1 0 0 10 init\n50 1 5 100 python3 company.py one\n60 50 200 1000 /Applications/Google Chrome --headless=new\n61 60 100 500 Chrome Helper --type=gpu\n70 1 90 900 /Applications/Google Chrome\n80 50 40 300 /opt/homebrew/bin/ffmpeg -v error")
+    u = {x["name"]: x for x in machine.tools(ps, {50}, 10)}; ok("only the team's own tools count, helpers included, not the owner's Chrome", u["Chrome"]["cpu"] == 30 and u["Chrome"]["count"] == 2 and u["ffmpeg"]["cpu"] == 4 and not u["Claude"]["on"], u)
+    m = machine.look([os.getpid()]); ok("a real look at this computer gives real numbers", 0 <= m["cpu"] <= 100 and 0 < m["memory"]["used"] < m["memory"]["total"], m)
     (S/"drive.py").write_text("""
 import json, sys, datetime
 import brain, company, growth, meme, auto, story, helper, channels

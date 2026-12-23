@@ -14,6 +14,7 @@ import auto, brain, channels, growth, helper, meme, publisher, story
 
 HOME, LABEL = meme.HERE/"work", "local.meme-studio.company"
 PLIST = Path.home()/"Library/LaunchAgents"/f"{LABEL}.plist"
+TIMES = HOME/"company-times.json"               # seconds that each video spent on each step
 DIARY = HOME/"company-diary.json"
 NOW, SET = HOME/"company-now.json", HOME/"company-settings.json"
 IDEAS_READY, VIDEOS_READY, STUCK = 3, 3, 2                # how much may wait for the owner before the team rests
@@ -30,10 +31,20 @@ def open_():
 def doing(who, what, video=""):
     m = re.match(r"(Researcher|Writer|Fact checker|Animator|Checker|Judge): (.*)", what); who, what = m.groups() if m else (who, what)
     x = {"pid": os.getpid(), "who": who, "what": what, "channel": meme.CHANNEL, "video": video, "since": time.time()}; old = brain.read(NOW, {})
+    if video and all(old.get(k) == x[k] for k in ("pid", "channel", "video")): spent(old, x)
     same = all(old.get(k) == x[k] for k in ("pid", "who", "channel", "video")) and re.sub(r"\d+", "", old.get("what", "")) == re.sub(r"\d+", "", what)
     brain.write(NOW, {**x, "began": old.get("began", x["since"]) if same else x["since"]})
     note(who, what, video, same)
     print(f"{datetime.datetime.now():%H:%M} {meme.CHANNEL} {who}: {what}", flush=True)
+
+
+def spent(old, x):
+    """Adds the time since the last message to the step it belonged to. The app learns from it how long a video takes."""
+    t = brain.read(TIMES, {}); v = t.setdefault(f"{x['channel']}/{x['video']}", {}); n = growth.step(old["what"])
+    n = v.get("at", 1) if n is None else n
+    v[str(n)] = round(v.get(str(n), 0)+x["since"]-old["since"], 1); v["at"] = n; v["last"] = x["since"]
+    if growth.step(x["what"]) == 8: v["done"] = True
+    brain.write(TIMES, dict(sorted(t.items(), key=lambda q: q[1].get("last", 0))[-60:]))
 
 
 def note(who, what, video="", same=False):
