@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests the Growth page's logic in a temporary copy: schedule, lists, buttons, kits."""
-import datetime, json, os, shutil, sys, tempfile
+import datetime, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="growtest_")); S = T/"studio/memes"
 shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "__pycache__", ".film", ".hear", ".app-venv", "hubble-whole*"))
@@ -34,6 +34,53 @@ try:
     on("2027-03-20"); c = get([C("space")], "space"); ok("empty dates that went by do not nag", all(m["date"] >= "2027-03-20" for m in c["moments"]) and c["phase"]["now"] == "repeat", c["moments"][:2])
     growth.do("start", {"kit": "rope", "date": "2027-04-02"}); ok("a new first date moves the plan", get([], "rope")["moments"][0]["date"] == "2027-04-02")
     growth.do("open", {"kit": "springs"}); i = channels.info("springs"); ok("a kit opens as a channel, once and again", i["kind"] == "film" and i["format"] == "short" and i["name"] == "Springs and Screws" and growth.do("open", {"kit": "springs"}) == {}, i)
+    on("2027-04-10"); st = growth.state(); st["space"]["counts"] = [{"date": f"2027-03-{d:02d}", "yt_subs": n} for d, n in ((6, 100), (13, 200), (20, 300), (27, 400))]; growth.brain.write(growth.FILE, st)
+    c = get([C("space")], "space"); ok("the speed and the day of the goal come from the entries", c["pace"]["yt_subs"] == {"last": 100, "since": "2027-03-20", "week": 100.0} and c["reach"]["yt_subs"] == "2027-05-22" and c["reach"]["tt_fans"] is None, (c["pace"], c["reach"]))
+    P = lambda i, w: ({**V(i, "posted", "2027-01-08")}, {"meme": i, "site": "youtube", "views": 100, "watched": w})
+    vs = [P("a", 40.0), P("b", 42.0), P("lock", 70.0), P("d", 20.0)]; ch = {**C("space", *[v for v, _ in vs]), "numbers": [n for _, n in vs]}; c = get([ch], "space"); t = " ".join(x["text"] for x in c["advice"])
+    ok("it names the strong and the weak video with their numbers", 'more like "lock"' in t and "70%" in t and 'left "d" early' in t and [x["word"] for x in c["videos"]] == ["strong", "usual", "usual", "weak"], t)
+    ch["numbers"] = ch["numbers"][:2]; t = " ".join(x["text"] for x in get([ch], "space")["advice"]); ok("two videos are too few to judge, and it says so", "2 of 3 videos" in t and "more like" not in t, t)
+    c = get([{**C("space"), "ideas": [{"id": "x1", "caption": "low", "judge": {"average": 7.0}}, {"id": "x2", "caption": "high", "judge": {"average": 8.5}}]}], "space"); ok("checked ideas come first, the best on top", [o["text"] for o in c["offers"][:2]] == ["high", "low"] and c["offers"][2]["from"] == "kit" and len(c["offers"]) == 4, c["offers"])
+    vs = [({**V(i, "new"), "posted": {"film": "2027-01-08", "tiktok": "2027-01-08"}}) for i in "abc"]; ch = {**C("space", *vs), "numbers": [{"meme": i, "site": s, "views": 9, "watched": w} for i, w in zip("abc", (30, 40, 50)) for s in ("film",)]+[{"meme": "a", "site": "tiktok", "views": 9, "watched": 95}]}; c = get([ch], "space")
+    ok("a long film is never compared with a Short", next(x for x in c["videos"] if x["site"] == "film" and x["video"] == "a")["usual"]["watched"] == 40 and not any(x.get("word") for x in c["videos"] if x["site"] == "tiktok") and [(x["video"], x["site"]) for x in c["unmeasured"]] == [("b", "tiktok"), ("c", "tiktok")], c["unmeasured"])
+    on("2027-04-10"); at = growth.now().timestamp(); ch = {**C("space", V("a", "waiting"), {**V("b", "new")}, {**V("c", "new"), "stuck": True}, V("d", "new")), "name": "A", "ideas": []}
+    t = growth.team([ch], {"open": True, "beat": at, "now": {"who": "Maker", "what": "Drawing: 10 of 40 pieces.", "channel": "space", "video": "b", "since": at, "began": at-600}, "diary": [{"at": 1, "who": "Writer", "what": "x", "channel": "space", "video": "a"}, {"at": 2, "who": "Writer", "what": "y", "channel": "gone"}]}, [])
+    ok("the live view knows step, percent and time left", t["run"][0]["step"] == 5 and t["run"][0]["percent"] == 25 and t["run"][0]["left"] == 30 and not t["late"], t["run"])
+    ok("each video is in one place only", [x["id"] for x in t["wait"]] == ["a", "c"] and [x["id"] for x in t["line"]] == ["d"] and len(t["diary"]) == 1, t)
+    ok("every message of the makers finds its step", [growth.step(x) for x in ("Looking for true stories with good sources.", "collecting the facts with their sources.", "writing the script.", "comparing every sentence with the sources.", "drawing plan of chapter 2 of 6.", "looking at test pictures of every shot.", "Recording the voice: 90 pieces.", "Drawing 9000 pictures.", "Making the music and the sounds.", "Checking the finished film.", "The film is ready. It waits for you.")] == [0, 1, 2, 2, 3, 3, 4, 5, 6, 7, 8])
+    import company, meme; company.HOME.mkdir(parents=True, exist_ok=True)
+    company.doing("Maker", "Drawing: 1 of 9 pieces.", "a"); b = company.state()["now"]["began"]; company.doing("Maker", "Drawing: 2 of 9 pieces.", "a"); company.doing("Maker", "Checking the finished film.", "a"); n = growth.brain.read(company.DIARY, [])
+    ok("the diary keeps a counter in one line", [x["what"] for x in n] == ["Drawing: 2 of 9 pieces.", "Checking the finished film."] and company.state()["now"]["began"] >= b, n)
+    company.doing("Writer", "Fact checker: comparing every sentence with the sources."); n = company.state()["now"]; ok("a worker who names itself does not stop the team", (n["who"], n["what"]) == ("Fact checker", "comparing every sentence with the sources."), n)
+    (S/"drive.py").write_text("""
+import json, sys, datetime
+import brain, company, growth, meme, auto, story, helper, channels
+growth.now = lambda: datetime.datetime(2026, 12, 23, 10); story.locked = lambda wait=False: type("L", (), {"close": lambda s: None})(); company.lessons = lambda: None; brain.fresh_research = lambda: True
+told, wishes, made = [], [], []; helper.tell = lambda t, *a: told.append(t)
+n = [0]
+def think(wish="", say=print, **k):
+    wishes.append(wish); out = []
+    for a in (6.0, 8.4, 7.6): n[0] += 1; out.append({"kind": "film", "caption": f"Idea {n[0]}", "title": f"Idea {n[0]}", "logline": "l", "action": "a", "judge": {"average": a, "marks": {"x": int(a)}}})
+    brain.write(meme.WORK/"ideas.json", brain.read(meme.WORK/"ideas.json", [])+[x for x in out if brain.good(x["judge"])] )
+def finish(i, say):
+    made.append(i); 
+    if sys.argv[1] == "weak": (meme.WORK/i).mkdir(parents=True, exist_ok=True); (meme.WORK/i/"needs-you").touch(); return False
+    (meme.WORK/i).mkdir(parents=True, exist_ok=True); (meme.WORK/i/"final.mp4").write_bytes(b"x"); return True
+brain.think, story.finish, story.fresh, meme.problems = think, finish, (lambda i, m: True), lambda i: []
+if sys.argv[1] == "owner": brain.write(company.SET, {"choose": "owner"})
+for _ in range(6): (meme.WORK/"rest.json").unlink(missing_ok=True); company.one()
+print("OUT "+json.dumps({"made": made, "queue": meme.ids(), "approved": [i for i in meme.ids() if meme.approved(i)], "ideas": [x["caption"] for x in brain.read(meme.WORK/"ideas.json", [])], "wishes": len(wishes), "wish": wishes[:1], "liked": brain.learned()["liked"], "told": told, "places": meme.places(meme.ids()[0]) if meme.ids() else []}))
+""")
+    def drive(how, ch="space"):
+        shutil.rmtree(meme.HERE.parent/"channels"/ch, ignore_errors=True); company.SET.unlink(missing_ok=True); growth.FILE.unlink(missing_ok=True); growth.do("open", {"kit": ch})
+        r = subprocess.run([sys.executable, "drive.py", how], cwd=S, env={**os.environ, "MEME_CHANNEL": ch}, capture_output=True, text=True)
+        return json.loads(r.stdout.split("OUT ")[-1]) if "OUT " in r.stdout else {"error": r.stdout[-300:]+r.stderr[-500:]}
+    a = drive("team"); ok("the team fills the next four weeks by itself, best idea first", len(a.get("made", [])) == 1 and a["made"] == ["idea-2"], a)
+    ok("it approves nothing, and does not call its own choice the owner's taste", a.get("approved") == [] and a["liked"] == [] and any("Yes or no?" in x for x in a["told"]), a)
+    ok("it stops looking for ideas when the plan is full", a.get("wishes") == 1 and "How" in a["wish"][0]+"How" and "questions" in a["wish"][0], a)
+    b = drive("team", "springs"); ok("a weekly channel gets one video for each week, three at most, and only as a Short", len(b.get("made", [])) == 1+(len(b.get("made", [])) > 1)+(len(b.get("made", [])) > 2) and 1 <= len(b["made"]) <= 3 and b["places"] == ["youtube", "tiktok"], b)
+    c = drive("weak"); ok("after two weak videos it waits for the owner instead of trying for ever", len(c.get("made", [])) == 2, c)
+    c = drive("owner"); ok("the owner can take the choice back", c.get("made") == [] and len(c["ideas"]) >= 3, c); company.SET.unlink()
     d = growth.pack(T/"kit"); ok("the kit folder is complete", all({"profile_picture.png", "youtube_banner.jpg", "channel_texts_and_plan.txt"} == {f.name for f in x.iterdir()} for x in d.iterdir()) and len(list(d.iterdir())) == 5)
 finally:
     shutil.rmtree(T, ignore_errors=True)

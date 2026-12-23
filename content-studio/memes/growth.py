@@ -8,7 +8,7 @@
 The plan comes from kits/kits.json, the state from the videos themselves. What only the owner knows (a tick, a follower number) is in work/growth.json.
 It never approves, uploads or posts anything.
 """
-import datetime, json, re, shutil, sys
+import datetime, json, re, shutil, statistics, sys
 from pathlib import Path
 import brain, channels, meme
 
@@ -82,6 +82,12 @@ def slots(k, s, videos, upto):
     return out
 
 
+def wanted(i, videos, days=28):
+    """How many dates of the next four weeks have no video yet. Only channels that have a plan."""
+    k = next((k for k in kits() if k["id"] == i), None); today = now().date()
+    return sum(1 for d, v in slots(k, state(), videos, today+datetime.timedelta(days=days)) if v is None and d >= today) if k else 0
+
+
 def moment(k, s, d, v):
     """One date, and what is missing for it."""
     have = STAGE.get(v["state"], 1) if v else 0
@@ -99,6 +105,10 @@ def ideas_left(k, videos):
     return [x for x in k["ideas"] if not (long(x) and len(long(x) & long(low)) >= min(2, len(long(x))))]
 
 
+def team_chooses():
+    return brain.read(meme.HERE/"work/company-settings.json", {}).get("choose", "team") == "team"
+
+
 def todo(k, s, moments, made):
     """What the owner has to do, and what the team has to do, with a day for each."""
     m, today, out = s.get(k["id"], {}), now().date(), []
@@ -109,12 +119,68 @@ def todo(k, s, moments, made):
     for x in moments:
         left = next((q for q in x["steps"] if not q["done"]), None)
         if left and day(left["by"]) <= today+datetime.timedelta(days=7) and made:
-            out.append({"id": "", "who": "you" if left["id"] in ("idea", "yes") else "team", "text": left["text"]+(f": {x['title']}" if x["title"] else ""), "how": f"For {x['date']}.", "link": "", "by": left["by"], "kind": "video", "video": x["video"]})
+            out.append({"id": "", "who": "you" if left["id"] == "yes" or left["id"] == "idea" and not team_chooses() else "team", "text": left["text"]+(f": {x['title']}" if x["title"] else ""), "how": f"For {x['date']}.", "link": "", "by": left["by"], "kind": "video", "video": x["video"]})
         for q in x["after"]:
             if not q["done"] and day(q["by"]) <= today: out.append({"id": q["id"], "who": "you", "text": f"{x['title']}: {q['text']}", "how": "", "link": "", "by": q["by"], "kind": "after", "video": x["video"]})
     last = (m.get("counts") or [{}])[-1].get("date")
     if today >= first and (not last or (today-day(last)).days >= 7): out.append({"id": "", "who": "you", "text": "Write in this week's followers and views", "how": "Two minutes, once a week. The graph and the goals use it.", "link": "", "by": (day(last)+datetime.timedelta(days=7) if last else first).isoformat(), "kind": "count"})
     return out
+
+
+def pace(rows, g):
+    """How fast one number grows, from the owner's weekly entries: the last change, and per week over the last month."""
+    r = [(day(x["date"]), x[g]) for x in rows if x.get(g) is not None]
+    if len(r) < 2 or (r[-1][0]-r[0][0]).days < 6: return None
+    a = next((x for x in r if (r[-1][0]-x[0]).days <= 35), r[0])
+    if (r[-1][0]-a[0]).days < 6: a = [x for x in r if (r[-1][0]-x[0]).days >= 6][-1]
+    return {"last": r[-1][1]-r[-2][1], "since": r[-2][0].isoformat(), "week": round((r[-1][1]-a[1])/((r[-1][0]-a[0]).days/7), 1)}
+
+
+def reach(rows, g, goal):
+    """The day the goal comes at this speed. No speed, no day; more than three years away says nothing."""
+    p, v = pace(rows, g), next((x[g] for x in reversed(rows) if x.get(g) is not None), None)
+    if not p or v is None or v >= goal or p["week"] <= 0: return None
+    n = (goal-v)/p["week"]
+    return (now().date()+datetime.timedelta(weeks=n)).isoformat() if n <= 156 else None
+
+
+def scores(c):
+    """Every video that is online, with its numbers, compared with the usual video of the same channel on the same site."""
+    v = {x["id"]: x for x in c.get("videos") or [] if x["state"] == "posted" or x.get("posted")}
+    rows = [{"video": x["meme"], "site": x["site"], "views": x["views"], "watched": x["watched"]} for x in c.get("numbers") or [] if x["meme"] in v]
+    for x in rows:
+        same = [y for y in rows if y["site"] == x["site"]]; x["title"] = v[x["video"]].get("title") or v[x["video"]].get("caption") or x["video"]
+        if len(same) >= 3:
+            w, n = statistics.median(y["watched"] for y in same), statistics.median(y["views"] for y in same)
+            x["usual"] = {"watched": w, "views": n}; x["word"] = "strong" if x["watched"] >= w*1.15 else "weak" if x["watched"] <= w*.85 else "usual"
+    have = {(x["video"], x["site"]) for x in rows}
+    wait = [{"video": i, "title": x.get("title") or i, "site": s} for i, x in v.items() for s in x.get("posted") or {} if (i, s) not in have]
+    return sorted(rows, key=lambda x: (x["site"], -x["watched"])), wait
+
+
+def advice(k, s, c, moments):
+    """What the numbers say, and only that. Too few numbers is an answer too."""
+    out, rows = [], s.get(k["id"], {}).get("counts", []); got, _ = scores(c); today = now().date().isoformat()
+    free = [m for m in moments if m["date"] >= today and not m["video"]][:3]; ahead = [m for m in moments if m["date"] >= today][:3]
+    if len(free) and len(ahead) == 3: out.append({"text": f"{len(free)} of the next 3 dates {'has' if len(free) == 1 else 'have'} no video yet. {'The team fills them by itself, first' if team_chooses() else 'Choose an idea for'} {day(free[0]['date']):%B} {day(free[0]['date']).day}.", "wish": ""})
+    judged = [x for x in got if x.get("word")]
+    if not judged:
+        n = len({x["video"] for x in got}); out.append({"text": f"Too early to say what works: {n} of 3 videos have numbers." if n else "What works shows after three videos with numbers.", "wish": ""})
+    best = max((x for x in judged if x["word"] == "strong"), key=lambda x: x["watched"]/max(1, x["usual"]["watched"]), default=None)
+    weak = min((x for x in judged if x["word"] == "weak"), key=lambda x: x["watched"]/max(1, x["usual"]["watched"]), default=None)
+    if best: out.append({"text": f"Make more like \"{best['title']}\". People watched {best['watched']:.0f}% of it, your usual video gets {best['usual']['watched']:.0f}%.", "wish": f"Stories like '{best['title']}', which viewers watched longest. Same kind of question, a different subject."})
+    if weak: out.append({"text": f"People left \"{weak['title']}\" early: {weak['watched']:.0f}% watched. See the second where they leave, and start the next video faster.", "wish": ""})
+    for g, name in (("yt_subs", "YouTube subscribers"), ("tt_fans", "TikTok followers")):
+        p = pace(rows, g)
+        if p and p["week"] <= 0: out.append({"text": f"{name} did not grow in the last weeks. Change the titles and first pictures of the next two videos, nothing else.", "wish": ""})
+    return out
+
+
+def offers(k, c):
+    """What to make next: first the ideas that the judge passed, then the questions of the kit."""
+    a = [{"id": x["id"], "text": x.get("title") or x["caption"], "why": x.get("logline") or "", "marks": (x.get("judge") or {}).get("average"), "from": "team"} for x in c.get("ideas") or [] if x.get("id")]
+    a.sort(key=lambda x: -(x["marks"] or 0))
+    return a[:3]+[{"id": "", "text": x, "why": "", "marks": None, "from": "kit"} for x in ideas_left(k, (c.get("videos") or [])+(c.get("ideas") or []))][:max(0, 4-len(a[:3]))]
 
 
 def phase(k, s):
@@ -128,8 +194,50 @@ def data(chans, weeks=16):
         c = by.get(k["id"]); v = (c or {}).get("videos") or []
         ms = [moment(k, s, d, x) for d, x in slots(k, s, v, upto) if x or d >= today]      # a date that went by empty is gone; nagging does not bring it back
         out.append({**{q: k[q] for q in ("id", "name", "handle", "line", "bio", "about", "category", "words", "tags", "format", "every", "time", "plan", "colors", "voice")}, "start": start(k, s), "made": bool(c), "paused": bool(c and c.get("paused")), "phase": phase(k, s),
-                    "moments": ms, "todo": todo(k, s, ms, bool(c)), "ideas": ideas_left(k, v), "done": s.get(k["id"], {}).get("done", {}), "counts": s.get(k["id"], {}).get("counts", []), "views": (c or {}).get("views") or [], "numbers": (c or {}).get("numbers") or []})
+                    "moments": ms, "todo": todo(k, s, ms, bool(c)), "ideas": ideas_left(k, v), "advice": advice(k, s, c or {}, ms), "offers": offers(k, c or {}), "videos": scores(c or {})[0], "unmeasured": scores(c or {})[1], "pace": {g: pace(s.get(k["id"], {}).get("counts", []), g) for g in ("yt_subs", "tt_fans")},
+                    "reach": {g: reach(s.get(k["id"], {}).get("counts", []), g, full) for g, _, _, full in GOALS if g in ("yt_subs", "tt_fans")}, "done": s.get(k["id"], {}).get("done", {}), "counts": s.get(k["id"], {}).get("counts", []), "views": (c or {}).get("views") or [], "numbers": (c or {}).get("numbers") or []})
     return {"today": today.isoformat(), "channels": out, "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
+
+
+# --- the team, live ---
+STAGES = ("Idea", "Facts", "Script", "Drawing plan", "Voice", "Pictures", "Sound", "Last check", "Your answer")
+SAYS = ((8, "ready. It waits|joined"), (7, "finished film|whole video|good enough"), (6, "music|the short"), (5, "^Drawing[: ]|Loaded picture|making clip|checking clip"), (4, "voice"), (3, "drawing plan|test pictures|faults|shots"),
+        (2, "script|sentence|complete stor|full story|your story"), (1, "facts"), (0, "true stories|deas|moments|stories"))
+
+
+def step(what):
+    return next((n for n, r in SAYS if re.search(r, what)), None)
+
+
+def drawn(what, began):
+    """Real progress while the pictures are drawn, and the time left at this speed."""
+    m = re.search(r"Drawing: (\d+) of (\d+)", what)
+    if not m or not int(m[2]): return {}
+    a, b = int(m[1]), int(m[2]); spent = now().timestamp()-began
+    return {"percent": round(100*a/b), **({"left": round(spent/a*(b-a)/60)} if a >= 3 and spent > 60 else {})}
+
+
+def team(chans, co, jobs):
+    """Who works, on which step, what is next, what waits for the owner, and what was done. Only what the files say."""
+    by, run = {c["id"]: c for c in chans}, []
+    def name(c, v): x = next((x for x in by.get(c, {}).get("videos") or [] if x["id"] == v), None); return (x.get("title") or x.get("caption") or v) if x else ""
+    n = co.get("now") or {}
+    if n: run.append({"who": n["who"], "what": n["what"], "channel": n["channel"], "video": n.get("video") or "", "title": name(n["channel"], n.get("video")), "since": n.get("began", n["since"]), "step": step(n["what"]), **drawn(n["what"], n.get("began", n["since"]))})
+    for j in jobs:
+        if j["state"] not in ("working", "waiting"): continue
+        t = (j["lines"] or [""])[-1]; m = re.match(r"(Researcher|Writer|Fact checker|Animator|Checker|Judge): (.*)", t); v = name(j["channel"], j["about"])
+        run.append({"who": m[1] if m else "Writer" if j["lane"] == "write" else "Animator", "what": (m[2] if m else t) if j["state"] == "working" and t else j["label"] if j["state"] == "working" else "Waits for its turn: "+j["label"], "job": j["id"], "channel": j["channel"], "video": j["about"] if v else "", "title": v or j["label"], "since": j["since"], "step": step(t), **drawn(t, j["since"])})
+    busy = {(x["channel"], x["video"]) for x in run if x["video"]}; wait, line = [], []
+    for c in chans:
+        for v in c["videos"]:
+            if (c["id"], v["id"]) in busy or c.get("paused"): continue
+            x = {"channel": c["id"], "id": v["id"], "title": v.get("title") or v.get("caption") or v["id"], "upload": bool((c.get("upload") or {}).get("ready"))}
+            if v.get("stuck"): wait.append({**x, "kind": "stuck"})
+            elif v["state"] == "waiting" and not v.get("changed"): wait.append({**x, "kind": "video", **{k: v[k] for k in ("video", "poster", "short", "thumb") if v.get(k)}})
+            elif v["state"] in ("new", "takes", "waiting") and not v.get("problem"): line.append(x)
+    mine_ = {k["id"]: k["name"] for k in kits()}; names = {c["id"]: mine_.get(c["id"], c["name"]) for c in chans}
+    return {"open": bool(co.get("open")), "choose": co.get("choose") or "team", "late": bool(co.get("open")) and now().timestamp()-co.get("beat", 0) > 900, "steps": STAGES, "names": names, "run": run, "wait": wait, "line": line, "ideas": [{"channel": c["id"], "n": len(c.get("ideas") or [])} for c in chans if c.get("ideas") and not c.get("paused")],
+            "diary": [{**x, "title": name(x["channel"], x.get("video"))} for x in reversed((co.get("diary") or [])[-30:]) if x["channel"] in names and not (n and (x["what"], x["channel"]) == (n["what"], n["channel"]))]}
 
 
 # --- the buttons ---

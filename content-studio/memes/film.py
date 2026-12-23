@@ -284,7 +284,7 @@ class Studio:
                     elif p == "done":
                         j[1](None, None); me.warn.update((j[0]["shot"]["n"], x) for x in json.loads(b or b"[]"))
                         with me.L: me.open.pop(q["job"]); me.done += 1
-                        me.say(f"Drawing: {me.done} of {me.all} pieces.") if me.done % max(1, me.all//10) == 0 else None
+                        me.say(f"Drawing: {me.done} of {me.all} pieces.") if me.done % max(1, me.all//50) == 0 else None
                     self.out(200)
                 except (OSError, RuntimeError, ValueError) as e:
                     me.bad.append(str(e)); self.out(500)

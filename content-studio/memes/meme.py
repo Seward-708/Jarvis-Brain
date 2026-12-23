@@ -383,8 +383,10 @@ def posted(i):
 
 
 def places(i):
-    """A film goes to YouTube by hand. Its short goes to both places."""
-    return ("film", *SITES) if load(i).get("kind") == "film" else SITES
+    """A film goes to YouTube by hand. Its short goes to both places. A channel of one minute videos has only the short."""
+    if load(i).get("kind") != "film": return SITES
+    f = channel_dir(CHANNEL)/"channel.json"
+    return SITES if f.exists() and json.loads(f.read_text()).get("format") == "short" else ("film", *SITES)
 
 
 def mark_posted(i, site):
@@ -496,7 +498,7 @@ def main():
     s = a.add_subparsers(dest="cmd", required=True)
     s.add_parser("doctor"); s.add_parser("status"); s.add_parser("results")
     x = s.add_parser("posted"); x.add_argument("id"); x.add_argument("site", choices=(*SITES, "film"))
-    x = s.add_parser("log"); x.add_argument("id"); x.add_argument("site", choices=["youtube", "tiktok"])
+    x = s.add_parser("log"); x.add_argument("id"); x.add_argument("site", choices=["youtube", "tiktok", "film"])
     x.add_argument("views", type=int); x.add_argument("watched", type=float)
     x = s.add_parser("check"); x.add_argument("ids", nargs="*")
     x = s.add_parser("night"); x.add_argument("ids", nargs="*")

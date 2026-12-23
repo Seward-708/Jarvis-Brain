@@ -44,7 +44,7 @@ def one(i):
     except ValueError:
         m = {}
     final, ok = d/"final.mp4", meme.approved(i)
-    state = ("dropped" if (d/"dropped.txt").exists() else "posted" if len(posted) == len(meme.SITES)+(m.get("kind") == "film") else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
+    state = ("dropped" if (d/"dropped.txt").exists() else "posted" if m and len(posted) == len(meme.places(i)) else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
              else "waiting" if final.exists() else "takes" if meme.takes(i) or list(d.glob("s*/take_t*.mp4")) else "new")
     out = {"id": i, "state": state, "posted": posted, "plan": {k: v for k, v in publisher.plan(i).items() if k in ("at", "sites")}, "takes": len(meme.takes(i)), **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
     if final.exists():
@@ -357,7 +357,9 @@ def do(what, n, q):
     elif what == "times":
         publisher.set_times(n, text(q, "times"))
     elif what == "company_make":
-        brain.write(company.SET, {"make": "night" if q.get("make") == "night" else "always"})
+        brain.write(company.SET, {**brain.read(company.SET, {}), "make": "night" if q.get("make") == "night" else "always"})
+    elif what == "company_choose":
+        brain.write(company.SET, {**brain.read(company.SET, {}), "choose": "owner" if q.get("choose") == "owner" else "team"})
     elif what == "company":
         r = subprocess.run([sys.executable, "company.py", "on" if q.get("on") else "off"], cwd=meme.HERE, capture_output=True, text=True, timeout=90)
         if r.returncode:
@@ -375,7 +377,7 @@ def do(what, n, q):
     elif what == "posted":
         tell("posted", i, q["site"])
     elif what == "numbers":
-        tell("log", i, "tiktok" if q.get("site") == "tiktok" else "youtube", str(int(q["views"])), str(float(q["watched"])))
+        tell("log", i, q["site"] if q.get("site") in ("tiktok", "film") else "youtube", str(int(q["views"])), str(float(q["watched"])))
     elif what == "rules":
         f = brain.file("memory.json")
         brain.write(f, {**brain.read(f, {}), "notes": text(q, "notes", 2000, need=False)})
@@ -497,7 +499,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == "/growth-data":
                 if not self.trusted():
                     return self.reply(403, b"Open this from the Channel Studio app.")
-                with LOCK: out = growth.data([channel(n) for n in channels.names()]); use(meme.CATS)
+                with LOCK: chans = [channel(n) for n in channels.names()]; use(meme.CATS)
+                out = growth.data(chans); out["team"] = growth.team(chans, {**company.state(), "diary": brain.read(company.DIARY, [])}, jobs())
                 return self.reply(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
             m = re.fullmatch(r"/kit/([a-z0-9-]+)-(profile|banner)", path)
             if m and (f := growth.KITS/"art"/f"{m[1]}-{m[2]}.{'png' if m[2] == 'profile' else 'jpg'}").exists():

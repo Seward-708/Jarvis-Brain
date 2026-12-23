@@ -10,16 +10,17 @@ Researcher -> Writer -> Judge -> [owner: yes to the idea] -> Maker -> Checker ->
 """
 import datetime, fcntl, json, os, plistlib, re, shutil, signal, subprocess, sys, time
 from pathlib import Path
-import auto, brain, channels, helper, meme, publisher, story
+import auto, brain, channels, growth, helper, meme, publisher, story
 
 HOME, LABEL = meme.HERE/"work", "local.meme-studio.company"
 PLIST = Path.home()/"Library/LaunchAgents"/f"{LABEL}.plist"
+DIARY = HOME/"company-diary.json"
 NOW, SET = HOME/"company-now.json", HOME/"company-settings.json"
-IDEAS_READY, VIDEOS_READY = 3, 3                # how much may wait for the owner before the team rests
+IDEAS_READY, VIDEOS_READY, STUCK = 3, 3, 2                # how much may wait for the owner before the team rests
 
 
 def settings():
-    return {"make": "always", **brain.read(SET, {})}
+    return {"make": "always", "choose": "team", **brain.read(SET, {})}
 
 
 def open_():
@@ -27,9 +28,20 @@ def open_():
 
 
 def doing(who, what, video=""):
-    who, what = (re.match(r"(Researcher|Writer|Fact checker|Animator|Checker|Judge): (.*)", what) or [0, who, what])[1:3]
-    brain.write(NOW, {"pid": os.getpid(), "who": who, "what": what, "channel": meme.CHANNEL, "video": video, "since": time.time()})
+    m = re.match(r"(Researcher|Writer|Fact checker|Animator|Checker|Judge): (.*)", what); who, what = m.groups() if m else (who, what)
+    x = {"pid": os.getpid(), "who": who, "what": what, "channel": meme.CHANNEL, "video": video, "since": time.time()}; old = brain.read(NOW, {})
+    same = all(old.get(k) == x[k] for k in ("pid", "who", "channel", "video")) and re.sub(r"\d+", "", old.get("what", "")) == re.sub(r"\d+", "", what)
+    brain.write(NOW, {**x, "began": old.get("began", x["since"]) if same else x["since"]})
+    note(who, what, video, same)
     print(f"{datetime.datetime.now():%H:%M} {meme.CHANNEL} {who}: {what}", flush=True)
+
+
+def note(who, what, video="", same=False):
+    """The diary the owner reads. A counter that goes up stays one line."""
+    d = brain.read(DIARY, [])
+    if same and d and d[-1]["who"] == who and d[-1]["channel"] == meme.CHANNEL: d[-1]["what"] = what
+    else: d.append({"at": time.time(), "who": who, "what": what, "channel": meme.CHANNEL, "video": video})
+    brain.write(DIARY, d[-80:])
 
 
 def state():
@@ -39,7 +51,7 @@ def state():
         os.kill(x["pid"], 0)
     except (OSError, KeyError, TypeError):
         x = {}
-    return {"open": open_(), "now": x, "beat": brain.read(HOME/"company-beat.json", {}).get("at", 0), "make": settings()["make"]}
+    return {"open": open_(), "now": x, "beat": brain.read(HOME/"company-beat.json", {}).get("at", 0), "make": settings()["make"], "choose": settings()["choose"]}
 
 
 def rest(name, hours):
@@ -65,6 +77,36 @@ def to_make():
     return [i for i in half_done()+auto.by("takes")+auto.by("new") if meme.whole(meme.load(i)) and not meme.problems(i) and not (meme.WORK/i/"needs-you").exists()]
 
 
+def planned():
+    """The team plans by itself on a channel that has a plan: None where the owner still chooses every idea, else how many videos are missing."""
+    if settings()["choose"] != "team" or not any(k["id"] == meme.CHANNEL for k in growth.kits()): return None
+    vs, bad, open_now = [], 0, 0
+    for i in meme.ids():
+        s = auto.state(i)
+        if (meme.WORK/i/"needs-you").exists() and s in ("new", "takes"): bad += 1; continue
+        if s in ("new", "takes", "waiting"): open_now += 1
+        vs.append({"id": i, "state": s, "plan": publisher.plan(i)})
+    if bad >= STUCK: return 0                                   # twice in a row not good enough: the owner looks first, before more of the plan is spent
+    return max(0, min(growth.wanted(meme.CHANNEL, vs), VIDEOS_READY-open_now))
+
+
+def choose():
+    """Takes the best idea that the judge let through, for each date that is still empty. The finished video still needs the owner's yes."""
+    n = planned() or 0
+    ideas = brain.read(meme.WORK/"ideas.json", [])
+    for x in sorted((x for x in ideas if meme.whole(x) and brain.good(x.get("judge"))), key=lambda x: -x["judge"]["average"])[:n]:
+        brain.accept(x, liked=False)                             # the owner's taste is learned from the owner only
+        ideas = [y for y in ideas if y is not x]; brain.write(meme.WORK/"ideas.json", ideas)
+        note("Judge", f"Chosen for the plan: {x.get('title') or x['caption']} ({x['judge']['average']} of 10)")
+
+
+def questions():
+    """The first questions of the kit, as a start for the Researcher."""
+    k = next((k for k in growth.kits() if k["id"] == meme.CHANNEL), None)
+    q = growth.ideas_left(k, [meme.load(i) for i in meme.ids()]+brain.read(meme.WORK/"ideas.json", []))[:6] if k else []
+    return "A true, well sourced story behind one of these questions, if there is one: "+" / ".join(q)+". Other subjects are welcome too." if q else ""
+
+
 def one():
     """All work of one channel that can be done without the owner."""
     n = meme.CHANNEL
@@ -76,7 +118,8 @@ def one():
         if auto.PICKED.exists():
             rest("picked", 2)
     ideas = brain.read(meme.WORK/"ideas.json", [])
-    if len(ideas) < IDEAS_READY and not resting("ideas"):          # words before pictures: the owner gets something to read early
+    miss = planned()
+    if (len(ideas) < IDEAS_READY if miss is None else sum(1 for x in ideas if brain.good(x.get("judge"))) < miss) and not resting("ideas"):          # words before pictures: the owner gets something to read early
         try:
             if not brain.fresh_research() and not resting("research"):
                 doing("Researcher", "Looking for real moments on the web")
@@ -84,13 +127,15 @@ def one():
                 try: brain.research(lambda t: None)
                 except (Exception, SystemExit) as e: print(f"research: {e}", flush=True)
             doing("Writer", "Writing new stories")
-            brain.think(say=lambda t: doing("Judge" if "udg" in t else "Writer", t))
+            brain.think(wish=questions() if miss is not None else "", say=lambda t: doing("Judge" if "udg" in t else "Writer", t))
             rest("ideas", 1 if len(brain.read(meme.WORK/"ideas.json", [])) > len(ideas) else 4)
         except (Exception, SystemExit) as e:
             rest("ideas", 3); print(f"ideas: {e}", flush=True)
+    choose()
     old = {brain.key(x) for x in before}
     new = [x["caption"] for x in brain.read(meme.WORK/"ideas.json", []) if brain.key(x) not in old]
-    if new:
+    if new and miss is None:
+        note("Judge", f"{len(new)} new {'idea waits' if len(new) == 1 else 'ideas wait'} for your answer")
         helper.tell(f"New ideas wait for your yes on {channels.info(n)['name']}: "+"; ".join(new))
     if not resting("lessons"):
         lessons()
@@ -107,6 +152,7 @@ def one():
                 good = story.finish(i, say)
             except (Exception, SystemExit) as e:
                 good = False; (meme.WORK/i/"needs-you").touch(); print(f"{i}: {e}", flush=True)
+            note("Checker", "The video is ready. It waits for your answer." if good else "The video is not good enough. It needs you.", i)
             helper.tell(f"The video is ready: {meme.load(i)['caption']}. Yes or no?" if good else f"I could not make a good video of '{meme.load(i)['caption']}'. Try again, or throw it away.", *([i] if good else []))
         finally:
             lock.close()
