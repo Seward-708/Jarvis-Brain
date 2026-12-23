@@ -172,7 +172,7 @@ DRAW.scene = (t, d, q, box) => {
   const at = on => { const p = Array.isArray(on) ? new T.Vector3(...on) : new T.Vector3(...(on.off || [0, 0, 0])).applyMatrix4(w.by[on.part].grp.matrixWorld); p.project(v); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   for (const m of q.dims || []) { const o = vis(t, m.at, m.until); if (o <= 0) continue; const a = at(m.a), b = at(m.b), k = tw(t, m.at, .6, io), c1 = tone(m.tone); const e = [mix(a[0], b[0], k), mix(a[1], b[1], k)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * 14 * S, ny = (b[0] - a[0]) / l * 14 * S;
     line(...a, ...e, c1, 4, o); line(a[0] - nx, a[1] - ny, a[0] + nx, a[1] + ny, c1, 4, o); line(e[0] - nx, e[1] - ny, e[0] + nx, e[1] + ny, c1, 4, o);
-    const left = m.side === "left"; text(m.text, (a[0] + b[0]) / 2 + (left ? -34 : 34) * S, (a[1] + b[1]) / 2 + (m.dy || 0) * S, { size: 60, w: 700, color: c1, at: left ? "right" : "left", o: o * tw(t, m.at + .3, .4) }); }
+    const left = m.side === "left", wd = wide(m.text, 60, 700), lx = (a[0] + b[0]) / 2 + (left ? -34 : 34) * S; text(m.text, left ? Math.max(lx, wd + 40 * S) : Math.min(lx, W - wd - 40 * S), (a[1] + b[1]) / 2 + (m.dy || 0) * S, { size: 60, w: 700, color: c1, at: left ? "right" : "left", o: o * tw(t, m.at + .3, .4) }); }
   for (const m of q.labels || []) mark(...at(m.on), m.dx ?? 130, m.dy ?? -60, m.text, tone(m.tone), t, m.at, m.until);
 };
 
