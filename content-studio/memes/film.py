@@ -647,9 +647,35 @@ def pack(i, dest):
     shutil.copy2(d/"final.mp4", dest/f"{i}.mp4"); (dest/"subtitles.srt").write_text(srt)
     if m.get("short"): shutil.copy2(d/"short.mp4", dest/f"{i}-short.mp4")
     if m.get("thumb"): shutil.copy2(d/"thumbnail.jpg", dest/"thumbnail.jpg")
-    s = m.get("short") or {}
-    (dest/"text-to-paste.txt").write_text(f"THE FILM, ON YOUTUBE\nTITLE\n{m['title']}\n\nDESCRIPTION\n{body}\n\nThumbnail: thumbnail.jpg\nSubtitles: subtitles.srt\n\nTHE SHORT, ON YOUTUBE AND TIKTOK\nTITLE\n{s.get('title', '')}\n\nTEXT\n{s.get('description', '')}\n\n"
-                                              "BEFORE YOU POST\n- YouTube: answer Yes to the altered or synthetic content question if the film shows something that looks real but is not. Drawings alone do not need it.\n- Audience: not made for kids.\n- Link the short to the film (Related video).\n")
+    s, line = m.get("short") or {}, "-"*40
+    out = f"""UPLOAD THE FILM ON YOUTUBE
+1. Open studio.youtube.com, press Create, then Upload videos. Choose {i}.mp4.
+2. Paste the title and the description from below.
+3. Thumbnail: choose thumbnail.jpg. YouTube asks you to verify your phone number the first time.
+4. Audience: No, it is not made for kids.
+5. Altered content: answer Yes if the film shows something that looks real but is not. Drawings alone do not need it.
+6. Subtitles: add subtitles.srt, with timing.
+7. Visibility: Private first. Watch it once on YouTube, then change it to Public or Schedule.
+
+{line}
+TITLE
+{m['title']}
+
+DESCRIPTION
+{body}
+"""
+    if s: out += f"""
+{line}
+THE SHORT, ON YOUTUBE AND TIKTOK
+File: {i}-short.mp4. On YouTube, choose the film as Related video.
+
+TITLE
+{s.get('title', '')}
+
+TEXT
+{s.get('description', '')}
+"""
+    (dest/"text-to-paste.txt").write_text(out)
 
 
 def words_of(i):
