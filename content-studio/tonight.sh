@@ -45,7 +45,11 @@ print("      It heard:", w or "nothing"); sys.exit("hire" not in w)
 PY
 fi
 
-echo; echo "4. Claude answers from this folder"
+echo; echo "4. The film maker: free voice, drawing, and the space channel"
+{ [ -x .film/bin/python ] && $P film.py setup >/dev/null 2>&1; } || $P film.py setup || todo="$todo film-voice"
+$P film.py start || todo="$todo space-channel"
+
+echo; echo "5. Claude answers from this folder"
 A=$(cd "$T" && python3 - <<'PY'
 import subprocess
 try:

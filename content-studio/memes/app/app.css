@@ -170,3 +170,19 @@ td b, td span { display: block; } td span { color: var(--soft); font-size: 15px;
 [hidden] { display: none !important; }
 @media (max-width: 760px) { .idea { grid-template-columns: minmax(0, 1fr); } }
 .firm { margin-top: 48px; }
+
+.watch.film { grid-template-columns: minmax(0, 1fr); }
+.reel { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 22px; align-items: start; }
+.reel > video { width: 100%; aspect-ratio: 16/9; background: #000; grid-column: 1 / -1; }
+.reel section video { width: 220px; aspect-ratio: 9/16; background: #000; }
+.reel section { grid-column: 2; }
+.reel section:last-child { grid-column: 1; grid-row: 2; }
+.reel img { width: 100%; max-width: 560px; }
+.reel h2 { font-size: 15px; margin: 0 0 8px; }
+video.wide { width: 100%; aspect-ratio: 16/9; background: #000; }
+.chapter p { max-width: 62ch; line-height: 1.6; }
+@media (max-width: 820px) { .reel { grid-template-columns: 1fr; } .reel section, .reel section:last-child { grid-column: 1; grid-row: auto; } }
+.watch .reel video { height: auto; border-radius: 12px; }
+.films .cards { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.films .cards .pic, .films .msg .pic { aspect-ratio: 16/9; }
+.watch.film > :last-child { order: -1; }

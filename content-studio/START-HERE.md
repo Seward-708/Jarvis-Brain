@@ -1,6 +1,6 @@
 # Start here
 
-The company makes funny cat videos on your Mac. You say yes to the idea and to the finished video. Then it uploads by itself at your time. Free.
+The company makes animated true stories of space and engineering on your Mac: one long film and one short from it. You say yes to the idea and to the finished film. Free. The old cat channel is only paused.
 
 ## 1. Put it on the Mac
 
@@ -29,7 +29,10 @@ The last line must say **READY**. If not, send Claude the FIX or STOP lines.
 
 1. Say yes to one idea.
 2. Look at the finished video. Say yes, or say what is wrong.
-3. The company uploads it and tells you when it is out.
+3. The company uploads the **short** to YouTube and TikTok and tells you when it is out.
+4. The **long film** you upload yourself on YouTube, about 3 minutes: Channel Studio shows the folder with film, thumbnail, title, description and subtitles. Buffer's free plan takes only shorts.
+
+The first film, *Why was Hubble blurry?*, is already written and waits in the channel **Space Stories**.
 
 ## Later, if you want it on your phone
 
@@ -45,4 +48,4 @@ Morning and evening messages:
 bash ~/ChannelStudio/assistant/setup.sh --schedule
 ```
 
-More: [how a video is made](memes/README.md), [who does what](memes/TEAM.md). The old slideshow studio (`studio/`, `setup.sh`, `studio.sh`, `plans/`, `knowledge/`) is paused.
+More: [how a film is written](memes/film/WRITE.md), [how a cat video is made](memes/README.md), [who does what](memes/TEAM.md). The old slideshow studio (`studio/`, `setup.sh`, `studio.sh`, `plans/`, `knowledge/`) is paused.

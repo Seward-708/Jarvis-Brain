@@ -1,0 +1,80 @@
+"""Music, sounds and voice of a film. Everything is made by this code, so nothing is licensed and nothing can be claimed.
+Run by film.py: sound.py PLAN.json OUT.wav   Plan: {"dur", "seed", "lines": [{"wav","at"}], "cues": [[time, kind, seconds]], "moods": [[time, "calm|tense|bright"]]}"""
+import json, sys
+import numpy as np, soundfile as sf
+
+SR = 48000
+P = json.load(open(sys.argv[1])); T = P["dur"]; n = int(T*SR); rng = np.random.default_rng(P.get("seed", 3))
+hz = lambda m: 440*2**((m-69)/12)
+
+
+def low(x, fc):
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1/SR); return np.fft.irfft(X/np.sqrt(1+(f/fc)**6), len(x))
+
+
+def band(x, a, b): return low(x, b)-low(x, a)
+
+
+def track(): return np.zeros((2, n), np.float32)
+
+
+def add(to, t, x, g=1.0, pan=0.0):
+    i = max(0, int(t*SR)); x = x[:max(0, n-i)]
+    to[0, i:i+len(x)] += x*g*(1-max(0, pan)); to[1, i:i+len(x)] += x*g*(1+min(0, pan))
+
+
+# --- music: slow chords and soft plucks; the mood follows the chapter ---
+CH = {"calm": [(38, [62, 65, 69, 76]), (34, [62, 65, 69, 74]), (41, [60, 65, 69, 72]), (36, [60, 64, 67, 74])],
+      "tense": [(38, [62, 65, 69, 74]), (34, [61, 65, 70, 74]), (31, [58, 62, 67, 70]), (33, [61, 64, 67, 73])],
+      "bright": [(41, [60, 65, 69, 76]), (36, [60, 64, 67, 74]), (38, [62, 65, 69, 74]), (34, [62, 65, 70, 77])]}
+music, moods, k = track(), P.get("moods") or [[0, "calm"]], 0
+for t0 in np.arange(0, T, 8.0):
+    mood = [m for a, m in moods if a <= t0+4][-1] if any(a <= t0+4 for a, _ in moods) else moods[0][1]
+    b, ns = CH[mood][k % 4]; k += 1
+    d = 9.5; x = np.arange(int(d*SR))/SR; env = np.minimum(1, x/2.2)*np.minimum(1, (d-x)/1.6)
+    for j, q in enumerate([b, b+12]+ns):
+        a = sum(np.sin(2*np.pi*hz(q)*(1+dt)*x+rng.uniform(0, 6))/(1 if m == 0 else 2) for m, dt in enumerate((0, .0016, -.0013)))
+        add(music, t0-.7, a*env*(.030 if j < 2 else .014), 1, (-.35, .35)[j % 2]*(j > 1))
+    if mood != "tense" or k % 2:
+        for s in range(16):
+            if rng.random() < .5:
+                x = np.arange(int(1.6*SR))/SR; add(music, t0+s*.5, np.sin(2*np.pi*hz(ns[rng.integers(4)]+12)*x)*np.exp(-x*4.2)*np.minimum(1, x/.006), .017, (-.5, .5)[s % 2])
+# --- sounds on what one sees ---
+fx = track()
+def noise(d): return rng.standard_normal(int(d*SR))
+def whoosh(t, d=.5, g=.07, a=300, b=2400): x = np.linspace(0, 1, int(d*SR)); add(fx, t, band(noise(d), a, b)*np.sin(np.pi*x**.8)**2, g, rng.uniform(-.3, .3))
+def ping(t, f, g=.035, dec=5.0, d=1.4): x = np.arange(int(d*SR))/SR; add(fx, t, (np.sin(2*np.pi*f*x)+.3*np.sin(2*np.pi*f*2.76*x)*np.exp(-x*6))*np.exp(-x*dec)*np.minimum(1, x/.002), g, rng.uniform(-.3, .3))
+def thud(t, g=.24, f=70): x = np.arange(int(.5*SR))/SR; add(fx, t, np.sin(2*np.pi*(f*x+4*(1-np.exp(-x*18))/6))*np.exp(-x*9)*np.minimum(1, x/.003), g); add(fx, t, low(noise(.06), 1800)*np.linspace(1, 0, int(.06*SR)), g*.35)
+def tick(t, g=.08): x = noise(.018)*np.exp(-np.arange(int(.018*SR))/SR*260); add(fx, t, band(x, 1800, 6500), g)
+def rise(t, d, g=.02): d = min(d, 4); x = np.arange(int(d*SR))/SR; add(fx, t, np.sin(2*np.pi*(260*x+90*x*x/d))*np.sin(np.pi*x/d)**2, g)
+def slide(t, d, g=.09): d = min(max(d, .3), 4); x = np.linspace(0, 1, int(d*SR)); add(fx, t, band(noise(d), 120, 700)*np.sin(np.pi*x), g)
+def rub(t, d, g=.03): x = np.arange(int(d*SR))/SR; add(fx, t, band(noise(d), 500, 2600)*(.5+.5*np.sin(2*np.pi*.77*x))*np.minimum(1, np.minimum(x/.4, (d-x)/.4)), g)
+last = {}
+for t, kind, d in P["cues"]:
+    if t-last.get(kind, -9) < .12 and kind != "cut": continue        # never two of the same at once
+    last[kind] = t
+    if kind == "push": whoosh(t-.22)
+    elif kind == "label": tick(t); ping(t, 1175, .012)
+    elif kind == "good": ping(t, 1175); ping(t+.09, 1568, .025)
+    elif kind == "bad": ping(t, 466, .035, 4); thud(t, .16)
+    elif kind == "ray": rise(t, d)
+    elif kind == "move": slide(t, d); d < 2 and thud(t+d*.92, .16)
+    elif kind == "rub": rub(t, d)
+    elif kind == "wipe": whoosh(t, d, .13, 200, 1800)
+    elif kind == "count": [tick(t+d*(j+.5)/24, .06) for j in range(24)]
+    elif kind == "break": [(tick(t+.16*j, .16), tick(t+.16*j+.05, .09)) for j in range(6)]
+    elif kind == "hit": thud(t, .3)
+ir = rng.standard_normal((2, int(1.6*SR)))*np.exp(-np.arange(int(1.6*SR))/SR*3.8)
+for c in range(2):
+    m = n+ir.shape[1]; wet = np.fft.irfft(np.fft.rfft(fx[c], m)*np.fft.rfft(low(ir[c], 3500), m), m)[:n]; fx[c] += .012*wet
+    music[c] = low(music[c], 3800)
+vo = np.zeros(n)
+for x in P["lines"]:
+    v, sr = sf.read(x["wav"]); q = np.interp(np.arange(int(len(v)*SR/sr))/SR, np.arange(len(v))/sr, v); i = int(x["at"]*SR); q = q[:max(0, n-i)]; vo[i:i+len(q)] += q
+tt = np.arange(n)/SR; e = np.sqrt(np.maximum(0, low(vo**2, 3))); duck = 1-.5*np.clip(e/.05, 0, 1); fade = np.minimum(1, np.minimum(tt/.6, (T-tt)/1.2))
+bed = (music*.5*duck+fx*.8*(1-.5*np.clip(e/.05, 0, 1)))*fade
+db = lambda z: 20*np.log10(np.sqrt((z**2).mean())+1e-9)
+talk = e > .02
+sf.write(sys.argv[2], (vo+bed).T.astype(np.float32), SR, subtype="FLOAT")
+near = [db(vo[i:i+SR])-db(bed[:, i:i+SR]) for i in range(0, n-SR, SR//2) if talk[i:i+SR].mean() > .8]
+print(json.dumps({"voice_over_bed": round(float(np.min(near)) if near else 99, 1)}))

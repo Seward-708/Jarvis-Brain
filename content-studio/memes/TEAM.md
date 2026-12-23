@@ -2,7 +2,9 @@
 
 When the company is open (`company.py`), this whole chain runs by itself between your two yeses. The skills below do the same by hand.
 
-**Channel:** the same orange cat has a new job in every video. A story of 12 to 20 seconds: a question, a cat action with a visible result, an ending nobody expected. The rules are in BRAIN.md.
+**Space Stories (the channel that runs now):** true stories of space and engineering. `filmbrain.py` finds them with real sources, a judge refuses weak ones, **you pick**; then research, script, fact check, animation plan, a look at test pictures, and `film.py` makes film, short and thumbnail; **you say yes or no**; `publisher.py` uploads the short, you upload the long film. How a film is written: film/WRITE.md.
+
+**The cat channel (paused):** the same orange cat has a new job in every video. A story of 12 to 20 seconds: a question, a cat action with a visible result, an ending nobody expected. The rules are in BRAIN.md.
 
 | Member | Job | Hands over to |
 |---|---|---|

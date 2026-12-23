@@ -267,13 +267,13 @@ def join(i):
         p, words, png = meme.probe(f), k.get("words") or [], d/f"_line{n}.png"
         a = 1/meme.FPS if n and s.get("start") != "new" else 0           # its first picture is the last one of the scene before
         meme.caption_image(s.get("line") or "", 0.73, png)
-        t0, t1 = (max(0, words[0]["from"]-.1), words[-1]["to"]+.5) if words else (0.15, p["dur"])
+        t0, t1 = (max(0, spoken_from(f, words)-.1), words[-1]["to"]+.5) if words else (0.15, p["dur"])
         ins += ["-i", f, "-i", png]
         graph.append(f"[{2*n}:v]fps={meme.FPS},scale={meme.OUT_W}:-2:flags=lanczos,crop={meme.OUT_W}:{meme.OUT_H},setsar=1[b{n}];"
                      f"[b{n}][{2*n+1}:v]overlay=0:0:enable='between(t,{t0:.2f},{t1:.2f})',trim=start={a:.4f},setpts=PTS-STARTPTS,format=yuv420p[v{n}]")
         long = p["dur"]-a
         graph.append((f"[{2*n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=start={a:.4f},asetpts=PTS-STARTPTS," if p["audio"] else "anullsrc=r=48000:cl=stereo,")
-                     + f"apad,atrim=duration={long:.4f},afade=t=in:d=0.02,afade=t=out:st={long-.03:.3f}:d=0.03[a{n}]")
+                     + f"apad,atrim=duration={long:.4f},afade=t=in:d={MELT/2},afade=t=out:st={long-MELT/2:.3f}:d={MELT/2}[a{n}]")      # a soft edge: a hard cut is heard as a click
         tags += f"[v{n}][a{n}]"
     graph.append(f"{tags}concat=n={len(parts)}:v=1:a=1[v][x];[x]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]")
     part = d/"joining.mp4"
@@ -287,6 +287,19 @@ def join(i):
     (d/"joined.txt").write_text(joined_from(i, m))
 
 
+MELT = 0.12
+
+
+def spoken_from(f, words):
+    """The listener often says a line begins at 0. The first real sound in the voice band is the truth."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-t", f"{words[0]['to']+.3:.2f}", "-i", str(f), "-af", "highpass=f=200,lowpass=f=3500,silencedetect=n=-32dB:d=0.12", "-f", "null", "-"], capture_output=True, text=True).stderr
+    quiet = [(float(a), float(b)) for a, b in re.findall(r"silence_start: (-?[\d.]+).*?silence_end: ([\d.]+)", r, re.S)]
+    t = words[0]["from"]
+    for a, b in quiet:                        # a pause around the time the listener gave: the line begins when it ends
+        if a <= t+.05 and t < b <= words[0]["to"]: t = b
+    return t
+
+
 def joined_from(i, m):
     n = len(m["scenes"])
     return json.dumps([[source(i, m, x), chosen(i).get(str(x)), m["scenes"][x-1].get("line")] for x in range(1, n+1)])
@@ -294,6 +307,9 @@ def joined_from(i, m):
 
 def fresh(i, m):
     """Does the joined video still match the script and the chosen clips?"""
+    if m.get("kind") == "film":
+        import film
+        return film.fresh(i)
     f = meme.WORK/i/"joined.txt"
     return (meme.WORK/i/"final.mp4").exists() and f.exists() and f.read_text() == joined_from(i, m)
 
@@ -343,6 +359,9 @@ def idea(thought, say=print):
 
 def finish(i, say=print):
     """Does nothing when someone else on the team finished exactly this video while we waited for the Mac."""
+    if meme.load(i).get("kind") == "film":
+        import filmbrain
+        return filmbrain.finish(i, say)
     f = meme.WORK/i/"finished"
     if (meme.WORK/i/"final.mp4").exists() and f.exists() and f.read_text() == meme.fingerprint(i):
         return True

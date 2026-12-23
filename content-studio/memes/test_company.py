@@ -3,7 +3,8 @@
 import base64, datetime, http.server, json, os, shutil, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="companytest_")); S = T/"studio/memes"
-shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv"))
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
+shutil.copy(S/"fixtures/job-interview.json", S/"queue/job-interview.json")      # a fixed story; the owner may change the real one
 B = {"posts": {}, "files": 0, "mode": "ok", "calls": [], "meta": ""}
 
 
@@ -40,7 +41,7 @@ class Buffer(http.server.BaseHTTPRequestHandler):
 
 
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Buffer); threading.Thread(target=srv.serve_forever, daemon=True).start()
-os.environ.update(HOME=str(T), STUDIO_KEYS=str(T/"keys"), STUDIO_TEST_BUFFER=f"http://127.0.0.1:{srv.server_port}", PATH=f"{T/'bin'}:"+os.environ["PATH"], PYTHONDONTWRITEBYTECODE="1")
+os.environ.update(HOME=str(T), HERMES_HOME=str(T/".hermes"), STUDIO_KEYS=str(T/"keys"), STUDIO_TEST_BUFFER=f"http://127.0.0.1:{srv.server_port}", PATH=f"{T/'bin'}:"+os.environ["PATH"], PYTHONDONTWRITEBYTECODE="1")
 os.environ.pop("MEME_CHANNEL", None)
 (T/"bin").mkdir()
 for n, code in {"ltx": '''import subprocess

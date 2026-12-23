@@ -3,7 +3,8 @@
 import http.client, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="watchtest_")); S = T/"studio/memes"; P = 8797
-shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv"))
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
+shutil.copy(S/"fixtures/job-interview.json", S/"queue/job-interview.json")      # a fixed story; the owner may change the real one
 C = T/"studio/channels/robot"; (C/"queue").mkdir(parents=True); (C/"channel.json").write_text("{broken"); (T/"studio/secret.txt").write_text("secret")
 d = S/"work/friday-459"; d.mkdir(parents=True)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=24:d=1", "-f", "lavfi", "-i", "sine=d=1", "-shortest", "-pix_fmt", "yuv420p", "-preset", "ultrafast", str(d/"final.mp4")], check=True)

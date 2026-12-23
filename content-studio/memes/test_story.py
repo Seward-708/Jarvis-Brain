@@ -38,11 +38,11 @@ else:
 class Story(unittest.TestCase):
     def setUp(self):
         self.t = Path(tempfile.mkdtemp()); self.m = self.t/"studio/memes"
-        shutil.copytree(HERE, self.m, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv"))
+        shutil.copytree(HERE, self.m, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
         for n, code in (("ltx", LTX), ("claude", CLAUDE)):
             (self.t/n).write_text(code); (self.t/n).chmod(0o755)
         (self.m/"config.local.json").write_text(json.dumps({"ltx": str(self.t/"ltx"), "reviewer": str(self.t/"claude"), "model": "/m"}))
-        self.s = json.loads((HERE/"queue/job-interview.json").read_text())
+        shutil.copy(HERE/"fixtures/job-interview.json", self.m/"queue"); self.s = json.loads((HERE/"fixtures/job-interview.json").read_text())      # a fixed story; the owner may change the real one
         self.idea = {**self.s, "truth": "t is true", "share": "to a friend"}
         (self.t/"story.json").write_text(json.dumps(self.idea))
         self.env = {**os.environ, "LOG": str(self.t/"log"), "CLOG": str(self.t/"clog"), "STORY": str(self.t/"story.json"), "PYTHONDONTWRITEBYTECODE": "1"}

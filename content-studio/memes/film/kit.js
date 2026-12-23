@@ -1,0 +1,300 @@
+// The drawing kit of the films. Every picture is a pure function of time, so any frame can be drawn alone.
+// film.py opens this page, the page draws its frames and posts them back. Nothing here goes to the internet.
+import * as T from "./three.js";
+
+const INK = "#f4efe6", TONE = { ink: INK, right: "#8fd6ff", wrong: "#ff8468", soft: "#a9bdd6", gold: "#f0c27a" }, FONT = "'Instrument Sans'";
+let W = 1920, H = 1080, S = 1, tall = false, g, cv, job;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
+const out = x => 1 - (1 - clamp(x)) ** 3, io = x => (x = clamp(x), x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
+const tw = (t, a, d = .45, e = out) => e((t - a) / d);
+const vis = (t, a, b = 1e9) => Math.min(tw(t, a, .4), 1 - tw(t, b - .3, .3));
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const tone = (x, d = "ink") => TONE[x] || (/^#[0-9a-f]{6}$/i.test(x || "") ? x : TONE[d]);
+function noise(n) { let s = n * 2654435761 >>> 0; return () => (s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 >>> 0, ((s ^ s >>> 14) >>> 0) / 4294967296); }
+
+// --- words and lines ---
+function face(size, w = 600) { g.font = `${w} ${size * S}px ${FONT}`; }
+function text(s, x, y, { size = 40, w = 600, color = INK, o = 1, at = "left", max = 0, back = false, line = 1.18 } = {}) {
+  if (o <= 0 || !s) return 0;
+  g.save(); g.globalAlpha *= o; face(size, w); g.textBaseline = "middle"; g.textAlign = at;
+  const rows = []; let r = "";
+  for (const p of String(s).split(/\s+/)) { const n = r ? r + " " + p : p; if (max && r && g.measureText(n).width > max) { rows.push(r); r = p; } else r = n; }
+  rows.push(r);
+  const h = size * S * line, y0 = y - (rows.length - 1) * h / 2;
+  if (back) { const wd = Math.max(...rows.map(q => g.measureText(q).width)), p = 14 * S; g.fillStyle = "rgba(5,10,22,.72)"; g.beginPath(); g.roundRect((at === "center" ? x - wd / 2 : at === "right" ? x - wd : x) - p, y0 - h / 2 - p * .4, wd + 2 * p, rows.length * h + p * .8, 6 * S); g.fill(); }
+  if (o * g.globalAlpha > .3) { const wd = Math.max(...rows.map(q => g.measureText(q).width)), m = g.getTransform(), bx = at === "center" ? x - wd / 2 : at === "right" ? x - wd : x; boxed.push([String(s), bx * m.a + m.e, (y0 - h * .36) * m.d + m.f, wd * m.a, ((rows.length - 1) * h + h * .72) * m.d]); }
+  g.shadowColor = "rgba(4,9,20,.85)"; g.shadowBlur = 16 * S; g.shadowOffsetY = 2 * S; g.fillStyle = color;
+  rows.forEach((q, n) => g.fillText(q, x, y0 + n * h));
+  g.restore();
+  return rows.length * h;
+}
+const wide = (s, size, w = 600) => { face(size, w); return g.measureText(s).width; };
+function line(x1, y1, x2, y2, c, w = 3, o = 1, dash) { if (o <= 0) return; g.save(); g.globalAlpha *= o; g.strokeStyle = c; g.lineWidth = w * S; g.lineCap = "round"; if (dash) g.setLineDash(dash.map(d => d * S)); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore(); }
+function dot(x, y, r, c, o = 1) { g.save(); g.globalAlpha *= clamp(o); g.fillStyle = c; g.beginPath(); g.arc(x, y, r * S, 0, 7); g.fill(); g.restore(); }
+function backdrop(t) {
+  const r = g.createRadialGradient(W * .5, H * .42, 0, W * .5, H * .42, Math.max(W, H) * .74);
+  r.addColorStop(0, "#17345a"); r.addColorStop(.55, "#0c1d36"); r.addColorStop(1, "#060d1b"); g.fillStyle = r; g.fillRect(0, 0, W, H);
+}
+const STARS = (() => { const r = noise(7); return Array.from({ length: 260 }, () => [r(), r(), .4 + 1.5 * r() ** 3, .25 + .75 * r()]); })();
+function starry(t, o = 1) { g.fillStyle = "#050a16"; g.fillRect(0, 0, W, H); for (const [x, y, r, a] of STARS) dot(((x * W * 1.1 + t * 5 * r * S) % (W * 1.1)) - W * .05, y * H, r, "#dfeaff", a * o); }
+function mark(x, y, dx, dy, words, c, t, a, b) {                     // a line grows from the thing, then the words
+  const o = vis(t, a, b), k = tw(t, a, .35), size = 38;
+  if (o <= 0) return;
+  if (x < 0 || x > W || y < 0 || y > H) { if (o > .5) warn.add(`the label "${words}" points at something outside the picture`); return; }
+  const w = wide(words, size), m = 24 * S; dx *= S; dy *= S;
+  if (x + dx + 16 * S + w > W - m && dx > 0) dx = x - Math.abs(dx) - w - 16 * S > m ? -Math.abs(dx) : W - m - w - 16 * S - x;
+  if (x + dx - 16 * S - w < m && dx < 0) dx = x + Math.abs(dx) + w + 16 * S < W - m ? Math.abs(dx) : m + w + 16 * S - x;
+  const Y = clamp(y + dy, 50 * S, H - (tall ? 460 : 110) * S), right = dx >= 0;
+  line(x, y, mix(x, x + dx, k), mix(y, Y, k), c, 3, o); dot(x, y, 7, c, o);
+  text(words, x + dx + (right ? 16 : -16) * S, Y, { size, color: c, o: o * tw(t, a + .15, .3), at: right ? "left" : "right", back: true });
+}
+
+// --- 3D: parts, moves, camera, labels ---
+const MAT = { steel: [0x9ea8b8, 1, .27], brass: [0xc78a3c, 1, .27], silver: [0xc4d4ea, .85, .26], mirror: [0xe6eef8, 1, .07], gold: [0xe3a93c, 1, .22], copper: [0xb8693c, 1, .28], black: [0x0c0d10, .1, .8], dark: [0x1a2436, .4, .5],
+  white: [0xe6e6e2, 0, .5], grey: [0x7d8797, .1, .6], glass: [0xa8dcff, 0, .04], orange: [0xc4602a, 0, .7], concrete: [0xa39c90, 0, .92], rock: [0x5c4c42, 0, .95], wood: [0x7a4e2c, 0, .7], water: [0x1c5a8a, .1, .15], earth: [0x2a5f9e, .05, .45], moon: [0x9a9791, 0, .95], skin: [0xd9a27e, 0, .6], cloth: [0x3d5a80, 0, .85], paper: [0xefe6d2, 0, .8] };
+const GLOW = { right: 0x8fd6ff, wrong: 0xff7a5c, light: 0xfff3d6, goldray: 0xf5c469 };
+let gl, boxed = [], warn = new Set();
+function renderer() {
+  if (gl) return gl;
+  gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  gl.setSize(W, H, false); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;
+  const s = new T.Scene(), p = (x, y, z, w, h, c, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  s.add(new T.Mesh(new T.SphereGeometry(30, 24, 16), new T.MeshBasicMaterial({ color: 0x0b1830, side: 1 })));
+  p(-9, 5, 7, 2.6, 12, 0xcfe2ff, 9); p(9, 4, 6, 1.6, 11, 0xffd9a8, 7); p(0, 12, -2, 11, 4, 0xc3d9ff, 4); p(-3, -1.5, 12, 9, 5, 0x6f8fc0, 1.5); p(7, -1, 9, 3, 6, 0xffe2bd, 2.2); p(2, 3, -12, 14, 3, 0x6d92d0, 2.2); p(0, -9, 3, 12, 6, 0x16305c, 1.2);
+  gl.env = new T.PMREMGenerator(gl).fromScene(s, .03).texture;
+  return gl;
+}
+function material(name, shot) {
+  if (GLOW[name]) return new T.MeshBasicMaterial({ color: GLOW[name], toneMapped: false, transparent: true });
+  const [c, m, r] = MAT[name] || MAT.steel;
+  const x = new T.MeshStandardMaterial({ color: c, metalness: m, roughness: r, envMap: gl.env, envMapIntensity: 1, side: 2 });
+  if (name === "glass") Object.assign(x, { transparent: true, opacity: .34, depthWrite: false, envMapIntensity: 1.8 });
+  if (r > .7) x.envMapIntensity = .35;
+  return x;
+}
+/** a profile [[r, y], ...] turned around the y axis, with exact normals: no ripples in reflections */
+function lathe(prof, closed, sweep = [0, 360], seg = 144) {
+  const P = [], N = [], I = [], n = prof.length, edges = closed ? n : n - 1, a0 = sweep[0] * Math.PI / 180, a1 = sweep[1] * Math.PI / 180, full = sweep[1] - sweep[0] >= 360;
+  const nor = e => { const [a, b] = [prof[(e + n) % n], prof[(e + 1 + n) % n]], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l, l]; };
+  const area = prof.reduce((s, p, i) => { const q = prof[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), f = closed && area < 0 ? -1 : 1;
+  for (let e = 0; e < edges; e++) {
+    const me = nor(e); if (me[2] < 1e-9) continue;
+    const soft = o => { if (!closed && (o < 0 || o >= edges)) return me; const q = nor(o); return q[2] > 1e-9 && q[0] * me[0] + q[1] * me[1] > .85 ? [(q[0] + me[0]) / 2, (q[1] + me[1]) / 2] : me; };
+    const A = prof[e], B = prof[(e + 1) % n], na = soft(e - 1), nb = soft(e + 1), base = P.length / 3;
+    for (let i = 0; i <= seg; i++) { const a = mix(a0, a1, i / seg), c = Math.cos(a), s = Math.sin(a); for (const [p, q] of [[A, na], [B, nb]]) { P.push(p[0] * c, p[1], p[0] * s); const l = Math.hypot(q[0], q[1]) || 1; N.push(f * q[0] / l * c, f * q[1] / l, f * q[0] / l * s); } }
+    for (let i = 0; i < seg; i++) { const k = base + i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  if (closed && !full) for (const [a, d] of [[a0, 1], [a1, -1]]) {           // the cut faces
+    const sh = T.ShapeUtils.triangulateShape(prof.map(p => new T.Vector2(...p)), []), base = P.length / 3, c = Math.cos(a), s = Math.sin(a);
+    for (const p of prof) { P.push(p[0] * c, p[1], p[0] * s); N.push(d * s, 0, -d * c); }
+    for (const q of sh) I.push(...q.map(i => i + base));
+  }
+  const b = new T.BufferGeometry(); b.setAttribute("position", new T.Float32BufferAttribute(P, 3)); b.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); b.setIndex(I); return b;
+}
+function bar(pts, r) {                                                        // a rod through the points, round at the joints
+  const g0 = [], U = new T.Vector3(0, 1, 0);
+  for (let i = 0; i + 1 < pts.length; i++) { const a = new T.Vector3(...pts[i]), b = new T.Vector3(...pts[i + 1]), d = b.clone().sub(a), l = d.length(); if (l < 1e-5) continue; const c = new T.CylinderGeometry(r, r, l, 14, 1); c.applyQuaternion(new T.Quaternion().setFromUnitVectors(U, d.normalize())); c.translate(...a.add(b).multiplyScalar(.5).toArray()); g0.push(c); if (i) { const s = new T.SphereGeometry(r, 12, 8); s.translate(...pts[i]); g0.push(s); } }
+  return merge(g0);
+}
+function merge(gs) { const P = [], N = [], I = []; for (const q of gs) { const b = P.length / 3; P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); I.push(...[...q.index.array].map(i => i + b)); q.dispose(); } const b = new T.BufferGeometry(); b.setAttribute("position", new T.Float32BufferAttribute(P, 3)); b.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); b.setIndex(I); return b; }
+const arc = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+const SHAPE = {
+  box: p => new T.RoundedBoxGeometry(...p.size, 3, Math.min(...p.size) * (p.round ?? .06)),
+  ball: p => new T.SphereGeometry(p.r, 64, 40),
+  cyl: p => { const r2 = p.r2 ?? p.r, h = p.h / 2, i = p.hole || 0, b = Math.min(.02 * p.r, h / 3); return lathe([[i, -h], [p.r - b, -h], [p.r, -h + b], [r2, h - b], [Math.max(i, r2 - b), h], [i, h]], true, p.sweep); },
+  ring: p => lathe(arc(16, k => [p.r + p.w * Math.cos(k * 6.2832), p.w * Math.sin(k * 6.2832)]).slice(0, -1), true, p.sweep, 200),
+  lathe: p => lathe(p.profile, true, p.sweep),
+  // a mirror or bowl. sag lowers only the outer part, like a wrongly polished edge
+  dish: p => { const i = p.hole || 0, q = arc(48, k => { const r = mix(i, p.r, k); return [r, p.depth * (r / p.r) ** 2 - (p.sag || 0) * Math.max(0, (r / p.r - .35) / .65) ** 2]; }); return lathe([...q, [p.r, -p.thick], [i, -p.thick]], true, p.sweep, 200); },
+  lens: p => { const e = p.thick * .16, m = p.thick / 2; return lathe([...arc(20, k => [p.r * k, m - (m - e) * k * k]), ...arc(20, k => [p.r * (1 - k), -(m - (m - e) * (1 - k) ** 2)])], true); },
+  tube: p => bar(p.pts, p.r),
+  spring: p => bar(arc(p.turns * 16, k => [p.r * Math.cos(k * p.turns * 6.2832), mix(-p.h / 2, p.h / 2, k), p.r * Math.sin(k * p.turns * 6.2832)]), p.w),
+};
+const KEYS = ["pos", "turn", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "round"];
+const lerp = (a, b, k) => Array.isArray(a) ? a.map((x, i) => mix(x, b[i], k)) : mix(a, b, k);
+const DEF = { pos: [0, 0, 0], turn: [0, 0, 0], scale: 1, fade: 1, sag: 0, hole: 0 };
+function state(p, moves, t) {
+  const s = {}; for (const k of KEYS) s[k] = p[k] ?? DEF[k];
+  for (const m of moves) { const k = (m.even ? clamp : io)((t - m.at) / m.for); if (k <= 0) continue; for (const q of KEYS) if (m[q] !== undefined) s[q] = lerp(s[q] ?? (q === "r2" ? s.r : 0), m[q], k); if (m.by) s.pos = s.pos.map((x, i) => x + m.by[i] * k);
+    if (m.circle) { const u = clamp((t - m.at) / m.for), c = m.circle, a = u * c.turns * 6.2832, r = c.r * Math.min(1, u * 8, (1 - u) * 8) * (.72 + .28 * Math.sin(a * .37)); s.pos = [s.pos[0] + r * Math.cos(a), s.pos[1] + (c.lift || 0) * (r / c.r) ** 2, s.pos[2] + r * Math.sin(a)]; }
+    if (m.spin) s.turn = s.turn.map((x, i) => x + m.spin[i] * Math.min(t - m.at, m.for)); }
+  return s;
+}
+function build(show) {
+  renderer();
+  const sc = new T.Scene(), by = {}, all = [];
+  for (const p of show.parts) {
+    const grp = new T.Group(), n = p.copies?.n || 1;
+    let mesh = null;
+    if (p.shape !== "group") {
+      const mat = material(p.mat); mesh = new T.Group();
+      for (let i = 0; i < n; i++) { const m = new T.Mesh(SHAPE[p.shape](p), mat), c = p.copies; if (c?.step) m.position.set(...c.step.map(x => x * i)); if (c?.around) { const a = (i / n + (c.start || 0) / 360) * 6.2832; m.position.set(c.around * Math.cos(a), 0, c.around * Math.sin(a)); m.rotation.y = -a; } m.castShadow = m.receiveShadow = !GLOW[p.mat] && p.mat !== "glass"; mesh.add(m); }
+      grp.add(mesh); grp.mat = mat; grp.solid = mat.opacity;
+    }
+    (p.in ? by[p.in].grp : sc).add(grp);
+    all.push(by[p.id] = { p, grp, mesh, moves: (show.moves || []).filter(m => m.part === p.id), sig: "" });
+  }
+  const rays = (show.rays || []).map(r => { const m = new T.Mesh(new T.BufferGeometry(), material(r.tone === "wrong" ? "wrong" : r.tone === "gold" ? "goldray" : "right")); (r.in ? by[r.in].grp : sc).add(m); return { r, m }; });
+  const key = new T.DirectionalLight(0xdfeaff, 2.6), warm = new T.DirectionalLight(0xffcf9a, 1.1), rim = new T.DirectionalLight(0x6fa4ff, 1.6);
+  for (const l of [key, warm, rim]) sc.add(l, l.target); sc.add(new T.HemisphereLight(0x9fc0ff, 0x0a1326, .55));
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 5;
+  if (show.floor !== undefined) { const f = new T.Mesh(new T.CircleGeometry(400, 64), new T.ShadowMaterial({ opacity: .45 })); f.rotation.x = -Math.PI / 2; f.position.y = show.floor; f.receiveShadow = true; sc.add(f); }
+  const cam = new T.PerspectiveCamera(30, W / H, .01, 2000);
+  return { sc, by, all, rays, cam, key, warm, rim };
+}
+function cut(pts, u) {                                                        // the first part of a path, by length
+  const L = pts.slice(1).map((p, i) => Math.hypot(...p.map((x, k) => x - pts[i][k]))); let left = u * L.reduce((a, b) => a + b, 0); const o = [pts[0]];
+  for (let i = 0; i < L.length; i++) { if (left >= L[i]) { o.push(pts[i + 1]); left -= L[i]; } else { if (left > 1e-4) o.push(pts[i].map((x, k) => mix(x, pts[i + 1][k], left / L[i]))); break; } }
+  return o;
+}
+function camera(show, t, d) {
+  const c = show.camera; let e = c[0].eye, l = c[0].look, f = c[0].lens || 40;
+  for (let i = 1; i < c.length; i++) { const k = io((t - c[i].at) / c[i].for); e = lerp(e, c[i].eye, k); l = lerp(l, c[i].look, k); f = mix(f, c[i].lens || f, k); }
+  const a = (t / Math.max(d, 1) - .5) * .11 * (show.drift ?? 1), x = e[0] - l[0], z = e[2] - l[2];   // it never stands completely still
+  return { eye: [l[0] + x * Math.cos(a) - z * Math.sin(a), e[1], l[2] + x * Math.sin(a) + z * Math.cos(a)], look: l, lens: f };
+}
+const DRAW = {}, READY = {};
+DRAW.scene = (t, d, q, box) => {
+  const w = box.w ||= build(q); q.stars ? starry(t) : backdrop(t);
+  for (const x of w.all) {
+    const s = state(x.p, x.moves, t), sig = JSON.stringify(KEYS.slice(4).map(k => s[k]));
+    x.grp.position.set(...s.pos); x.grp.rotation.set(...s.turn.map(a => a * Math.PI / 180)); x.grp.scale.setScalar(Math.max(1e-4, s.scale)); x.grp.visible = s.fade > .004;
+    if (x.mesh && sig !== x.sig) { x.sig = sig; const p = { ...x.p }; for (const k of KEYS.slice(4)) if (s[k] !== undefined) p[k] = s[k]; const n = SHAPE[p.shape](p); x.mesh.children[0].geometry.dispose(); x.mesh.children.forEach(m => m.geometry = n); }
+    if (x.grp.mat) { const o = s.fade * x.grp.solid, m = x.grp.mat, was = m.transparent; m.opacity = o; m.transparent = o < .999 || !!GLOW[x.p.mat]; if (was !== m.transparent) m.needsUpdate = true; }
+  }
+  for (const { r, m } of w.rays) { const u = (r.even ? clamp : io)((t - r.at) / r.for), o = r.until ? 1 - tw(t, r.until, .4) : 1; m.visible = u > 0 && o > 0; if (m.visible) { m.geometry.dispose(); m.geometry = bar(cut(r.pts, u), r.r || .02); m.material.opacity = o; } }
+  const c = camera(q, t, d), dist = Math.hypot(...c.eye.map((x, i) => x - c.look[i])), v = w.cam;
+  v.aspect = W / H; v.fov = 2 * Math.atan(12 / c.lens * (tall ? 1.55 : 1)) * 180 / Math.PI; v.near = dist / 60; v.far = dist * 40; v.position.set(...c.eye); v.lookAt(...c.look); v.updateProjectionMatrix(); v.updateMatrixWorld();
+  const side = (l, a, b, k) => { l.target.position.set(...c.look); l.position.set(c.look[0] + a * dist, c.look[1] + b * dist, c.look[2] + k * dist); };
+  const lt = q.light || [-.7, 1.1, .8]; side(w.key, ...lt); side(w.warm, 1, .35, .7); side(w.rim, .2, .5, -1.2);
+  const h = dist * .75, k = w.key.shadow.camera; if (k.right !== h) { k.left = k.bottom = -h; k.right = k.top = h; k.near = .01; k.far = dist * 4; k.updateProjectionMatrix(); }
+  w.sc.updateMatrixWorld(true); gl.setClearAlpha(0); gl.render(w.sc, v); g.drawImage(gl.domElement, 0, 0);
+  const at = on => { const p = Array.isArray(on) ? new T.Vector3(...on) : new T.Vector3(...(on.off || [0, 0, 0])).applyMatrix4(w.by[on.part].grp.matrixWorld); p.project(v); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+  for (const m of q.dims || []) { const o = vis(t, m.at, m.until); if (o <= 0) continue; const a = at(m.a), b = at(m.b), k = tw(t, m.at, .6, io), c1 = tone(m.tone); const e = [mix(a[0], b[0], k), mix(a[1], b[1], k)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * 14 * S, ny = (b[0] - a[0]) / l * 14 * S;
+    line(...a, ...e, c1, 4, o); line(a[0] - nx, a[1] - ny, a[0] + nx, a[1] + ny, c1, 4, o); line(e[0] - nx, e[1] - ny, e[0] + nx, e[1] + ny, c1, 4, o);
+    const left = m.side === "left"; text(m.text, (a[0] + b[0]) / 2 + (left ? -34 : 34) * S, (a[1] + b[1]) / 2 + (m.dy || 0) * S, { size: 60, w: 700, color: c1, at: left ? "right" : "left", o: o * tw(t, m.at + .3, .4) }); }
+  for (const m of q.labels || []) mark(...at(m.on), m.dx ?? 130, m.dy ?? -60, m.text, tone(m.tone), t, m.at, m.until);
+};
+
+// --- real pictures ---
+READY.photo = async (q, box) => { for (const k of ["img", "then"]) if (q[k]) { const i = new Image(); i.src = "pic/" + q[k]; await i.decode(); box[k] = i; } };
+DRAW.photo = (t, d, q, box) => {
+  let v = { x: .5, y: .5, w: 1, ...q.view }; for (const m of q.moves || []) { const k = io((t - m.at) / m.for); v = { x: mix(v.x, m.x, k), y: mix(v.y, m.y, k), w: mix(v.w, m.w, k) }; }
+  const put = (im, blur) => { const s = Math.max(W / im.width, H / im.height) / v.w * (1 + .02 * t / Math.max(d, 1)), iw = im.width * s, ih = im.height * s; const x = clamp(W / 2 - v.x * iw, W - iw, 0), y = clamp(H / 2 - v.y * ih, H - ih, 0); if (blur) g.filter = `blur(${blur * S}px)`; g.drawImage(im, x, y, iw, ih); g.filter = "none"; return [x, y, iw, ih]; };
+  g.fillStyle = "#02040c"; g.fillRect(0, 0, W, H);
+  const b = q.blur, r = put(box.img, b ? b.px * io((t - b.at) / b.for) : 0);
+  if (box.then) { const x = W * (1 - io((t - q.wipe.at) / q.wipe.for)); if (x < W) { g.save(); g.beginPath(); g.rect(x, 0, W, H); g.clip(); put(box.then); g.restore(); if (x > 0) { g.save(); g.shadowColor = TONE.right; g.shadowBlur = 40 * S; g.fillStyle = INK; g.fillRect(x - 3 * S, 0, 6 * S, H); g.restore(); } } }
+  for (const m of q.marks || []) { const x = r[0] + m.x * r[2], y = r[1] + m.y * r[3], o = vis(t, m.at, m.until), R = (m.r || .04) * r[2], c = tone(m.tone); if (o <= 0) continue; g.save(); g.globalAlpha = o; g.strokeStyle = c; g.lineWidth = 5 * S; g.beginPath(); g.arc(x, y, R, -1.2, -1.2 + 6.2832 * tw(t, m.at, .7, io)); g.stroke(); g.restore(); if (m.text) mark(x + R * .71, y - R * .71, m.dx ?? 90, m.dy ?? -60, m.text, c, t, m.at + .4, m.until); }
+};
+// --- a thing cut into many equal parts, one is lit: 1/50 of a hair ---
+DRAW.share = (t, d, q) => {
+  backdrop(t); const w = Math.min(W * .52, 1000 * S), x = tall ? (W - w) / 2 : W * .24, y0 = tall ? H * .22 : 0, y1 = tall ? H * .62 : H, n = q.n, s = w / n, k = clamp((t - q.cut) / (q.cutFor || 1.4)) * (n - 1), lit = tw(t, q.lit, .5, io), pick = Math.min(n - 1, Math.floor(n * .62));
+  g.save(); g.globalAlpha = tw(t, 0, .4) * (1 - .7 * lit); g.beginPath(); g.rect(x, y0, w, y1 - y0); g.clip();
+  const G = g.createLinearGradient(x, 0, x + w, 0); (q.skin === "hair" ? ["#24140c", "#7a4b2c", "#b98254", "#5f3820", "#1b0f09"] : ["#22324a", "#5b7698", "#a9c0da", "#4a627f", "#1b2a40"]).forEach((c, i) => G.addColorStop([0, .22, .4, .7, 1][i], c)); g.fillStyle = G; g.fillRect(x, y0, w, y1 - y0);
+  if (q.skin === "hair") { g.strokeStyle = "rgba(28,15,8,.55)"; g.lineWidth = 4 * S; for (let i = 0; i < 12; i++) { const y = ((i * 150 * S + t * 26 * S) % (H + 300 * S)) - 150 * S; g.beginPath(); for (let p = 0; p <= 1.001; p += .04) g.lineTo(x + p * w, y + (34 * Math.sin(p * Math.PI) + 9 * Math.sin(p * 21 + i * 2.1)) * S); g.stroke(); } }
+  g.restore();
+  for (let i = 0; i < n - 1 && i < k; i++) line(x + (i + 1) * s, y0, x + (i + 1) * s, mix(y0, y1, clamp(k - i)), "#071021", 2.5);
+  if (lit > 0) { g.save(); g.globalAlpha = lit; g.shadowColor = "#4fc0ff"; g.shadowBlur = 26 * S; g.fillStyle = TONE.right; g.fillRect(x + pick * s, y0, Math.max(s, 3 * S), y1 - y0); g.restore(); }
+  if (tall) { text(q.whole, W / 2, H * .17, { at: "center", size: 46, o: tw(t, .3) }); text(q.big, W / 2, H * .67, { at: "center", size: 96, w: 700, color: TONE.right, o: lit }); text(q.small, W / 2, H * .72, { at: "center", o: lit }); }
+  else { text(q.whole, x - 50 * S, H / 2, { at: "right", o: tw(t, .3), max: x - 90 * S }); text(q.big, x + w + 50 * S, H * .46, { size: 84, w: 700, color: TONE.right, o: lit }); text(q.small, x + w + 50 * S, H * .54, { o: lit, max: W - x - w - 80 * S }); }
+};
+// --- test stripes: straight = right shape, bent = wrong shape ---
+DRAW.stripes = (t, d, q, box) => {
+  backdrop(t); const n = q.disks.length, N = 420, big = tall ? 190 * S : Math.min(250 * S, W / n / 2.7);
+  q.disks.forEach((k, i) => {
+    const aside = k.aside ? tw(t, k.aside, .8, io) : 0, o = vis(t, k.at) * (1 - .72 * aside), x = tall ? W * .3 : W * (i + .5) / n, y = (tall ? H * (.2 + .2 * i) : H * .44) + 40 * S * aside; if (o <= 0) return;
+    const c = (box.c ||= {})[i] ||= new OffscreenCanvas(N, N), cx = c.getContext("2d"), im = cx.createImageData(N, N), col = rgb(tone(k.tone, "right")), bend = k.bend * (k.bendAt === undefined ? 1 : tw(t, k.bendAt, 1.4, io));
+    for (let j = 0; j < N; j++) for (let m = 0; m < N; m++) { const u = (m + .5) / N * 2 - 1, v = (j + .5) / N * 2 - 1, z = u * u + v * v, r = Math.sqrt(z), p = (j * N + m) * 4; if (r > 1 || r < .16) continue; const I = .5 + .5 * Math.cos(6.2832 * (4.5 * v + bend * (6 * z * z - 6 * z + 1) + t * .22 + i * .31)), L = .05 + .95 * I ** 1.3; for (let a = 0; a < 3; a++) im.data[p + a] = col[a] * L; im.data[p + 3] = 255 * Math.min(1, (1 - r) * N / 3, (r - .16) * N / 3); }
+    cx.putImageData(im, 0, 0); g.save(); g.globalAlpha = o; g.drawImage(c, x - big, y - big, big * 2, big * 2); g.restore();
+    const lo = vis(t, k.at + .3) * (1 - .5 * aside);
+    if (tall) { text(k.name, x + big + 40 * S, y - 26 * S, { size: 40, color: tone(k.tone, "right"), o: lo, max: W - x - big - 70 * S }); text(k.says, x + big + 40 * S, y + 40 * S, { size: 32, w: 500, o: lo, max: W - x - big - 70 * S }); }
+    else { text(k.name, x, y + big + 60 * S, { at: "center", size: 42, color: tone(k.tone, "right"), o: lo }); text(k.says, x, y + big + 114 * S, { at: "center", size: 33, w: 500, o: lo, max: W / n - 30 * S }); }
+  });
+};
+// --- true sizes next to each other ---
+DRAW.sizes = (t, d, q) => {
+  backdrop(t); const m = Math.max(...q.items.map(i => i.value)), n = q.items.length, x = W * (tall ? .08 : .1), full = W * (tall ? .84 : .74), top = H * (tall ? .24 : .3), step = H * (tall ? .4 : .5) / Math.max(1, n - 1 || 1);
+  text(q.title, x, H * (tall ? .15 : .16), { size: 46, o: vis(t, 0), max: W * .84 });
+  q.items.forEach((i, k) => { const y = top + k * step, o = vis(t, i.at), w = full * i.value / m * tw(t, i.at + .1, i.for || 1.6, io), c = tone(i.tone, k ? "wrong" : "right"); if (o <= 0) return;
+    text(i.name, x, y - 44 * S, { size: 36, w: 500, o }); g.save(); g.globalAlpha = o; g.fillStyle = c; g.beginPath(); g.roundRect(x, y - 8 * S, Math.max(w, 3 * S), 46 * S, Math.min(4 * S, w / 2)); g.fill(); g.restore();
+    const lw = wide(i.label, 44, 700), inside = x + w + 24 * S + lw > W - 30 * S; text(i.label, inside ? x + w - 24 * S : x + w + 24 * S, y + 15 * S, { size: 44, w: 700, color: inside ? "#0a1526" : c, at: inside ? "right" : "left", o: tw(t, i.at + .5) }); });
+};
+// --- a curve that is drawn while the voice explains it ---
+DRAW.graph = (t, d, q) => {
+  backdrop(t); const x0 = W * (tall ? .12 : .14), x1 = W * (tall ? .92 : .8), y0 = H * (tall ? .62 : .8), y1 = H * (tall ? .26 : .2), a = q.x.range, b = q.y.range, X = v => mix(x0, x1, (v - a[0]) / (a[1] - a[0])), Y = v => mix(y0, y1, (v - b[0]) / (b[1] - b[0])), k = tw(t, 0, .8, io);
+  text(q.title, x0, y1 - 86 * S, { size: 46, o: vis(t, 0), max: x1 - x0 }); line(x0, y0, mix(x0, x1, k), y0, TONE.soft, 3); line(x0, y0, x0, mix(y0, y1, k), TONE.soft, 3); text(q.x.name, x1, y0 + 46 * S, { size: 30, w: 500, color: TONE.soft, at: "right", o: k }); text(q.y.name, x0 + 18 * S, y1 - 22 * S, { size: 30, w: 500, color: TONE.soft, o: k });
+  for (const v of q.x.ticks || []) text(String(v), X(v), y0 + 46 * S, { size: 28, w: 500, color: TONE.soft, at: "center", o: X(v) < x1 - wide(q.x.name, 30) - 60 * S ? k : 0 });
+  for (const l of q.lines) { const c = tone(l.tone, "right"), P = l.pts.map(p => [X(p[0]), Y(p[1]), 0]), u = (l.even ? clamp : io)((t - l.at) / (l.for || 2)); if (u <= 0) continue; const p = cut(P, u); g.save(); g.strokeStyle = c; g.lineWidth = 7 * S; g.lineJoin = g.lineCap = "round"; if (l.dash) g.setLineDash([22 * S, 16 * S]); g.beginPath(); p.forEach(z => g.lineTo(z[0], z[1])); g.stroke(); g.restore(); const e = p.at(-1); dot(e[0], e[1], 10, c); text(l.name, e[0] + 26 * S, e[1] + (l.dy || 0) * S, { size: 36, color: c, o: tw(t, l.at + (l.for || 2) * .7), max: W - e[0] - 40 * S }); }
+};
+// --- dates on one line, at their true distance ---
+DRAW.time = (t, d, q) => {
+  backdrop(t); const n = q.events.length, a = q.from, b = q.to, p = v => (v - a) / (b - a); let now = 0; for (const e of q.events) now = mix(now, p(e.when), tw(t, e.at - .3, .9, io));
+  text(q.title, W * .08, H * .14, { size: 46, o: vis(t, 0), max: W * .84 });
+  if (tall) { const x = W * .16, y0 = H * .22, y1 = H * .7; line(x, y0, x, y1, "#33507a", 5); line(x, y0, x, mix(y0, y1, now), TONE.right, 7); for (const e of q.events) { const y = mix(y0, y1, p(e.when)), o = vis(t, e.at); dot(x, y, 13 * tw(t, e.at, .4), tone(e.tone, "right"), o); text(e.label, x + 46 * S, y - 22 * S, { size: 42, w: 700, color: tone(e.tone, "right"), o }); text(e.text, x + 46 * S, y + 26 * S, { size: 32, w: 500, o, max: W * .72 }); } }
+  else { const x0 = W * .08, x1 = W * .92, y = H * .54; line(x0, y, x1, y, "#33507a", 5); line(x0, y, mix(x0, x1, now), y, TONE.right, 7); q.events.forEach((e, i) => { const x = mix(x0, x1, p(e.when)), o = vis(t, e.at), up = i % 2 ? 1 : -1, len = 90 * S * tw(t, e.at, .4), w = 380 * S, side = x > W * .75 ? "right" : x < W * .25 ? "left" : "center"; line(x, y, x, y + up * len, tone(e.tone, "right"), 3, o); dot(x, y, 13 * tw(t, e.at, .4), tone(e.tone, "right"), o); text(e.label, x, y + up * 122 * S, { size: 44, w: 700, at: side, color: tone(e.tone, "right"), o }); text(e.text, x, y + up * (up > 0 ? 184 : 196) * S, { size: 32, w: 500, at: side, o, max: w }); }); }
+};
+// --- things that are checked one after another ---
+DRAW.list = (t, d, q) => {
+  backdrop(t); const n = q.items.length, x = W * (tall ? .08 : .2), y0 = H * (tall ? .28 : .34), s = Math.min(130 * S, H * (tall ? .4 : .5) / n); text(q.title, x, H * (tall ? .18 : .2), { size: 50, w: 700, o: vis(t, 0), max: W * .84 });
+  q.items.forEach((i, k) => { const y = y0 + k * s, o = vis(t, i.at), c = tone(i.tone || (i.ok ? "right" : "wrong")), u = tw(t, i.mark ?? i.at + .6, .45, io), r = 26 * S, X = x + r; if (o <= 0) return; g.save(); g.globalAlpha = o; g.strokeStyle = u > 0 ? c : TONE.soft; g.lineWidth = 4 * S; g.beginPath(); g.arc(X, y, r, 0, 7); g.stroke(); g.restore();
+    const P = i.ok ? [[X - 11 * S, y + 1 * S, 0], [X - 3 * S, y + 10 * S, 0], [X + 13 * S, y - 10 * S, 0]] : null; if (u > 0) { if (P) { const p = cut(P, u); for (let z = 1; z < p.length; z++) line(p[z - 1][0], p[z - 1][1], p[z][0], p[z][1], c, 6); } else { line(X - 10 * S, y - 10 * S, mix(X - 10 * S, X + 10 * S, u), mix(y - 10 * S, y + 10 * S, u), c, 6); if (u > .5) line(X + 10 * S, y - 10 * S, mix(X + 10 * S, X - 10 * S, u * 2 - 1), mix(y - 10 * S, y + 10 * S, u * 2 - 1), c, 6); } }
+    text(i.text, x + 84 * S + 24 * S * (1 - tw(t, i.at)), y, { size: 42, o, max: W * (tall ? .78 : .66), color: u > 0 && !i.ok ? c : INK }); });
+};
+// --- one number that counts up ---
+DRAW.number = (t, d, q) => {
+  backdrop(t); const u = tw(t, q.at, q.for || 1.5, io), dec = q.decimals || 0, v = mix(q.from || 0, q.value, u).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }), y = H * (tall ? .4 : .46), z = 1 + .03 * t / Math.max(d, 1);
+  g.save(); g.translate(W / 2, y); g.scale(z, z); g.translate(-W / 2, -y); text((q.before || "") + v + (q.unit ? " " + q.unit : ""), W / 2, y, { size: tall ? 130 : 210, w: 700, at: "center", color: tone(q.tone, "right"), o: vis(t, q.at - .2) }); const f = (q.from || 0) === q.value ? 1 : u; line(W / 2 - 320 * S * f, y + 135 * S, W / 2 + 320 * S * f, y + 135 * S, tone(q.tone, "right"), 5, .7); text(q.text, W / 2, y + 205 * S, { size: 44, w: 500, at: "center", o: vis(t, q.textAt ?? q.at + .8), max: W * .8 }); g.restore();
+};
+// --- somebody's exact words, lit as they are spoken ---
+DRAW.quote = (t, d, q, box, sh) => {
+  backdrop(t); const size = tall ? 58 : 64, max = W * (tall ? .84 : .68), x = W * (tall ? .08 : .16), words = q.text.split(/\s+/); face(size, 600); let cx = x, cy = 0; const L = 1.35 * size * S, P = words.map(w => { const n = g.measureText(w + " ").width; if (cx + n > x + max) { cx = x; cy += L; } const p = [cx, cy]; cx += n; return p; }), y = H * (tall ? .4 : .46) - cy / 2;
+  line(x - 40 * S, y - 40 * S, x - 40 * S, mix(y - 40 * S, y + cy + 40 * S, tw(t, .1, .8, io)), TONE.gold, 6); const at = q.words || []; words.forEach((w, i) => text(w, x + P[i][0] - x, y + P[i][1], { size, o: .28 * tw(t, .2) + .72 * tw(t, at[i] ?? .2 + i * .22, .25) }));
+  text(q.who, x, y + cy + 100 * S, { size: 36, w: 500, color: TONE.gold, o: tw(t, .8), max });
+};
+
+// --- one frame ---
+const boxes = new Map();
+function judge() {                                                           // words that leave the picture or lie on each other
+  boxed.forEach(([s, x, y, w, h], i) => {
+    if (x < 4 || y < 4 || x + w > W - 4 || y + h > H - 4) warn.add(`the words "${s}" leave the picture`);
+    for (const [q, a, b, c, d] of boxed.slice(i + 1)) if (q !== s && x < a + c && a < x + w && y < b + d && b < y + h) warn.add(`"${s}" lies on "${q}"`);
+  });
+}
+async function frame(sh, t) {
+  boxed = [];
+  if (!boxes.has(sh)) { const b = {}; boxes.set(sh, b); await READY[sh.show.type]?.(sh.show, b); }
+  const box = boxes.get(sh), d = sh.dur;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = "none"; DRAW[sh.show.type](t, d, sh.show, box, sh);
+  const k = Math.max(sh.first ? 0 : 1 - tw(t, 0, .27), sh.last ? 0 : clamp((t - d + .2) / .2) ** 2);      // the cut hides inside a short push
+  if (k > .01) { const c = box.copy ||= new OffscreenCanvas(W, H); c.getContext("2d").drawImage(cv, 0, 0); const z = 1 + (t > d / 2 ? .16 : .1) * k; g.filter = `blur(${14 * k * S}px) brightness(${1 + .25 * k})`; g.drawImage(c, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z); g.filter = "none"; }
+  for (const h of sh.heads || []) text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", max: W * (tall ? .88 : .8) });
+  if (sh.chapter) { const o = vis(t, .15, 3); text(sh.chapter, W - 60 * S, 90 * S, { size: 30, w: 500, color: TONE.gold, at: "right", o: tall ? 0 : o }); }
+  if (sh.note && !tall) text(sh.note, 60 * S, H - 48 * S, { size: 24, w: 500, color: "#c6d4e6", back: true, o: tw(t, sh.first ? .3 : 0, .3) });
+  if (tall) for (const c of sh.subs || []) if (t >= c.a && t < c.b) text(c.text, W / 2, H * .765, { size: 60, w: 700, at: "center", max: W * .86, back: true });
+  if (t > .35 && t < d - .35) judge();
+  const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,3,12,.45)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  if (sh.thumb) {                                                       // the thumbnail: the same picture, few big words
+    const G = g.createLinearGradient(0, 0, W * .75, 0); G.addColorStop(0, "rgba(4,9,20,.88)"); G.addColorStop(1, "rgba(4,9,20,0)"); g.fillStyle = G; g.fillRect(0, 0, W, H);
+    let z = 230; while (z > 90 && sh.thumb.split(" ").some(w => wide(w, z, 700) > W * .52)) z -= 10; text(sh.thumb, 80 * S, H * .5, { size: z, w: 700, color: tone(sh.thumbTone, "ink"), max: W * .56, line: 1.02 }); return;
+  }
+  const dark = Math.max(sh.first ? 1 - tw(t, 0, .3) : 0, sh.last ? io((t - d + .6) / .55) : 0); if (dark > 0) { g.fillStyle = `rgba(5,10,20,${dark})`; g.fillRect(0, 0, W, H); }
+}
+function free(sh) { const b = boxes.get(sh); if (b?.w) b.w.sc.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); boxes.delete(sh); }
+
+async function main() {
+  const me = new URLSearchParams(location.search).get("me");
+  await document.fonts.load(`600 40px ${FONT}`); await document.fonts.load(`700 40px ${FONT}`);
+  for (;;) {
+    const r = await fetch("next?me=" + me); if (r.status === 204) break;
+    job = await r.json(); W = job.w; H = job.h; tall = H > W; S = tall ? W / 1080 : H / 1080;
+    if (!cv || cv.width !== W || cv.height !== H) { cv = document.createElement("canvas"); cv.width = W; cv.height = H; document.body.replaceChildren(cv); g = cv.getContext("2d", { alpha: false }); gl?.setSize(W, H, false); }
+    warn = new Set();
+    try {
+      for (const f of job.frames) { await frame(job.shot, f / job.fps); const b = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .95)); const p = await fetch(`frame?job=${job.id}&f=${f}`, { method: "POST", body: b }); if (!p.ok) throw new Error("the frame was refused"); }
+      await fetch("done?job=" + job.id, { method: "POST", body: JSON.stringify([...warn]) });
+    } catch (e) { await fetch("bad?job=" + job.id, { method: "POST", body: String(e?.stack || e).slice(0, 1500) }); }
+    free(job.shot);
+  }
+  document.title = "done";
+}
+main().catch(e => fetch("bad", { method: "POST", body: String(e?.stack || e) }));

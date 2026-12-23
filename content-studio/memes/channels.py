@@ -28,7 +28,7 @@ def active():
     return [n for n in names() if not paused(n)]
 
 
-def new(n, title, about, look, idea, language):
+def new(n, title, about, look, idea, language, kind="story"):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,30}", n):
         meme.die("the name may use only small letters, numbers and dashes, at most 31")
     if n in names() or (BASE/n).exists():
@@ -42,6 +42,8 @@ def new(n, title, about, look, idea, language):
     for b in meme.BANNED:
         if b in low:
             meme.die(f'look and idea may not say "{b}"; the model then draws fake usernames')
+    if kind == "film":
+        d["kind"] = "film"
     tmp = BASE/f".new-{n}"
     shutil.rmtree(tmp, ignore_errors=True)
     (tmp/"queue").mkdir(parents=True)
@@ -62,14 +64,14 @@ def show():
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = a.add_subparsers(dest="cmd", required=True); s.add_parser("list")
-    x = s.add_parser("new"); x.add_argument("name"); x.add_argument("--language", default="English")
+    x = s.add_parser("new"); x.add_argument("name"); x.add_argument("--language", default="English"); x.add_argument("--kind", default="story", choices=["story", "film"])
     for k in ("title", "about", "look", "idea"):
         x.add_argument("--"+k, required=True)
     for k in ("pause", "resume"):
         s.add_parser(k).add_argument("name")
     o = a.parse_args()
     if o.cmd == "list": show()
-    elif o.cmd == "new": new(o.name, o.title, o.about, o.look, o.idea, o.language)
+    elif o.cmd == "new": new(o.name, o.title, o.about, o.look, o.idea, o.language, o.kind)
     else:
         f = meme.channel_dir(o.name)/"work/paused"
         f.parent.mkdir(exist_ok=True)

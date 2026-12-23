@@ -8,7 +8,7 @@
 
 Researcher -> Writer -> Judge -> [owner: yes to the idea] -> Maker -> Checker -> [owner: yes to the video] -> Uploader -> Analyst
 """
-import datetime, fcntl, json, os, plistlib, shutil, signal, subprocess, sys, time
+import datetime, fcntl, json, os, plistlib, re, shutil, signal, subprocess, sys, time
 from pathlib import Path
 import auto, brain, channels, helper, meme, publisher, story
 
@@ -27,6 +27,7 @@ def open_():
 
 
 def doing(who, what, video=""):
+    who, what = (re.match(r"(Researcher|Writer|Fact checker|Animator|Checker|Judge): (.*)", what) or [0, who, what])[1:3]
     brain.write(NOW, {"pid": os.getpid(), "who": who, "what": what, "channel": meme.CHANNEL, "video": video, "since": time.time()})
     print(f"{datetime.datetime.now():%H:%M} {meme.CHANNEL} {who}: {what}", flush=True)
 
@@ -57,11 +58,11 @@ def may_make():
 
 def half_done():
     """A video that was stopped in the middle of a repair still has its old file. It is not ready for the owner."""
-    return [i for i in auto.by("waiting") if "scenes" in meme.load(i) and not story.fresh(i, meme.load(i))]
+    return [i for i in auto.by("waiting") if meme.whole(meme.load(i)) and not story.fresh(i, meme.load(i))]
 
 
 def to_make():
-    return [i for i in half_done()+auto.by("takes")+auto.by("new") if "scenes" in meme.load(i) and not meme.problems(i) and not (meme.WORK/i/"needs-you").exists()]
+    return [i for i in half_done()+auto.by("takes")+auto.by("new") if meme.whole(meme.load(i)) and not meme.problems(i) and not (meme.WORK/i/"needs-you").exists()]
 
 
 def one():

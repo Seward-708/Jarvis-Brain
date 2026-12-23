@@ -31,7 +31,7 @@ def add(who, text, **more):
 
 def prepare(text, *videos):
     """Fixes channel and files now; the returned function does the telling, which can take a while."""
-    seen, files = [{"channel": meme.CHANNEL, "id": i} for i in videos], [meme.WORK/i/"final.mp4" for i in videos]
+    seen, files = [{"channel": meme.CHANNEL, "id": i} for i in videos], [next((f for f in (meme.WORK/i/"short.mp4", meme.WORK/i/"final.mp4") if f.exists()), meme.WORK/i/"final.mp4") for i in videos]     # a whole film is too large for Telegram
     def say():
         add("assistant", text, videos=seen)
         exe = shutil.which("hermes") or shutil.which(str(Path.home()/".local/bin/hermes"))

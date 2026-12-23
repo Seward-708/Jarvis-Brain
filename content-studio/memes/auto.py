@@ -33,7 +33,7 @@ def write_picked(say):
     left = []
     for x in json.loads(PICKED.read_text()):
         try:
-            if "scenes" in x:
+            if meme.whole(x):
                 say(f"To make: {brain.accept(x)}")
             else:
                 brain.complete(f"{x['caption']}. {x.get('action', '')}", say)
@@ -152,7 +152,7 @@ def one():
         say(f"{MAX_WAITING-room} videos already wait for your answer, so nothing new was made.")
     else:
         # yesterday's unfinished stories first; one that needs the owner's choice is not tried again
-        todo = [i for i in by("takes")+by("new") if "scenes" in meme.load(i) and not meme.problems(i) and not (WORK/i/"needs-you").exists()]
+        todo = [i for i in by("takes")+by("new") if meme.whole(meme.load(i)) and not meme.problems(i) and not (WORK/i/"needs-you").exists()]
         for i in todo[:min(c["stories_per_night"], room)]:
             say(f"Making {i}")
             try:
@@ -162,7 +162,7 @@ def one():
                 say(f"{i} FAILED: {e}")
         if not todo:
             say("No chosen story is left to make.")
-    if len([i for i in by("new") if "scenes" in meme.load(i)]) < c["stories_per_night"]:
+    if len([i for i in by("new") if meme.whole(meme.load(i))]) < c["stories_per_night"]:
         new_ideas(c, say)
     f = page(lines)
     with open(WORK/"auto.log", "a") as h:

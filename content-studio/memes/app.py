@@ -44,7 +44,7 @@ def one(i):
     except ValueError:
         m = {}
     final, ok = d/"final.mp4", meme.approved(i)
-    state = ("dropped" if (d/"dropped.txt").exists() else "posted" if len(posted) == len(meme.SITES) else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
+    state = ("dropped" if (d/"dropped.txt").exists() else "posted" if len(posted) == len(meme.SITES)+(m.get("kind") == "film") else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
              else "waiting" if final.exists() else "takes" if meme.takes(i) or list(d.glob("s*/take_t*.mp4")) else "new")
     out = {"id": i, "state": state, "posted": posted, "plan": {k: v for k, v in publisher.plan(i).items() if k in ("at", "sites")}, "takes": len(meme.takes(i)), **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
     if final.exists():
@@ -57,6 +57,11 @@ def one(i):
     bad = meme.problems(i)
     if bad:
         out["problem"] = "; ".join(bad)
+    if m.get("kind") == "film":
+        out["film"] = {**{k: m.get(k) for k in ("logline", "question", "cause", "turn", "belief", "links", "sources", "next")}, "chapters": [{"title": c["title"], "lines": [s["say"] for s in c["shots"]]} for c in m.get("chapters") or []] if not bad else []}
+        out["changed"], out["stuck"] = final.exists() and not bad and not story.fresh(i, m), (d/"needs-you").exists()
+        for k, f in (("short", "short.mp4"), ("thumb", "thumbnail.jpg")):
+            if final.exists() and (d/f).exists(): out[k] = f"/{k}/{meme.CHANNEL}/{i}?{(d/f).stat().st_mtime:.0f}"
     if "scenes" in m:
         out["story"] = {k: m[k] for k in brain.KEEP if k in m}
         out["changed"] = final.exists() and not bad and not story.fresh(i, m)
@@ -77,7 +82,7 @@ def channel(n):
         use(n)
         nums, w = numbers(), meme.WORK
         read = lambda f: json.loads(f.read_text()) if f.exists() else []
-        return {"id": n, "name": info["name"], "about": info["about"], "paused": channels.paused(n), "numbers": nums, "run": last_run(),
+        return {"id": n, "kind": info.get("kind") or "story", "name": info["name"], "about": info["about"], "paused": channels.paused(n), "numbers": nums, "run": last_run(),
                 "videos": [one(i) for i in meme.ids()], "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "upload": {"ready": publisher.ready(n), "to": publisher.targets(n), "times": publisher.times(n), "next": publisher.next_time()}, "views": brain.views(), "lessons": brain.read(brain.file("lessons.json"), {}).get("lessons", []), "plan": info, "learned": brain.learned()}
     except Exception as e:                    # one broken channel must not hide the others
         return {"id": n, "name": n, "about": "", "paused": False, "error": f"Could not read this channel: {e}", "numbers": [], "run": None, "videos": [], "ideas": [], "typed": [], "views": [], "lessons": [], "upload": {"ready": False, "to": {}, "times": [], "next": ""}, "plan": {}, "learned": {}}
@@ -257,12 +262,15 @@ def take_back(i):
 def do(what, n, q):
     """One button press. Runs under LOCK with the right channel selected."""
     i = str(q.get("id") or "")
-    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers", "posted", "stop_upload", "upload_again"}
+    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers", "posted", "stop_upload", "upload_again", "film_text"}
     if what in video and q.get("kind") != "idea" and i not in meme.ids():
         raise ValueError("That video is not in this channel.")
     if what == "go":                          # the one box
         t = " ".join(text(q, "thought", 1500).split())
-        start("make", n, t, ["story.py", "idea", "--", t], "typed:"+t)
+        if channels.info(n).get("kind") == "film":
+            start("write", n, "Looking into: "+t[:80], ["brain.py", "complete", "--", t], "typed:"+t)
+        else:
+            start("make", n, t, ["story.py", "idea", "--", t], "typed:"+t)
     elif what == "forget":
         story.typed(done=str(q.get("thought") or ""))
     elif what == "finish":
@@ -302,7 +310,7 @@ def do(what, n, q):
         brain.write(meme.QUEUE/f"{i}.json", script(q["story"], m) if "scenes" in m else {**m, **{k: text(q["story"], k, 1000) for k in ("title", "description")}})
     elif what == "accept":
         x, gone = take_idea(i)
-        if "scenes" not in x:
+        if not meme.whole(x):
             raise ValueError("This is an old short idea. Use 'Build a story from it'.")
         new = brain.accept(x); gone()
         if company.open_():
@@ -315,7 +323,7 @@ def do(what, n, q):
         brain.remember("refused", x, text(q, "why", need=False)); gone()
     elif what == "make":
         (meme.WORK/i/"needs-you").unlink(missing_ok=True)
-        start("make", n, f"Making {meme.load(i)['caption']}", ["story.py", "make", i, "--takes", str(max(1, min(12, int(q.get("takes") or 4))))], i)
+        start("make", n, f"Making {meme.load(i)['caption']}", ["story.py", "finish", i] if meme.load(i).get("kind") == "film" else ["story.py", "make", i, "--takes", str(max(1, min(12, int(q.get("takes") or 4))))], i)
     elif what == "redo":
         busy(i); story.redo(i, int(q["scene"]))
         start("make", n, f"Making {meme.load(i)['caption']}", ["story.py", "make", i], i)
@@ -326,7 +334,7 @@ def do(what, n, q):
             start("make", n, f"Making {m['caption']}", ["story.py", "make", i], i)
     elif what == "approve":
         m = meme.load(i)
-        if "scenes" in m and not story.fresh(i, m):
+        if meme.whole(m) and not story.fresh(i, m):
             raise ValueError("The script changed after this video was made. Press Make first.")
         at = publisher.time_of(q.get("when")) if publisher.ready(n) else None      # a wrong time must fail before the yes is saved
         if at:
@@ -393,8 +401,11 @@ def do(what, n, q):
         if sys.platform == "darwin":
             subprocess.run(["open", "-R", str(f)])
         return {"file": str(f)}
+    elif what == "film_text":
+        import film
+        return {"text": film.texts(meme.load(i), json.loads((meme.WORK/i/"plan.json").read_text()))[0]}
     elif what == "upload_page":                # a fixed list: the page can not open anything else
-        subprocess.run(["open" if sys.platform == "darwin" else "true", {"youtube": "https://www.youtube.com/upload", "tiktok": "https://www.tiktok.com/upload"}[q["site"]]])
+        subprocess.run(["open" if sys.platform == "darwin" else "true", {"youtube": "https://www.youtube.com/upload", "film": "https://www.youtube.com/upload", "tiktok": "https://www.tiktok.com/upload"}[q["site"]]])
     elif what == "stop":
         stop(str(q["job"]))
     else:
@@ -417,11 +428,15 @@ def media(kind, n, i, scene=None, seed=None):
     d = meme.channel_dir(n)/"work"/i
     if kind == "clip":
         return d/f"s{scene}"/f"take_t{seed}.mp4"
+    if kind in ("short", "thumb"):
+        return d/{"short": "short.mp4", "thumb": "thumbnail.jpg"}[kind]
     if kind == "sheet":
         return d/"sheet.jpg"
     v = d/"final.mp4"
     if kind == "video" or not v.exists():
         return v
+    if (d/"thumbnail.jpg").exists():
+        return d/"thumbnail.jpg"
     p = POSTERS/f"{n}--{i}-{v.stat().st_mtime:.0f}.jpg"
     if not p.exists():
         part = p.with_suffix(f".{threading.get_ident()}.jpg")
@@ -479,11 +494,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             files = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css")}
             if path in files:
                 return self.reply(200, (PAGE/files[path][0]).read_bytes(), files[path][1])
-            m = re.fullmatch(r"/(video|poster|sheet)/([a-z0-9-]+)/([a-z0-9-]+)", path) or re.fullmatch(r"/(clip)/([a-z0-9-]+)/([a-z0-9-]+)/(\d)/(\d+)", path)
+            m = re.fullmatch(r"/(video|poster|sheet|short|thumb)/([a-z0-9-]+)/([a-z0-9-]+)", path) or re.fullmatch(r"/(clip)/([a-z0-9-]+)/([a-z0-9-]+)/(\d)/(\d+)", path)
             f = media(*m.groups()) if m else None
             if not f or not f.exists():
                 return self.reply(404, b"Not found")
-            self.file(f, "video/mp4" if m[1] in ("video", "clip") else "image/jpeg")
+            self.file(f, "video/mp4" if m[1] in ("video", "clip", "short") else "image/jpeg")
         except (BrokenPipeError, ConnectionResetError):
             pass
         except Exception as e:

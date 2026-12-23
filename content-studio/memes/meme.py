@@ -81,6 +81,9 @@ def problems(i):
         m = load(i)
     except json.JSONDecodeError as e:
         return [f"the file is not valid JSON ({e})"]
+    if m.get("kind") == "film":               # a long film; film.py makes these
+        import film
+        return film.check(m)
     if "scenes" in m:                         # a story with scenes; story.py makes these
         import story
         return story.check(m)
@@ -101,6 +104,11 @@ def problems(i):
     if not 0.02 <= m.get("caption_y", 0.07) <= 0.8:
         bad.append("caption_y must be between 0.02 and 0.8")
     return bad
+
+
+def whole(m):
+    """A story with scenes or a film, not an old one-shot clip."""
+    return "scenes" in m or m.get("kind") == "film"
 
 
 def frames(sec):
@@ -269,6 +277,9 @@ def technical(i):
     if not p:
         return ["no finished video"]
     bad = []
+    is_film = load(i).get("kind") == "film"
+    if is_film:                               # film.py measured the whole film right after making it
+        return bad_film(i, p)
     if (p["w"], p["h"]) != (OUT_W, OUT_H):
         bad.append(f"wrong size {p['w']}x{p['h']}")
     if not p["audio"]:
@@ -285,9 +296,19 @@ def technical(i):
     return bad
 
 
+def bad_film(i, p):
+    bad = [] if (p["w"], p["h"]) == (1920, 1080) else [f"wrong size {p['w']}x{p['h']}"]
+    if not p["audio"]:
+        bad.append("no sound track")
+    need = ["plan.json"]+(["short.mp4"] if load(i).get("short") else [])+(["thumbnail.jpg"] if load(i).get("thumb") else [])
+    return bad+[f"{f} is missing" for f in need if not (WORK/i/f).exists()]
+
+
 def fingerprint(i):
     h = hashlib.sha256((QUEUE/f"{i}.json").read_bytes())
-    h.update((WORK/i/"final.mp4").read_bytes())
+    for f in ("final.mp4", "short.mp4", "thumbnail.jpg"):
+        if f == "final.mp4" or (WORK/i/f).exists():
+            h.update((WORK/i/f).read_bytes())
     return h.hexdigest()
 
 
@@ -307,7 +328,7 @@ def approve(i, words):
     if not (WORK/i/"final.mp4").exists():
         die("nothing to approve yet")
     bad = problems(i) + technical(i)
-    if "scenes" in load(i):
+    if whole(load(i)):
         import story
         if not story.fresh(i, load(i)):
             bad.append("the script or a clip changed after this video was made; make it again first")
@@ -335,6 +356,10 @@ def pack(i):
     if dest.exists():
         shutil.rmtree(dest)                   # never mix an older version in
     dest.mkdir(parents=True)
+    if m.get("kind") == "film":
+        import film
+        film.pack(i, dest)
+        print(f"Ready to upload: {dest}"); return
     shutil.copy2(WORK/i/"final.mp4", dest/f"{i}.mp4")
     (dest/"text-to-paste.txt").write_text(
         f"YOUTUBE TITLE\n{m['title']}\n\nYOUTUBE DESCRIPTION\n{m['description']}\n\nTIKTOK CAPTION\n{m['description']}\n\n"
@@ -354,7 +379,12 @@ def posted(i):
         for x in csv.DictReader(open(r)):
             if x["meme"] == i:
                 on.setdefault(x["site"], x["date"])
-    return {k: on[k] for k in SITES if k in on}
+    return {k: on[k] for k in places(i) if k in on}
+
+
+def places(i):
+    """A film goes to YouTube by hand. Its short goes to both places."""
+    return ("film", *SITES) if load(i).get("kind") == "film" else SITES
 
 
 def mark_posted(i, site):
@@ -362,7 +392,7 @@ def mark_posted(i, site):
     if not (READY/i).exists():
         die(f"{i} is not approved and packed")
     (WORK/i/"posted.json").write_text(json.dumps({**posted(i), site: str(datetime.date.today())}))
-    left = [k for k in SITES if k not in posted(i)]
+    left = [k for k in places(i) if k not in posted(i)]
     print(f"Saved. Still to upload: {', '.join(left)}" if left else "Saved. It is on both.")
 
 
@@ -395,10 +425,10 @@ def results():
 def night(chosen, n, hq, hours):
     c, todo = config(), ids(chosen)
     if not chosen:
-        todo = [i for i in todo if "scenes" not in load(i)]
+        todo = [i for i in todo if not whole(load(i))]
     for i in todo:
-        if "scenes" in load(i):
-            die(f"{i} is a story: use story.py make {i}")
+        if whole(load(i)):
+            die(f"{i} is a story: use story.py finish {i}")
         if problems(i):
             die(f"{i}: " + "; ".join(problems(i)))
     end, fails, WORKLOG = time.time()+hours*3600, 0, WORK/"night.log"
@@ -443,8 +473,15 @@ def doctor():
         import PIL; line(True, "Pillow"); font(40); line(True, "bold font")
     except ImportError:
         line(False, "Pillow")
-    line(os.access(path(c["ltx"]), os.X_OK), f"LTX program: {c['ltx']}")
-    line(Path(path(c["model"])).exists(), f"LTX model: {c['model']}")
+    import channels, film
+    kinds = [channels.info(n).get("kind") for n in channels.active()]
+    if any(k != "film" for k in kinds):       # only the cat videos need the video model
+        line(os.access(path(c["ltx"]), os.X_OK), f"LTX program: {c['ltx']}")
+        line(Path(path(c["model"])).exists(), f"LTX model: {c['model']}")
+    if "film" in kinds:
+        for t in film.ready():
+            line(False, t)
+        if not film.ready(): line(True, "film voice and film browser")
     if c.get("gpu_lock"):
         line(os.access(path(c["gpu_lock"]), os.X_OK), f"GPU lock: {c['gpu_lock']}")
     free = shutil.disk_usage(HERE).free/1e9
@@ -458,7 +495,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = a.add_subparsers(dest="cmd", required=True)
     s.add_parser("doctor"); s.add_parser("status"); s.add_parser("results")
-    x = s.add_parser("posted"); x.add_argument("id"); x.add_argument("site", choices=SITES)
+    x = s.add_parser("posted"); x.add_argument("id"); x.add_argument("site", choices=(*SITES, "film"))
     x = s.add_parser("log"); x.add_argument("id"); x.add_argument("site", choices=["youtube", "tiktok"])
     x.add_argument("views", type=int); x.add_argument("watched", type=float)
     x = s.add_parser("check"); x.add_argument("ids", nargs="*")

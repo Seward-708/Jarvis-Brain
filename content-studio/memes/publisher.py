@@ -190,13 +190,14 @@ def schedule(i, at):
 # --- the work ---
 def body(i, s, at, asset):
     m = meme.load(i)
+    if m.get("kind") == "film": m = m["short"]            # Buffer takes the short; the owner uploads the long film on YouTube
     text, title = (re.sub(r"[<>]", "", m[k]).strip() for k in ("description", "title"))
     meta = {"youtube": {"title": title[:100], "categoryId": "24", "privacy": "public", "madeForKids": False, "isAiGenerated": True, "type": "short"}} if s["site"] == "youtube" else {"tiktok": {"isAiGenerated": True}}
     return {"channelId": s["channel"], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": at, "text": text, "assets": [{"video": {"id": asset}}], "metadata": meta}
 
 
 def upload(i, org):
-    data, b64 = (meme.READY/i/f"{i}.mp4").read_bytes(), lambda t: base64.b64encode(t.encode()).decode()
+    data, b64 = next(f for f in (meme.READY/i/f"{i}-short.mp4", meme.READY/i/f"{i}.mp4") if f.exists()).read_bytes(), lambda t: base64.b64encode(t.encode()).decode()
     if len(data) > 95e6:
         raise Refused("The file is larger than 95 MB.")
     a = http(UPLOADS, data, KEY.read_text().strip(), **{"Tus-Resumable": "1.0.0", "Content-Type": "application/offset+octet-stream", "Upload-Length": str(len(data)),

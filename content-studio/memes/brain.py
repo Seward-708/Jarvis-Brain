@@ -138,6 +138,9 @@ def facts(skip=""):
 
 def faults(x):
     """What is missing. Python checks this, so an incomplete story can never reach the owner."""
+    if x.get("kind") == "film":
+        import film
+        return film.check(x)
     return story.check(x)+[f"no {k}" for k in ("truth", "share") if len(str(x.get(k) or "")) < 4]+(["the name is longer than 45 letters"] if len(str(x.get("caption"))) > 45 else [])
 
 
@@ -186,6 +189,9 @@ def repair(ideas):
 
 
 def think(wish="", want=5, say=print):
+    if channels.info(meme.CHANNEL).get("kind") == "film":
+        import filmbrain
+        return filmbrain.think(wish, say=say)
     old = read(meme.WORK/"ideas.json", [])
     say("Writing 8 complete stories.")
     first = tidy(ask(f"You are the WRITER of funny, complete stories for a short-video channel.\n\n{about()}\n{facts()}\n" + (f"THE OWNER ASKS FOR: {wish}\n" if wish else "") +
@@ -215,6 +221,9 @@ def think(wish="", want=5, say=print):
 
 
 def complete(thought, say=print):
+    if channels.info(meme.CHANNEL).get("kind") == "film":
+        import filmbrain
+        return filmbrain.think(thought, 1, say, mine=True)
     say("Building your story.")
     got = tidy(ask(f"You are the WRITER of funny, complete stories for a short-video channel. The owner has a rough thought. Keep its heart; build the story around it.\n\n{about()}\n{facts()}\nTHE OWNER'S THOUGHT: {thought}\n\nWrite 3 different complete versions of it. {FIT} Answer with only a JSON list of 3 stories, each shaped like this: {SHAPE}"))
     if not got:
@@ -276,7 +285,7 @@ def room(thought, say=print):
 def describe(i, say=print):
     m = meme.load(i)
     others = [meme.load(x).get("description", "") for x in meme.ids() if x != i and not meme.problems(x)]
-    got = ask(f"Write a new upload title and description for one short video.\n\n{about()}\nCaption on the video: {m['caption']}\nWhat happens: {m.get('logline') or m['prompt']}\nDo not repeat or vary these descriptions: {json.dumps(others, ensure_ascii=False)}\n"
+    got = ask(f"Write a new upload title and description for one short video.\n\n{about()}\nCaption on the video: {m['caption']}\nWhat happens: {m.get('logline') or m.get('prompt')}\nDo not repeat or vary these descriptions: {json.dumps(others, ensure_ascii=False)}\n"
               'Add to the joke, do not explain it. Answer with only one JSON object: {"title": "...", "description": "one or two sentences, a blank line, then 3 to 5 hashtags"}')
     if not all(isinstance(got.get(k), str) and got[k].strip() for k in ("title", "description")):
         raise RuntimeError("no title or description came back")
@@ -289,6 +298,9 @@ def change(kind, i, wish, say=print, note=True, only=0):
     """The owner says in plain words what must be different. Works on a new story (kind idea) and on a chosen one (kind story)."""
     ideas = read(meme.WORK/"ideas.json", [])
     x = next((x for x in ideas if key(x) == i), None) if kind == "idea" else meme.load(i)
+    if kind != "idea" and x.get("kind") == "film":
+        import filmbrain
+        return filmbrain.change(i, wish, say)
     if not x or "scenes" not in x:
         raise RuntimeError("that story is not there any more")
     say("Changing the story.")
@@ -324,7 +336,11 @@ def accept(x, liked=True):
     n = 2
     while (meme.QUEUE/f"{i}.json").exists() or (meme.WORK/i).exists():
         i, n = f"{base}-{n}", n+1
-    write(meme.QUEUE/f"{i}.json", {k: x[k] for k in KEEP if k in x})
+    if x.get("kind") == "film":
+        import filmbrain
+        write(meme.QUEUE/f"{i}.json", {"kind": "film", **{k: x[k] for k in filmbrain.IDEA if k in x}})
+    else:
+        write(meme.QUEUE/f"{i}.json", {k: x[k] for k in KEEP if k in x})
     if liked:
         remember("liked", x)
     return i
@@ -343,6 +359,8 @@ def research(say=print):
 
 
 def fresh_research():
+    if channels.info(meme.CHANNEL).get("kind") == "film":
+        return True                            # the film researcher looks for itself, with every idea
     d = read(file("research.json"), {}).get("date")
     return bool(d) and (datetime.date.today()-datetime.date.fromisoformat(d)).days < 14
 
