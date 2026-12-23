@@ -72,3 +72,8 @@ On a Mac where Pillow is only in LTX's Python, use that Python instead of `pytho
 - Never automate a browser to post. Uploads go only through `publisher.py`, only after the owner's yes. Never use MiniMax H3 here: its free licence excludes the US.
 - Do not write "smartphone", "TikTok" or "vertical video" in a prompt: the model then draws fake usernames.
 - A story needs a question, an action with a visible result, and an ending nobody expected. See BRAIN.md.
+
+## Your phone
+
+In Channel Studio open Growth, press the phone at the top, then "Switch it on", and scan the code. The phone shows the same dashboard, live from the Mac, on the same Wi-Fi. No account and no cloud.
+A phone gets in only with its own secret (`phone.py`). Remove a phone, or switch it off, on the same page. Use it on your home Wi-Fi, not on public Wi-Fi: the connection is not encrypted.

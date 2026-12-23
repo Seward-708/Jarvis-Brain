@@ -3,13 +3,13 @@
 
   app.py [--port 8765] [--browser] [--no-open | --serve]
 
-It runs only on this Mac. The owner's click is the owner's yes. After the yes to a video, publisher.py uploads it at the chosen time.
+It runs only on this Mac. The owner's own phone can be linked to it at home (phone.py). The owner's click is the owner's yes. After the yes to a video, publisher.py uploads it at the chosen time.
 The work runs in a server without a window (--serve), so closing the window stops nothing. It ends by itself when nothing is left to do.
 """
 import argparse, collections, csv, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-import auto, brain, brands, channels, company, growth, helper, machine, meme, publisher, story
+import auto, brain, brands, channels, company, growth, helper, machine, meme, phone, publisher, story
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.mkdtemp(prefix="channel-watch-"))
@@ -454,23 +454,52 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def reply(self, code, body=b"", kind="text/plain; charset=utf-8", **extra):
         self.send_response(code)
         for k, v in {"Content-Type": kind, "Content-Length": len(body), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-                     "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src data:; frame-ancestors 'none'", **extra}.items():
-            self.send_header(k.replace("_", "-"), str(v))
+                     "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src data:; frame-ancestors 'none'", **{k.replace("_", "-"): v for k, v in extra.items()}}.items():
+            self.send_header(k, str(v))
         self.end_headers()
         self.wfile.write(body)
 
+    guest = property(lambda self: isinstance(self.server, Door))         # it came over the Wi-Fi, so it must be a linked phone
+
+    def visitor(self):
+        """The linked phone that asks, or nothing."""
+        return phone.known(phone.token(self.headers.get("Cookie")))
+
+    def door(self, post=False):
+        """Everything that comes over the Wi-Fi passes here first. True: it may go on to the studio."""
+        path, agent, w, html = unquote(urlsplit(self.path).path), self.headers.get("User-Agent", ""), self.wfile, "text/html; charset=utf-8"
+        if not phone.saved()["on"] or not phone.near(self.client_address[0]) or not phone.host_ok(self.headers.get("Host", "")): self.close_connection = True; self.reply(403, b"No."); return False      # also for a connection that is still open
+        m = re.fullmatch(r"/(pair|enter)/([\w-]{16,80})", path)
+        def inside(t, to): self.reply(303, Location=to, Set_Cookie=f"{phone.COOKIE}={t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000")
+        if m and m[1] == "pair" and not post: self.reply(200, phone.pair_page(m[2]), html)
+        elif m and m[1] == "pair": t = phone.link(m[2], agent); inside(t, "/hello") if t else self.reply(200, phone.pair_page(""), html)
+        elif m and not post and phone.known(m[2]): inside(m[2], "/growth")
+        elif path in ("/growth.css", "/font.css", "/icon.png") and not post: return True
+        elif not self.visitor(): self.reply(403, phone.stranger(), html)
+        elif path == "/hello": self.reply(200, phone.hello(agent), html)
+        elif path == "/app.webmanifest": self.reply(200, json.dumps(phone.manifest(phone.token(self.headers.get("Cookie")))).encode(), "application/manifest+json")
+        elif path == "/" and "studio" not in urlsplit(self.path).query: self.reply(303, Location="/growth")
+        else: return True
+        return False
+
     def trusted(self):
         LAST["seen"] = time.time()
+        if self.guest: return "X-Key" in self.headers and bool(self.visitor())      # another website can not send this header
         return secrets.compare_digest(self.headers.get("X-Key", ""), KEY)
 
     def do_POST(self):
-        size = int(self.headers.get("Content-Length") or 0)
-        if self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost") or not self.trusted() or size > 200_000:
+        size = int(self.headers.get("Content-Length") or 0) if (self.headers.get("Content-Length") or "0").isdigit() else 1 << 30
+        if self.guest and urlsplit(self.path).path != "/do": self.close_connection = True; self.door(True); return
+        if (not phone.near(self.client_address[0]) or not phone.host_ok(self.headers.get("Host", "")) if self.guest else self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost")) or not self.trusted() or size > 200_000:
             self.close_connection = True
             return self.reply(403, b"Not allowed.")
         try:
             q = json.loads(self.rfile.read(size))
             what, n = str(q["do"]), str(q.get("channel") or meme.CATS)
+            if self.guest and what in phone.MAC_ONLY: raise ValueError("Do this on your Mac.")
+            if what in ("phone", "phone_code", "phone_unlink"):
+                out = door_switch(q.get("on") is True) if what == "phone" else {"code": phone.invite()} if what == "phone_code" else phone.unlink(str(q["id"]))
+                return self.reply(200, json.dumps({"ok": True, **(out or {})}).encode(), "application/json")
             if n not in channels.names():
                 raise ValueError("There is no such channel.")
             if what == "growth_add":
@@ -492,7 +521,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.reply(code, json.dumps(out, ensure_ascii=False).encode(), "application/json")
 
     def do_GET(self):
-        if self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost"):
+        if self.guest:
+            if not self.door(): return
+        elif self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost"):
             return self.reply(403, b"This page only works on this Mac.")   # stops other websites from reading it
         path = unquote(urlsplit(self.path).path)
         try:
@@ -505,6 +536,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.reply(403, b"Open this from the Channel Studio app.")
                 with LOCK: chans = [channel(n) for n in channels.names()]; use(meme.CATS)
                 out = growth.data(chans); out["team"] = growth.team(chans, {**company.state(), "diary": brain.read(company.DIARY, []), "times": brain.read(company.TIMES, {})}, jobs())
+                out["chat"], out["hermes"], out["phone"] = helper.state(), HERMES["state"], None if self.guest else phone.state()
                 out["adding"] = [{"id": j["id"], "label": j["label"], "state": j["state"], "line": (j["lines"] or ["It starts in a moment."])[-1].removeprefix("STOP: "), "at": j.get("ended") or j["since"]} for j in jobs() if j["about"] == "new-channel"][:3]
                 return self.reply(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
             if path == "/machine":
@@ -515,9 +547,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             m = re.fullmatch(r"/kit/([a-z0-9-]+)-(profile|banner)", path)
             if m and (f := brands.art(m[1], m[2])):
                 return self.file(f, "image/png" if m[2] == "profile" else "image/jpeg")
-            files = {"/growth": ("growth.html", "text/html; charset=utf-8"), "/growth.js": ("growth.js", "text/javascript"), "/growth.css": ("growth.css", "text/css"), "/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css")}
+            files = {"/growth": ("growth.html", "text/html; charset=utf-8"), "/growth.js": ("growth.js", "text/javascript"), "/growth.css": ("growth.css", "text/css"), "/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css"), "/icon.png": ("icon.png", "image/png")}
             if path in files:
-                return self.reply(200, (PAGE/files[path][0]).read_bytes(), files[path][1])
+                b = (PAGE/files[path][0]).read_bytes()
+                if self.guest and b.startswith(b"<!doctype html>"): b = b.replace(b'<html lang="en">', b'<html lang="en" data-phone>', 1).replace(b"<title>", b'<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials"><link rel="apple-touch-icon" href="/icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Studio"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>', 1)
+                return self.reply(200, b, files[path][1])
             m = re.fullmatch(r"/(video|poster|sheet|short|thumb)/([a-z0-9-]+)/([a-z0-9-]+)", path) or re.fullmatch(r"/(clip)/([a-z0-9-]+)/([a-z0-9-]+)/(\d)/(\d+)", path)
             f = media(*m.groups()) if m else None
             if not f or not f.exists():
@@ -535,10 +569,43 @@ class Handler(http.server.BaseHTTPRequestHandler):
             a, b = (int(r[1]), min(int(r[2] or size-1), size-1)) if r[1] else (max(0, size-int(r[2])), size-1)
             if a > b:
                 return self.reply(416, Content_Range=f"bytes */{size}")
-        with open(f, "rb") as h:
-            h.seek(a)
-            body = h.read(b-a+1)
-        self.reply(206 if r else 200, body, kind, Accept_Ranges="bytes", **({"Content_Range": f"bytes {a}-{b}/{size}"} if r else {}))
+        with open(f, "rb") as h:              # in pieces, a long film is never in memory as a whole
+            h.seek(a); left = b-a+1
+            body = h.read(min(left, 1 << 20)); left -= len(body)
+            self.reply(206 if r else 200, body, kind, Content_Length=b-a+1, Accept_Ranges="bytes", **({"Content_Range": f"bytes {a}-{b}/{size}"} if r else {}))
+            while left > 0 and (body := h.read(min(left, 1 << 20))): self.wfile.write(body); left -= len(body)
+
+
+class Door(http.server.ThreadingHTTPServer):
+    """The second entrance, for the owner's linked phone on the same Wi-Fi."""
+    daemon_threads = True
+    def handle_error(self, *a): pass
+
+
+DOOR = {"at": None}
+
+
+def door_open():
+    if DOOR["at"]: return
+    p = phone.saved()["port"]
+    try: DOOR["at"] = Door(("0.0.0.0", p), type("Guest", (Handler,), {"timeout": 60}))
+    except OSError: raise ValueError(f"Another program on this Mac uses the entrance {p}.")
+    threading.Thread(target=DOOR["at"].serve_forever, daemon=True).start()
+
+
+def door_switch(on):
+    if on:
+        door_open()
+        try: phone.agent(True)
+        except ValueError: door_shut(); raise
+        phone.switch(True); DOOR["awake"] = DOOR.get("awake") or phone.awake()
+        return {"code": phone.invite()}
+    phone.switch(False); door_shut(); phone.agent(False)
+
+
+def door_shut():
+    if DOOR["at"]: DOOR["at"].shutdown(); DOOR["at"].server_close(); DOOR["at"] = None
+    if DOOR.get("awake"): DOOR.pop("awake").terminate()
 
 
 def alive(note):
@@ -605,9 +672,12 @@ if __name__ == "__main__":
     threading.Thread(target=ask_hermes, daemon=True).start()
     threading.Thread(target=s.serve_forever, daemon=True).start()
     print(f"Channel Studio: {url}", flush=True)
+    if phone.saved()["on"]:
+        try: door_open(); DOOR["awake"] = phone.awake()
+        except ValueError as e: print(e, flush=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit())
     try:
-        while not o.serve or time.time()-LAST["seen"] < 150 or any(LANES.values()) or any(WAIT.values()) or helper.NOW["busy"]:
+        while not o.serve or DOOR["at"] or time.time()-LAST["seen"] < 150 or any(LANES.values()) or any(WAIT.values()) or helper.NOW["busy"]:
             time.sleep(5)
     except KeyboardInterrupt:
         pass

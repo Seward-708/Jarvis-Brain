@@ -12,12 +12,9 @@ if APP.exists():
 C = APP/"Contents"
 (C/"MacOS").mkdir(parents=True); (C/"Resources").mkdir(); (C/"made-by-meme-studio").touch()
 
-S = 1024
-im = Image.new("RGBA", (S, S)); d = ImageDraw.Draw(im)
-d.rounded_rectangle((90, 90, 934, 934), 190, fill="#b8480c")
-d.polygon([(270, 500), (290, 235), (480, 380)], fill="#fff4ea"); d.polygon([(754, 500), (734, 235), (544, 380)], fill="#fff4ea")
-d.ellipse((250, 330, 774, 800), fill="#fff4ea")
-d.polygon([(455, 460), (455, 680), (640, 570)], fill="#b8480c")
+S, ART = 1024, HERE/"app/icon.png"           # the same picture as on the phone
+im, mask = Image.new("RGBA", (S, S)), Image.new("L", (824, 824))
+ImageDraw.Draw(mask).rounded_rectangle((0, 0, 823, 823), 185, fill=255); im.paste(Image.open(ART).convert("RGB").resize((824, 824), Image.LANCZOS), (100, 100), mask)
 im.save(C/"Resources/icon.icns")
 
 (C/"Info.plist").write_bytes(plistlib.dumps({"CFBundleName": "Channel Studio", "CFBundleDisplayName": "Channel Studio", "CFBundleIdentifier": "local.meme-studio.app", "CFBundleExecutable": "channel-studio",

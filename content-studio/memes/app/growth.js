@@ -3,6 +3,7 @@ const el = (tag, props = {}, ...kids) => { const { style, aria, ...p } = props, 
 const store = (k, v) => { try { return v === undefined ? sessionStorage[k] : sessionStorage[k] = v; } catch {} };
 if (location.hash.length > 9) { store("key", location.hash.slice(1)); history.replaceState(null, "", "/growth"); }
 const KEY = store("key") || "";
+const PHONE = "phone" in document.documentElement.dataset, HOME = PHONE ? "/?studio" : "/", GONE = PHONE ? "Your Mac does not answer. Is it awake, and is this phone on the same Wi-Fi?" : "Channel Studio does not answer. Open it again.";
 let D = null, view = store("growth") || "", timer, seen = "";
 const day = s => new Date(s + "T12:00:00"), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const short = s => day(s).toLocaleDateString("en-US", { month: "short", day: "numeric" }), long = s => day(s).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
@@ -18,21 +19,21 @@ async function send(what, more, said) {
   try {
     const r = await fetch("/do", { method: "POST", headers: { "X-Key": KEY }, body: JSON.stringify({ do: "growth_" + what, ...more }) }), j = await r.json();
     if (!j.ok) return tell(j.why); if (said) tell(said); seen = ""; await load(); return true;
-  } catch { tell("Channel Studio does not answer. Open it again."); }
+  } catch { tell(GONE); }
 }
 async function load() {
   try {
     const r = await fetch("/growth-data", { headers: { "X-Key": KEY } }); if (!r.ok) throw new Error(await r.text());
     const t = await r.text(); if (t === seen) return; if (seen && (view.startsWith("edit:") || view === "new" && $("newbox")?.value)) { D = JSON.parse(t); return view === "new" && adding(); }
-    if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName) && seen && view !== "team") return;
+    if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName) && seen && !["team", "yes", "chat"].includes(view)) return;
     seen = t; D = JSON.parse(t); draw();
-  } catch (e) { if (!D) $("main").replaceChildren(el("p", { className: "wait" }, e.message.includes("fetch") ? "Channel Studio does not answer. Open it again." : e.message)); }
+  } catch (e) { if (!D) $("main").replaceChildren(el("p", { className: "wait" }, e instanceof TypeError ? GONE : e.message.startsWith("<") ? "This phone is not linked any more. Scan a new code on your Mac." : e.message)); }
 }
 async function studio(what, c, more, said) {                  // the buttons of Channel Studio itself
   try {
     const r = await fetch("/do", { method: "POST", headers: { "X-Key": KEY }, body: JSON.stringify({ do: what, channel: c.id, ...more }) }), j = await r.json();
-    if (!j.ok) return tell(j.why); tell(said); seen = ""; await load(); return true;
-  } catch { tell("Channel Studio does not answer. Open it again."); }
+    if (!j.ok) return tell(j.why); if (said) tell(said); seen = ""; await load(); return j;
+  } catch { tell(GONE); }
 }
 const asked = new Set();                                      // the answer takes minutes; the button must not invite a second click
 const give = (c, o) => {
@@ -122,11 +123,11 @@ function rest() {
   const T = D.team, on = new Set(T.run.map(x => ROLE[x.who] || x.who));
   return [el("div", { className: "two" }, el("section", { className: "glass card" }, el("h2", {}, "What was done"), T.diary.length ? el("ul", { className: "todo" }, T.diary.slice(0, 12).map(x => el("li", {}, face(x.channel), el("div", {}, el("b", {}, x.title || T.names[x.channel]), el("small", {}, `${ROLE[x.who] || x.who}: ${x.what}`)), el("small", {}, ago(x.at))))) : el("p", {}, "Every finished step is written here.")),
       el("div", { className: "stack" }, el("section", { className: "glass card" }, el("h2", {}, "Next in line"), T.line.length ? el("ul", { className: "todo" }, T.line.map(x => el("li", {}, face(x.channel), el("div", {}, el("b", {}, x.title), el("small", {}, T.names[x.channel])), T.open ? "" : btn("Make it now", () => studio("make", { id: x.channel }, { id: x.id }, "The team makes it."))))) : el("p", {}, "Nothing. Choose an idea, then it stands here.")),
-        el("section", { className: "glass card" }, el("h2", {}, "The team"), el("ul", { className: "crew" }, CREW.map(([n, w]) => el("li", { className: on.has(n) ? "on" : "" }, el("i"), el("div", {}, el("b", {}, n), el("small", {}, on.has(n) ? "Working now" : w))))))))];
+        PHONE && el("a", { className: "act", href: HOME }, "Scripts, uploads and settings"), el("section", { className: "glass card" }, el("h2", {}, "The team"), el("ul", { className: "crew" }, CREW.map(([n, w]) => el("li", { className: on.has(n) ? "on" : "" }, el("i"), el("div", {}, el("b", {}, n), el("small", {}, on.has(n) ? "Working now" : w))))))))];
 }
 function answers() {
   const T = D.team;
-  return [(T.choose === "owner" ? T.ideas : T.ideas.filter(x => !D.channels.some(c => c.id === x.channel))).map(x => el("section", { className: "glass card" }, el("div", { className: "tag" }, face(x.channel), el("span", {}, T.names[x.channel])), el("h2", {}, `${x.n} ${x.n === 1 ? "idea waits" : "ideas wait"} for your answer`), el("div", { className: "acts" }, D.channels.some(c => c.id === x.channel) ? btn("Read and choose", () => go(x.channel), "act main") : el("a", { className: "act main", href: "/" }, "Read and choose")))),
+  return [(T.choose === "owner" ? T.ideas : T.ideas.filter(x => !D.channels.some(c => c.id === x.channel))).map(x => el("section", { className: "glass card" }, el("div", { className: "tag" }, face(x.channel), el("span", {}, T.names[x.channel])), el("h2", {}, `${x.n} ${x.n === 1 ? "idea waits" : "ideas wait"} for your answer`), el("div", { className: "acts" }, D.channels.some(c => c.id === x.channel) ? btn("Read and choose", () => go(x.channel), "act main") : el("a", { className: "act main", href: HOME }, "Read and choose")))),
     T.wait.map(x => {
       const c = { id: x.channel }, wish = el("textarea", { rows: 3, placeholder: "At 1:20 the mirror is too dark. Make the ending shorter." });
       return el("section", { className: "glass card answer" }, el("div", { className: "tag" }, face(x.channel), el("span", {}, T.names[x.channel])), el("h2", {}, x.title), el("div", { className: x.kind === "stuck" ? "stack" : "seat" }, el("div", { className: "stack" }, x.kind === "stuck" ? el("p", {}, "The team could not make this one well enough.") : [el("video", { src: x.video, poster: x.poster || "", controls: true, playsInline: true, preload: "none" }), x.short && el("details", {}, el("summary", {}, "Watch the Short"), el("video", { className: "tall", src: x.short, controls: true, playsInline: true, preload: "none" }))]),
@@ -135,11 +136,44 @@ function answers() {
     })];
 }
 function teamPage() {                                         // the live part moves; a playing video and a half written answer stay untouched
-  const sig = JSON.stringify([D.team.wait, D.team.ideas, D.team.choose]), old = $("waits"), l = el("div", { id: "live", className: "stack" }, live()), r = el("div", { id: "rest", className: "stack" }, rest()), move = () => { if (document.activeElement?.tagName === "SELECT") return; $("live").replaceWith(l); $("rest").replaceWith(r); };
-  if (old?.sig === sig) return move();
-  if (old && (/TEXTAREA/.test(document.activeElement?.tagName) || [...old.querySelectorAll("textarea")].some(t => t.value.trim()) || [...old.querySelectorAll("video")].some(v => !v.paused))) return move();
-  const a = answers().flat(9), w = el("div", { id: "waits", className: "stack" }, a.length && el("h2", { className: "sub" }, "It waits for you"), el("div", { className: "stack" }, a)); w.sig = sig; if (!a.length) w.hidden = true;
-  $("main").replaceChildren(l, mac(), w, r); watch();
+  const w = waits(), l = el("div", { id: "live", className: "stack" }, live()), r = el("div", { id: "rest", className: "stack" }, rest()), move = () => { if (document.activeElement?.tagName === "SELECT") return; $("live").replaceWith(l); $("rest").replaceWith(r); };
+  if (!w && $("live")) return move();
+  $("main").replaceChildren(l, mac(), w || $("waits"), r); watch();
+}
+function waits() {                                            // null: nothing changed, or the owner is just watching or writing
+  const sig = JSON.stringify([D.team.wait, D.team.ideas, D.team.choose, view]), old = $("waits");
+  if (old && (old.sig === sig || /TEXTAREA/.test(document.activeElement?.tagName) || [...old.querySelectorAll("textarea")].some(t => t.value.trim()) || [...old.querySelectorAll("video")].some(v => !v.paused))) return null;
+  const a = answers().flat(9), w = el("div", { id: "waits", className: "stack" }, a.length > 0 && view === "team" && el("h2", { className: "sub" }, "It waits for you"), el("div", { className: "stack" }, a)); w.sig = sig; if (!a.length) w.hidden = true; return w;
+}
+const open = () => D.team.wait.length + (D.team.choose === "owner" ? D.team.ideas : D.team.ideas.filter(x => !D.channels.some(c => c.id === x.channel))).length;
+function yesPage() {
+  const n = open(), w = waits(), top = el("div", { className: "top", id: "yestop" }, el("h1", {}, n ? `${n} ${n === 1 ? "waits" : "wait"} for your yes` : "Nothing waits for you"), el("p", {}, n ? "Watch it with the sound on. Then say yes, or tell the team what to change." : D.team.run.length ? "The team is working. The next finished video appears here." : D.team.open ? "The team looks for work by itself. The next finished video appears here." : "The team is off. Switch it on under Team."));
+  if (!w && $("yestop")) return $("yestop").replaceWith(top); $("main").replaceChildren(top, w || $("waits"));
+}
+function chatPage() {
+  const h = D.chat, old = $("talk"), sig = JSON.stringify([h.said, h.ask, h.busy, D.hermes]); if (old?.sig === sig) return;
+  const t = el("textarea", { id: "saybox", rows: 1, placeholder: "What should I do now?", aria: { label: "Message to the assistant" }, value: $("saybox")?.value || "" }), was = document.activeElement?.id === "saybox";
+  const c = D.channels[0], say = async w => { const x = (w || t.value).trim(); if (!x) return; t.value = ""; if (!await studio("say", c, { text: x })) $("saybox").value = x; }, off = D.hermes === "missing" ? "Hermes is not installed on the Mac." : D.hermes === "off" ? "The assistant is not running on the Mac." : "";
+  const box = el("div", { id: "talk", className: "stack" }, off && el("section", { className: "glass card" }, el("p", {}, off)), !h.said.length && el("div", { className: "top" }, el("h1", {}, "What do you need?"), el("p", {}, "Your assistant knows your channels. It asks before it changes anything."), el("div", { className: "acts" }, ["What should I do now?", "What is running?", "Which video works best?"].map(x => btn(x, () => say(x))))),
+    el("div", { className: "talk" }, h.said.map(m => [el("p", { className: "msg " + m.who }, m.text), m.videos?.length > 0 && btn("See what waits", () => go("yes"))]), h.ask ? el("section", { className: "glass card" }, el("h2", {}, "It wants to do this"), el("p", {}, h.ask.text), el("div", { className: "acts" }, btn("Yes", () => studio("answer", c, { id: h.ask.id, yes: true }), "act main"), btn("No", () => studio("answer", c, { id: h.ask.id, yes: false })))) : h.busy && el("div", { className: "bar" }, el("p", { className: "msg" }, "Thinking on your Mac."), btn("Stop", () => studio("hush", c)))),
+    el("form", { className: "say glass", onsubmit: e => { e.preventDefault(); say(); } }, t, el("button", { className: "act main", disabled: h.busy }, "Send")), h.said.length > 0 && !h.busy && btn("Start a new chat", () => studio("new_chat", c)));
+  box.sig = sig; $("main").replaceChildren(box); if (was) t.focus({ preventScroll: true }); if (h.said.length && !old?.said || old && old.said !== h.said.length) setTimeout(() => scrollTo(0, 1e6)); box.said = h.said.length;
+}
+let code = null;
+function phonePage() {
+  const P = D.phone, c = D.channels[0], fresh = code && code.until > Date.now() / 1000, sig = JSON.stringify([P, fresh && code.url]); if ($("phones")?.sig === sig) return;
+  const ask = async (what, more, said) => { const j = await studio(what, c, more, said); if (j) { code = j.code || (what === "phone_unlink" ? code : null); const o = $("phones"); if (o) o.sig = ""; draw(); } };
+  const svg = q => { const n = q.length, s = el("div", { className: "qr", role: "img", aria: { label: "Code to link your phone" } }); s.innerHTML = `<svg viewBox="-4 -4 ${n + 8} ${n + 8}" shape-rendering="crispEdges"><path d="${q.map((r, y) => [...r].map((b, x) => b === "1" ? `M${x} ${y}h1v1h-1z` : "").join("")).join("")}"/></svg>`; return s; };
+  const box = el("div", { id: "phones", className: "stack" }, el("div", { className: "top" }, el("h1", {}, "Your phone"), el("p", {}, P.on ? "It shows the same channels, team and videos, live from this Mac. Both must be on the same Wi-Fi." : "Link your phone once. It then shows the same channels, team and videos, live from this Mac. Free, with no account."), !P.on && el("div", { className: "acts" }, btn("Switch it on", () => ask("phone", { on: true }), "act main"))),
+    P.on && el("div", { className: "two" }, el("section", { className: "glass card" }, el("h2", {}, fresh ? "Scan this with the camera of your phone" : "Link a phone"), fresh ? [svg(code.qr), el("p", {}, "It works once, for ten minutes. Then add the page to your home screen."), el("details", {}, el("summary", {}, "The code does not open"), el("p", {}, "Type this address on the phone instead. If the Mac asks whether Python may accept connections, press Allow."), el("p", { className: "addr" }, code.other))] : el("p", {}, "The code works once, for ten minutes."), el("div", { className: "acts" }, btn(fresh ? "New code" : "Show the code", () => ask("phone_code"), fresh ? "act" : "act main"))),
+      el("section", { className: "glass card" }, el("h2", {}, "Linked phones"), P.phones.length ? el("ul", { className: "todo" }, P.phones.map(p => el("li", { className: "plain" }, el("div", {}, el("b", {}, p.name), el("small", {}, `Last seen ${ago(p.seen)}`)), btn("Remove", () => ask("phone_unlink", { id: p.id }, "Removed. It can not come in any more."))))) : el("p", {}, "None yet."), el("p", {}, "The Mac must be awake. While it is plugged in and open, it stays awake by itself. Lost your phone? Remove it here."), el("div", { className: "acts" }, btn("Switch it off", () => ask("phone", { on: false }, "Off. No phone can come in."))))));
+  box.sig = sig; $("main").replaceChildren(box);
+}
+const ICON = { "": '<rect x="3.5" y="4" width="7.5" height="16" rx="2.2"/><rect x="14" y="4" width="6.5" height="6.5" rx="2"/><rect x="14" y="13.5" width="6.5" height="6.5" rx="2"/>', yes: '<circle cx="12" cy="12" r="8.6"/><path d="M8.3 12.3l2.6 2.6 4.8-5.4"/>', team: '<circle cx="9" cy="8.6" r="3.4"/><path d="M2.8 19.4c.4-3.6 2.9-5.6 6.2-5.6s5.8 2 6.2 5.6M16 5.600a3.100 3.100 0 0 1 0 6M18.200 14.400c1.800.8 2.800 2.500 3 5"/>', chat: '<path d="M4 6.800C4 5.250 5.250 4 6.800 4h10.400C18.750 4 20 5.250 20 6.800v6.900c0 1.550-1.250 2.800-2.800 2.800H11l-4.600 3.600v-3.600C5 16.400 4 15.200 4 13.700z"/>' };
+function bar() {
+  const at = ["yes", "team", "chat"].includes(view) ? view : "", n = open();
+  $("bar").replaceChildren(...[["", "Channels"], ["yes", "Approve"], ["team", "Team"], ["chat", "Assistant"]].map(([v, t]) => { const i = el("span", { className: "ic" }), b = btn([i, el("span", {}, t)], () => go(v), ""); i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[v]}</svg>`; if (v === "yes" && n) i.append(el("em", { aria: { label: `${n} waiting` } }, n)); if (v === "team" && D.team.run.length) i.append(el("i", { className: "beat" })); if (v === at) b.setAttribute("aria-current", "page"); return b; }));
+  document.body.classList.toggle("deep", ["yes", "team", "chat"].includes(view));
 }
 
 function addPage() {
@@ -214,16 +248,21 @@ function one(c) {
     el("div", { className: "two" }, el("div", { className: "stack" }, left ? [setup, when, plan] : [makeNext, when, plan]), el("div", { className: "stack" }, left ? [makeNext, texts, nums, works] : [nums, works, texts, setup], ideas))];
 }
 function draw() {
-  if (!D) return; const c = D.channels.find(x => x.id === view), y = scrollY; const E = view.startsWith("edit:") && D.channels.find(x => x.id === view.slice(5)); if (!c && !E && !["team", "new"].includes(view)) view = "";
+  if (!D) return; const c = D.channels.find(x => x.id === view), y = scrollY; const E = view.startsWith("edit:") && D.channels.find(x => x.id === view.slice(5)); if (!c && !E && !["team", "new", "yes", "chat", ...(D.phone ? ["phone"] : [])].includes(view)) view = "";
   document.documentElement.style.setProperty("--c", c && dark.matches ? c.colors.right : c ? c.colors.back[0] : ""); if (!c) document.documentElement.style.removeProperty("--c");
   lamps(c || E ? [c || E] : D.channels);
   $("tabs").replaceChildren(...[null, { id: "team" }, ...D.channels].map(x => { const T = x?.id === "team", b = btn(T ? [D.team.run.length ? el("i", { className: "beat" }) : "", "Team"] : x ? [pic(x), el("span", {}, x.name)] : "All channels", () => go(x ? x.id : ""), x && !T ? "" : "word"); b.setAttribute("aria-current", (x ? x.id : "") === (E ? E.id : view)); if (x && !T) b.setAttribute("aria-label", x.name); return b; }));
   $("tabs").classList.toggle("many", D.channels.length > 4); $("add").setAttribute("aria-pressed", view === "new"); const cur = $("tabs").querySelector("[aria-current=true]"); if (cur) $("tabs").scrollLeft = cur.offsetLeft - ($("tabs").clientWidth - cur.offsetWidth) / 2;
+  $("link").hidden = !D.phone; $("link").setAttribute("aria-pressed", view === "phone"); bar();
+  if (view === "yes") { yesPage(); return scrollTo(0, y); }
+  if (view === "chat") return chatPage();
+  if (view === "phone") { phonePage(); return scrollTo(0, y); }
   if (view === "new") { $("main").replaceChildren(...addPage()); adding(); return scrollTo(0, y); }
   if (E) { $("main").replaceChildren(...editPage(E)); return scrollTo(0, y); }
   if (view === "team") { teamPage(); return scrollTo(0, y); }
   $("main").replaceChildren(...(c ? one(c) : all())); scrollTo(0, y);
 }
+$("link").onclick = () => go("phone");
 $("add").onclick = () => go("new");
 dark.addEventListener("change", draw);
 load(); setInterval(() => document.hidden || load(), 5000);
