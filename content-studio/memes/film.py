@@ -38,7 +38,7 @@ STAGE = {"place": "wall hills camp sea shore ice farm forest room palace city ve
          "wear": "roman tunic viking clerk venetian builder peasant soldier emperor king chief scholar sailor modern".split(), "face": "calm proud happy scared scream shocked sad angry sneaky tired thinking".split(),
          "arm": "rest heart out up hip think shrug point carry cover salute wave".split(), "hold": "spear torch flag".split(),
          "what": "crate barrel sack scroll letter fire tent socks pants coins coin stone pebble block shield sword shovel bucket crown quill bread chest table throne sign tree ship cart house bell bone cat tulip vase wall".split(),
-         "do": "walk run sneak flee jump hop shake faint stand leave enter honk peck".split(), "prop_do": "drop pop move fall build fade rise shake".split()}
+         "do": "walk run sneak flee jump hop shake faint stand leave enter honk peck chase".split(), "prop_do": "drop pop move fall build fade rise shake".split()}
 
 
 def is_film(m):
@@ -164,6 +164,7 @@ def check_stage(q):
         if not set(a) & {"do", "face", "arm", "look", "hold", "carry"}: bad.append(f"an act changes something: {json.dumps(a)[:90]}")
         do = STAGE["do" if ids[a["who"]] == "cast" else "prop_do"]
         if a.get("do") and a["do"] not in do: bad.append(f"{a['who']} cannot {a['do']}; it can: {', '.join(do)}")
+        if a.get("do") == "chase" and ids[a["who"]] == "cast" and next(c for c in q["cast"] if c.get("id") == a["who"]).get("who") != "goose": bad.append(f"{a['who']} cannot chase; only the goose does")
         if a.get("do") in ("walk", "run", "sneak", "move") and "to" not in a and "y" not in a: bad.append(f"{a['who']}: {a['do']} needs to")
         for k in ("face", "arm"):
             if a.get(k) and a[k] not in STAGE[k]: bad.append(f"{a['who']}: {k} must be one of: {', '.join(STAGE[k])}")
@@ -349,6 +350,21 @@ def when(v, words, total):
     raise RuntimeError(f"the voice never says '{t}'")
 
 
+def after_him(q):
+    """When he runs from a goose, the goose runs after him. Nobody has to write that."""
+    acts = q.get("acts") or []
+    for c in q.get("cast") or []:
+        mine = sorted((a for a in acts if a["who"] == c["id"]), key=lambda a: a["at"]); f = next((a for a in mine if a.get("do") == "flee"), None)
+        if c["who"] == "goose" or not f: continue
+        x, d = c.get("x", .5), -1 if c.get("look") == "left" else 1
+        for a in mine[:mine.index(f)]:
+            if a.get("look"): d = -1 if a["look"] == "left" else 1
+            if a.get("do") in ("walk", "run", "sneak") and "to" in a: d, x = (1 if a["to"] > x else -1 if a["to"] < x else d), a["to"]
+        for g in q["cast"]:
+            hers = [a for a in acts if a["who"] == g["id"]]
+            if g["who"] == "goose" and any(a.get("do") == "honk" and a["at"] <= f["at"] for a in hers) and all(a["at"] <= f["at"] for a in hers): acts.append({"who": g["id"], "at": round(f["at"]+.79, 3), "do": "chase", "to": f.get("to", -.35 if d > 0 else 1.35)})
+
+
 FOR = {"moves": 1.4, "rays": 1.6, "camera": 2.5, "blur": 1.0, "wipe": .9}
 
 
@@ -365,6 +381,9 @@ def plan(i, m, say=print):
         for k, d in FOR.items():
             for x in ([q[k]] if isinstance(q.get(k), dict) else q.get(k) or []): x.setdefault("for", d)
         for x in heads: x.setdefault("at", .3)
+        if q["type"] == "stage":
+            after_him(q)
+            if n == len(every)-1: dur = max([dur]+[round((a["at"]+2.4)*FPS)/FPS for a in q.get("acts") or [] if a.get("do") == "flee"])      # the last joke may end: he is gone, the goose behind him, and the spear falls
         slip = {"slip": round(when(s["slip"], words, dur), 3)} if s.get("slip") is not None else {}
         if q["type"] == "quote":
             a, w = flat(q["text"]), [(z, x[1]) for x in words for z in flat(x[0])]; q["words"] = [next((b for z, b in w[k:] if z == y), .3+k*.25) for k, y in enumerate(a)] if len(a) == len(q["text"].split()) else []
@@ -389,7 +408,7 @@ def brand():
 
 OPEN = {"spring": (5.0, [(.1, "wind", 1.3), (1.75, "boing", 1), (2.35, "label", 1)]), "stone": (5.0, [(.05, "creak", 1.5), (1.6, "stone", 1), (2.3, "hit", 1), (2.56, "hit", 1)]),
         "depth": (5.4, [(.05, "deep", 2.0), (2.0, "bell", 3), (2.55, "good", 1)]), "coins": (5.2, [(.1, "coins", 1.6), (1.95, "crash", 1.2), (2.6, "bad", 1)]),
-        "goose": (5.6, [(.9, "feet", .9), (2.0, "honk", .6), (2.1, "spring", .4), (2.5, "bongo", .7), (3.16, "wipe", .7), (3.75, "clatter", .5)])}      # the same moments as SIGN in kit.js
+        "goose": (5.6, [(.9, "feet", .9), (2.0, "honk", .6), (2.08, "spring", .4), (2.95, "bongo", .5), (3.45, "wipe", .7), (3.74, "feet", .9), (5.0, "clatter", .5)])}      # the same moments as SIGN in kit.js, the goose in cartoon.js
 
 
 def dress(m, plan_):
@@ -569,7 +588,9 @@ def cues(plan_):
         if "slip" in sh: add(sh["slip"], "slip")
         if q.get("sign") in OPEN and q["type"] == "opening": [add(*x) for x in OPEN[q["sign"]][1]]
         elif q["type"] == "opening": add(.05, "closer", 1.25); add(1.3, "clack"); add(1.36, "almost", 3.4); add(3.0, "slip")      # the same moments as in kit.js
-        if q.get("sign") in OPEN and q["type"] == "ending": add(1.5, "good")
+        if q.get("sign") in OPEN and q["type"] == "ending":
+            add(1.5, "good")
+            if q["sign"] == "goose": add(5.2, "feet", 1.6); add(8, "honk", .35); add(8.08, "spring", .4)
         elif q["type"] == "ending": add(.1, "almost", 1.5); add(1.5, "fit", 7)
         if q["type"] == "stage":
             goose = {c["id"] for c in q["cast"] if c["who"] == "goose"}; things = {p["id"]: p for p in q.get("props") or []}
@@ -577,9 +598,13 @@ def cues(plan_):
                 do, long = a.get("do"), a.get("for")
                 if a["who"] in things: add(a["at"]+(.42 if do == "drop" else 0), {"drop": "hit", "pop": "pop", "move": "move", "fall": "clatter", "build": "stones", "rise": "ray", "shake": "clatter"}.get(do, "label"), long or {"build": 3, "move": 1.4}.get(do, .6))
                 elif do == "honk": add(a["at"], "honk", .35 if a.get("small") else .6)
-                elif do == "flee": add(a["at"], "bongo", .7); add(a["at"]+.66, "wipe", .7)
+                elif do == "flee":
+                    add(a["at"], "bongo", .5); add(a["at"]+.5, "wipe", .7); has = next((x["hold"] for x in sorted(q["acts"], key=lambda x: -x["at"]) if x["who"] == a["who"] and "hold" in x and x["at"] <= a["at"]), next((c.get("hold") for c in q["cast"] if c["id"] == a["who"]), ""))
+                    down = a["at"]+min(2.4, max(.8, sh["dur"]-a["at"]-1))+.4                          # the same line as falls() in cartoon.js
+                    if has in ("spear", "flag") and down < sh["dur"]-.1: add(down, "clatter", .5)
+                elif do == "chase": add(a["at"], "feet", 1)
                 elif do in ("walk", "run", "sneak"): add(a["at"], "bongo" if do == "run" and a["who"] not in goose else "feet", min(3, long or 1))
-                elif do in ("jump", "hop"): add(a["at"], "spring", .4)
+                elif do in ("jump", "hop"): add(a["at"]+(.08 if do == "jump" else 0), "spring", .4)      # he ducks first
                 elif do == "faint": add(a["at"]+.5, "hit")
                 elif do == "peck": add(a["at"]+.2, "clack2")
             for x in q.get("bubbles") or []: add(x["at"], "pop")
@@ -674,13 +699,18 @@ def heard(i, plan_, say):
     return bad
 
 
+def moments(s):
+    """The three seconds of a shot that the picture checker sees. When he runs away at the end it sees him run, not only the empty place behind him."""
+    t = [min(s["dur"]-.4, max(.4, s["dur"]*k)) for k in (.3, .62, .95)]; f = next((a["at"] for a in s["show"].get("acts") or [] if a.get("do") == "flee"), None)
+    return t if f is None else [min(t[0], max(.4, f-.3)), min(s["dur"]-.1, f+.3), t[2] if s["dur"]-f > 3 else min(s["dur"]-.1, f+.75)]
+
+
 def sheet(i, plan_, only=(), say=print):
     """Three moments of every shot, side by side, with the shot number."""
     from PIL import Image, ImageDraw
     d = meme.WORK/i/"look"; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
     use = [s for s in plan_ if not only or s["n"] in only]
-    pts = lambda s: [min(s["dur"]-.4, max(.4, s["dur"]*k)) for k in (.3, .62, .95)]
-    warn = stills(i, [(s, t, d/f"{s['n']:03d}_{k}.jpg") for s in use for k, t in enumerate(pts(s))], say=say)
+    warn = stills(i, [(s, t, d/f"{s['n']:03d}_{k}.jpg") for s in use for k, t in enumerate(moments(s))], say=say)
     out, w, h = [], 640, 360
     for a in range(0, len(use), 5):
         im = Image.new("RGB", (w*3, (h+30)*len(use[a:a+5])), "white"); dr = ImageDraw.Draw(im)

@@ -79,6 +79,22 @@ try:
         c = film.cues([{"at": 1.0, "dur": 5, "show": {"type": "stage", "cast": [{"id": "g", "who": "goose"}, {"id": "me", "who": "hero"}], "acts": [{"who": "g", "at": 1, "do": "honk"}, {"who": "me", "at": 1.5, "do": "flee"}]}}]); ok("the goose is heard, then his feet", [1.0+1, "honk"] == c[0][:2] and [2.5, "bongo"] in [x[:2] for x in c], c)
         ok("the team reads the cartoon guide on this channel only", filmbrain.guide().startswith("# How a cartoon") and "three" not in filmbrain.example()[:5]); film.brand = real_brand; ok("and the film guide on the others", filmbrain.guide().startswith("# How a film"))
     cartoon()
+    def moves():
+        # his jump and his run away: the pictures, the sounds and the goose behind him
+        st = lambda acts, hold="spear", **me: {"type": "stage", "cast": [{"id": "g", "who": "goose", "x": .8, "look": "left"}, {"id": "me", "who": "hero", "x": .4, "hold": hold, **me}], "acts": acts}
+        honk, jump, run = {"who": "g", "at": 1, "do": "honk"}, {"who": "me", "at": 1, "do": "jump"}, {"who": "me", "at": 2, "do": "flee"}
+        def after(*acts, **me): q = st([dict(a) for a in acts], **me); film.after_him(q); return [(a["at"], a["to"]) for a in q["acts"] if a["do"] == "chase"]
+        ok("a goose that honked runs after him, to the same side", after(honk, run) == [(2.79, -.35)] and after(honk, run, look="left") == [(2.79, 1.35)] and after(honk, {"who": "me", "at": 1.2, "do": "run", "to": .2}, run) == [(2.79, 1.35)], after(honk, run))
+        ok("but not a goose that was quiet or has something else to do", after(run) == [] and after(honk, run, {"who": "g", "at": 3, "do": "peck"}) == [] and after(honk, jump) == [])
+        ok("only the goose can chase", "only the goose" in " ".join(film.check_stage(st([{"who": "me", "at": 1, "do": "chase"}]))) and film.check_stage(st([honk, run, {"who": "g", "at": 3, "do": "chase"}])) == [])
+        c = [x[:2] for x in film.cues([{"at": 1.0, "dur": 6, "show": st([honk, jump, run])}])]; js = (film.KIT/"cartoon.js").read_text()
+        ok("each sound falls on its picture: he takes off, he runs, he is gone, the spear hits the ground", all(x in c for x in ([2.08, "spring"], [3.0, "bongo"], [3.5, "wipe"], [5.8, "clatter"])) and "Math.min(2.4, Math.max(.8, left - 1))" in js and "SPOT = .5" in js, c)
+        ok("without a spear nothing falls", "clatter" not in [x[1] for x in film.cues([{"at": 1.0, "dur": 6, "show": st([honk, run], "")}])] and "clatter" not in [x[1] for x in film.cues([{"at": 1.0, "dur": 6, "show": st([{"who": "me", "at": 1.5, "hold": ""}, run])}])])
+        m, real = json.loads((film.KIT/"first-history/scotland.json").read_text()), film.voice; film.voice = lambda i, m, say=print: [("x.wav", {"dur": len(s["say"].split())*.3, "words": [[w, k*.3, k*.3+.28] for k, w in enumerate(s["say"].split())]}) for _, s in film.shots(m)]
+        p = film.plan("scotland", m, quiet); film.voice = real; x = p[-1]; away = next(a["at"] for a in x["show"]["acts"] if a.get("do") == "flee")
+        ok("the last joke gets its time, and the goose comes along", x["dur"]-away > 2.35 and "chase" in [a.get("do") for a in x["show"]["acts"]] and all(b["at"] == round(a["at"]+a["dur"], 4) or abs(b["at"]-a["at"]-a["dur"]) < .001 for a, b in zip(p, p[1:])), (x["dur"], away))
+        a = film.moments(x); ok("the picture checker sees him run, and a long empty stage too", 0 < a[1]-away < .5 < a[2]-away < 1 and a[0] < away and film.moments({"dur": 8, "show": {"acts": [run]}})[2] == 7.6 and film.moments({"dur": 10, "show": {}}) == [3, 6.2, 9.5], (a, away))
+    moves()
     sp = channels.BASE/"space"
     ok("the space channel opens once and the cats only pause", channels.info("space")["kind"] == "film" and channels.active() == ["space"] and (S/"queue/job-interview.json").exists(), (channels.active(), opened.stdout+opened.stderr))
     hub = json.loads((sp/"queue/hubble.json").read_text()); ok("the first film waits in it, whole", film.check(hub) == [] and len(hub["chapters"]) == 7, film.check(hub))
@@ -137,6 +153,14 @@ for x in q["lines"]:
     except RuntimeError: there = False
     if not there: print("SKIP  drawing: run film.py setup first")
     if there:
+        def top(acts, times, dur=6.0, hold=""):                       # how high the highest dark line of each picture is: 0 is the top, 1 the bottom
+            q = {"type": "stage", "place": "blank", "talk": False, "cast": [{"id": "me", "who": "hero", "x": .5, "face": "calm", "hold": hold}], "acts": acts}; out = []
+            film.stills("moves", [({"n": 1, "at": 0, "dur": dur, "show": q, "heads": [], "words": [], "note": "", "chapter": "", "mood": "calm", "first": False, "last": False}, t, T/f"m{k}.jpg") for k, t in enumerate(times)], (960, 540), quiet)
+            for k in range(len(times)):
+                b = subprocess.run(["ffmpeg", "-v", "error", "-i", str(T/f"m{k}.jpg"), "-vf", "scale=960:540,format=gray", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout; out.append(next((y for y in range(540) if min(b[y*960:(y+1)*960]) < 50), 540)/540)
+            return out
+        s, duck, air, land, end = top([{"who": "me", "at": 1, "do": "jump"}], (.6, 1.05, 1.2, 1.42, 2.4)); ok("he ducks, flies, lands on bent knees and stands again", duck-s > .02 and s-air > .03 and land-s > .02 and abs(end-s) < .01, (s, duck, air, land, end))
+        a, b, c = top([{"who": "me", "at": 1, "do": "flee"}], (.6, 3.0, 4.9), hold="spear"); ok("the spear stands there alone, and falls when he is gone", abs(a-b) < .02 and c > .75, (a, b, c))
         (meme.QUEUE/"bolt.json").write_text(json.dumps(F)); film.make("bolt", quiet); d = meme.WORK/"bolt"
         ok("makes film, short, thumbnail, texts and subtitles", all((d/f).stat().st_size > 60 for f in ("final.mp4", "short.mp4", "thumbnail.jpg", "description.txt", "subtitles.srt")) and meme.technical("bolt") == [], meme.technical("bolt"))
         t = meme.probe(d/"short.mp4"); ok("the short is upright", (t["w"], t["h"]) == (1080, 1920), t)

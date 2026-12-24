@@ -130,48 +130,53 @@ function torsoOf(p) {
 }
 function joinOf(side, w) { if (w.trousers || w.vest) return; const s = SHO[side], q = new Path2D(), x = s[0] + (side === "near" ? 26 : -26); q.ellipse(x, s[1] - 6, 42, 36, 0, 0, 7); g.save(); g.clip(TOP()); fabric(q, w.top); g.restore(); }   // sleeve and shirt are one cloth
 function neckOf(p) { const w = p.w; g.fillStyle = skinOf; g.fill(new Path2D("M338 420 L338 486 Q369 510 400 486 L400 420 Z")); ink([[338, 440], [338, 487]], 10.5, INK, false); ink([[400, 440], [400, 487]], 10.5, INK, false); const q = new Path2D("M326 482 Q369 520 412 482"); line2(q, 10.5, INK); if (w.fur) for (let i = 0; i < 8; i++) shape(oval(mix(276, 462, i / 7), 492 + 24 * Math.sin(i / 7 * PI), 24, 20), w.fur, 8); }
-const GAIT = { run: [8, 50, 14, 88], walk: [2, 26, 8, 44], sneak: [16, 30, 34, 62] };
+const GAIT = { walk: [2, 26, 8, 44], sneak: [16, 30, 34, 62] }, RUN = [[36, 106, 34], [58, 24, -30], [6, 16, 0], [-44, 32, 46]];   // a run is four drawings: the leg swings through, reaches out, stands, pushes off
+const nth = x => Math.floor(x * 12 + 1e-4), drawing = ph => Math.round(ph * 2 / PI);   // twelve drawings a second, each one held: fear and speed have no soft steps between
 function step(m, far, ph) {                                                      // hip, knee and ankle of one leg, and how the shoe is turned
-  const A = GAIT[m]; let hip = [far ? 424 : 306, 716], th = far ? 5 : 3, kn = far ? 6 : 5, ti = 0; if (A) { const u = ph + (far ? PI : 0); hip = [far ? 388 : 352, 716]; th = A[0] + A[1] * Math.sin(u); kn = A[2] + A[3] * Math.max(0, Math.cos(u)) ** 1.2; ti = -(th - kn) * .75 - 14 * Math.max(0, Math.sin(u)); }
+  const A = GAIT[m]; let hip = [far ? 424 : 306, 716], th = far ? 5 : 3, kn = far ? 6 : 5, ti = 0; if (m === "run") { hip = [far ? 388 : 352, 716]; [th, kn, ti] = RUN[drawing(ph) + (far ? 2 : 0) & 3]; } else if (A) { const u = ph + (far ? PI : 0); hip = [far ? 388 : 352, 716]; th = A[0] + A[1] * Math.sin(u); kn = A[2] + A[3] * Math.max(0, Math.cos(u)) ** 1.2; ti = -(th - kn) * .75 - 14 * Math.max(0, Math.sin(u)); }
   const k = go(hip, 90 - th, THIGH), a = go(k, 90 - th + kn, SHIN), z = Math.sin(ti * D2); return { hip, k, a, ti, low: a[1] + BOOT * Math.cos(ti * D2) + Math.max(-34 * z, 88 * z) };
 }
-function legsOf(p, m, ph) {
+function legsOf(p, m, ph, knock = 0) {                                          // knock: his knees shake, hips and feet stay
   const w = p.w, tr = w.trousers, shoe = p.hero ? C.leather : "#5d4638";
   for (const far of [1, 0]) {
-    const l = step(m, far, ph), up = m === "stand" && far ? 7 : 0, c = p.hero ? far ? C.teal : C.red : "#a08c70"; g.save(); g.translate(0, -up); const q = bent(l.hip, l.k, l.a, 40); line2(q, tr ? 66 : 57, INK); line2(q, tr ? 45 : 36, tr || skinOf);
+    const l = step(m, far, ph); l.k[0] += knock; const up = m === "stand" && far ? 7 : 0, c = p.hero ? far ? C.teal : C.red : "#a08c70"; g.save(); g.translate(0, -up); const q = bent(l.hip, l.k, l.a, 40); line2(q, tr ? 66 : 57, INK); line2(q, tr ? 45 : 36, tr || skinOf);
     if (!tr) { const v = [(l.a[0] - l.k[0]) / SHIN, (l.a[1] - l.k[1]) / SHIN], n = [-v[1], v[0]], P = (s, x) => [l.k[0] + v[0] * s + n[0] * x, l.k[1] + v[1] * s + n[1] * x], bar = (s, e, x) => { const z = new Path2D(); z.moveTo(...P(s, x || 0)); z.lineTo(...P(e, x || 0)); return z; }; line2(bar(26, 108), 37, C.white, "butt"); for (let s = 26; s < 108; s += 26) line2(bar(s, s + 13), 37, c, "butt"); ink([P(26, -24), P(26, 24)], 9, INK, false); }
     at(l.a[0], l.a[1], l.ti, () => { shape(new Path2D("M-27 -10 L-30 20 C-40 30 -42 48 -36 60 L84 60 C106 58 104 32 80 23 C60 16 42 12 30 -6 L28 -10 Z"), shoe); shape(box(-40, 48, 140, 16, 7), "#3b241b", 8); shape(box(-34, -20, 68, 20, 9), shoe, 9); ink([[34, 12], [46, 2]], 6); ink([[50, 19], [60, 8]], 6); }); g.restore();
   }
 }
 function lowest(m, ph) { return Math.max(step(m, 0, ph).low, step(m, 1, ph).low); }
+const bobOf = (m, ph) => m === "stand" ? 0 : m === "run" ? 962 - lowest("run", PI) - (drawing(ph) & 1 ? 18 : 0) : 962 - lowest(m, ph);   // in the long stride of a run both feet are in the air
 function figure(p, o) {                                                          // the whole person, in the right order from back to front
   const w = p.w; skinOf = p.skin; if (w.cape) { const q = Math.sin(o.t * 2.3) * 12; shape(curve([[270, 500], [236, 600], [206 + q, 780], [190 + q, 892], [350 + q, 906], [500 + q * .5, 888], [496, 700], [476, 500]], true), w.cape); }
-  if (!o.bust) legsOf(p, o.go || "stand", o.ph || 0); let hf, hn; const carry = h => o.carry && at(h[0] + 14, h[1] - 14, 0, () => thing(o.carry, o.t, 1, 1.1));
+  if (!o.bust) legsOf(p, o.go || "stand", o.ph || 0, o.knock); let hf, hn; const carry = h => o.carry && at(h[0] + 14, h[1] - 14, 0, () => thing(o.carry, o.t, 1, 1.1));
   if (!o.far[4]) { hf = arm("far", o.far, w); carry(hf); } if (o.nearBack) arm("near", o.near, w); torsoOf(p); neckOf(p); if (!o.far[4]) 0;
   at(348, 474, o.nod || 0, () => { g.translate(-335, -478); headOf(p, o.f, o.t, o.o, o.wide, o.bl); });
   if (o.hold) held(o.hold, o.t); if (!o.nearBack) { hn = arm("near", o.near, w); joinOf("near", w); } if (o.far[4]) { hf = arm("far", o.far, w); carry(hf); }
 }
 
 // --- the state of one person at a time: read from the acts ---
-const FAST = { walk: .34, run: .95, sneak: .22, flee: 1.9 };
+const FAST = { walk: .34, run: .95, sneak: .22, flee: 1, chase: .92 }, SPOT = .5;           // before he is gone his legs run on the spot
+const JUMP = [[.083, 1.05, .92, 0], [.167, .96, 1.06, 27], [.25, .97, 1.04, 62], [.333, .98, 1.02, 53], [.375, 1, 1, 27], [.458, 1.06, .91, 0], [.542, 1.02, .97, 0]];   // until, how wide, how tall, how high: he ducks, his face changes in the air, he lands flat
+const away = u => 2160 * u * u + 174 * u, until = d => (Math.sqrt(174 * 174 + 8640 * d) - 174) / 4320;                                                                   // how far he is after u seconds, in the units of the figure
 function state(c, t) {
-  const s = { x: c.x ?? .5, dir: c.look === "left" ? -1 : 1, face: c.face || "calm", arm: c.arm || "rest", armWas: c.arm || "rest", armAt: -9, faceAt: -9, go: "stand", ph: 0, y: 0, turn: 0, shake: 0, lean: 0, hold: c.hold || "", carry: c.carry || "", o: 1, drops: [], sq: 0 };
+  const s = { x: c.x ?? .5, dir: c.look === "left" ? -1 : 1, face: c.face || "calm", arm: c.arm || "rest", armWas: c.arm || "rest", armAt: -9, faceAt: -9, go: "stand", ph: 0, y: 0, turn: 0, shake: 0, lean: 0, hold: c.hold || "", carry: c.carry || "", o: 1, drops: [], fat: 1, long: 1 };
   for (const a of c.acts) {
     const u = t - a.at; if (u < 0) break;
     if (a.look) s.dir = a.look === "left" ? -1 : 1;
-    if (a.face) { s.face = a.face; s.faceAt = a.at; }
-    if (a.arm) { s.armWas = s.arm; s.arm = a.arm; s.armAt = a.at; }
+    const hard = a.do === "jump" || a.do === "flee", late = a.do === "jump" && u < JUMP[0][0] - 1e-3;
+    if (a.face && !late) { s.face = a.face; s.faceAt = hard ? -9 : a.at; }
+    if (a.arm && !late) { s.armWas = s.arm; s.arm = a.arm; s.armAt = hard ? -9 : a.at; }
     if ("carry" in a) s.carry = a.carry; if (a.hold !== undefined) { if (!a.hold && s.hold) s.drops.push([s.hold, s.x, s.dir, a.at]); s.hold = a.hold; }
-    if (a.do === "flee" && s.hold) { s.drops.push([s.hold, s.x, Math.sign((a.to ?? (s.dir > 0 ? -.35 : 1.35)) - s.x) || s.dir, a.at + .5]); if (u > .5) s.hold = ""; }
+    if (a.do === "flee" && s.hold) { s.drops.push([s.hold, s.x, s.dir, a.at, Math.sign((a.to ?? (s.dir > 0 ? -.35 : 1.35)) - s.x) || s.dir]); s.hold = ""; }
     if (FAST[a.do]) {
-      const to = a.to ?? (a.do === "flee" ? (s.dir > 0 ? -.35 : 1.35) : s.x), dist = to - s.x, wait = a.do === "flee" ? .66 : 0, len = a.do === "flee" ? .8 : a.for ?? Math.max(.4, Math.abs(dist) / FAST[a.do]); s.dir = Math.sign(dist) || s.dir;
-      const k = clamp((u - wait) / len), e = a.do === "flee" ? k * k * .7 + k * .3 : a.do === "run" ? k : clamp(k * 1.06 - .03), px = Math.abs(dist) * W / U();
-      if (u < wait + len) { s.go = a.do === "walk" ? "walk" : a.do === "sneak" ? "sneak" : "run"; s.ph = u < wait ? 2 * PI * (4.2 * u + 2.2 * u * u) : (a.do === "flee" ? 2 * PI * (4.2 * .66 + .96) : 0) + e * px / ({ walk: 170, sneak: 150 }[s.go] || 330) * 2 * PI; if (a.do === "flee") { s.spin = u < wait; s.lean = u < wait ? -.1 : .22 * clamp((u - wait) * 9); s.face = a.face || "scream"; if (u > .1) s.arm = "up"; } }
-      s.x += dist * e; if (a.do === "flee" && k >= 1) s.o = 0; if (u < wait + len) break; continue;
+      const flee = a.do === "flee", gone = flee || a.do === "chase", back = flee ? 70 : 0, to = a.to ?? (gone ? (s.dir > 0 === flee ? -.35 : 1.35) : s.x), dist = to - s.x, px = Math.abs(dist) * W / U(), wait = flee ? SPOT : 0, len = gone ? until((px + back) / FAST[a.do]) : a.for ?? Math.max(.4, Math.abs(dist) / FAST[a.do]); s.dir = Math.sign(dist) || s.dir; s.y = s.shake = 0; s.fat = s.long = 1;
+      const v = Math.max(0, u - wait), k = clamp(v / len), e = gone ? (Math.min(away(v) * FAST[a.do], px + back) - back * io(u / wait || 1)) / (px || 1) : a.do === "run" ? k : clamp(k * 1.06 - .03);
+      if (u < wait + len) { s.go = a.do === "walk" ? "walk" : a.do === "sneak" ? "sneak" : "run"; s.ph = s.go === "run" ? (1 + Math.floor(nth(u) * (gone ? 1 : clamp(px / 330 / len / 3, .6, 1)))) * PI / 2 : e * px / { walk: 170, sneak: 150 }[s.go] * 2 * PI; if (s.go === "run") s.lean = .1; if (flee) { s.lean = u < wait ? -.1 : .22; s.face = a.face || "scream"; s.faceAt = s.armAt = -9; s.arm = "up"; s.awake = true; } }
+      s.x += dist * e; if (gone && k >= 1) s.o = 0; if (u < wait + len) break; continue;
     }
-    if (a.do === "jump") { const k = clamp(u / .32); s.y = 95 * Math.sin(PI * k); s.sq = u < .32 ? .1 : -.1 * Math.exp(-(u - .32) * 14); }
+    if (a.do === "jump") { const j = JUMP.find(j => u < j[0] - 1e-3); s.awake = u < 1.2; if (j) [, s.fat, s.long, s.y] = j; else if (u < 1.8 && /scared|scream/.test(s.face)) s.shake = 1; }
     if (a.do === "hop") { const n = a.for || 1; if (u < n) s.y = 46 * Math.abs(Math.sin(u * 9)); }
-    if (a.do === "shake") { if (u < (a.for || 1.5)) s.shake = 7; }
+    if (a.do === "shake") { if (u < (a.for || 1.5)) s.shake = 1; }
     if (a.do === "faint") { const k = clamp((u - .1) / .42); s.turn = -88 * k * k + (k >= 1 ? 5 * Math.exp(-(u - .52) * 8) * Math.abs(Math.sin((u - .52) * 20)) : 0); }
     if (a.do === "stand") s.turn = -88 * (1 - io(u / .5)) * (s.turn ? 1 : 0);
     if (a.do === "leave") s.o = 1 - clamp(u / .3); if (a.do === "enter") s.o = clamp(u / .15);
@@ -190,18 +195,18 @@ function looks(c, i = 0) {
   return { hero, kind: c.wear === "chief" ? "chief" : c.who, w: { ...w, ...(c.color && !hero ? { top: c.color, skirt: c.color } : {}) }, skin: hero ? C.skin : SKIN[Math.floor(z[0] * 3)], hair: c.hair || (c.wear === "chief" ? "#a5552e" : pick(HAIR)), beard: !hero && c.who !== "woman" && (c.beard ?? z[1] < .4), nose: c.who === "woman" ? "round" : pick(NOSE), bald: z[2] < .15, sx: hero ? 1 : .94 + .16 * z[3], sy: hero ? 1 : .92 + .18 * z[2], seed: z[0] * 9 };
 }
 function person(c, t, sh, talk, p, s, X, y0, u) {
-  const f = FACES[s.face] || FACES.calm, [o, wide] = talk ? words(sh, t) : [0, .9], bl = (t + p.seed) % 3.1 < .11 || t - s.faceAt < .07 && t > .1 ? .85 : 0, br = Math.sin(t * 3.1 + p.seed), run = s.go === "run";
+  const f = FACES[s.face] || FACES.calm, [o, wide] = talk ? words(sh, t) : [0, .9], bl = s.awake ? 0 : (t + p.seed) % 3.1 < .11 || t - s.faceAt < .07 && t > .1 ? .85 : 0, br = Math.sin(t * 3.1 + p.seed), run = s.go === "run", side = nth(t) % 2 ? 1 : -1;
   const k = clamp((t - s.armAt) / .26), e = k < 1 ? clamp(pop(k * .34) / pop(.34), 0, 1.08) : 1, nearOf = a => s.hold ? NEAR.hold : a === "up" ? NEAR.up : a === "shrug" ? NEAR.shrug : c.behind ? NEAR.back : NEAR.rest;
   const turn = (a, b) => { const n = e < .5 ? a : b; return [mix(a[0], b[0], e), mix(a[1], b[1], e), n[2], mix(a[3], b[3], e), n[4]]; }, beat = talk ? 7 * o : 1.6 * br, A = ARMS[s.arm] ? s.arm : "rest", B = ARMS[s.armWas] ? s.armWas : "rest";
   let far = turn(ARMS[B], ARMS[A]), near = turn(nearOf(B), nearOf(A)); far[0] -= beat * .5; far[1] -= beat * (Math.cos(far[1] * D2) >= 0 ? 1 : -1); if (!s.hold) near[1] += beat * .5;
   if (s.arm === "wave") far[1] = -82 + 24 * Math.sin(t * 12);
   if (s.go !== "stand" && s.arm !== "up") { const q = Math.sin(s.ph), r = run ? 1 : .55; if (A === "rest") far = [82 + 44 * q * r, 82 + 44 * q * r - (run ? 78 : 24), run ? "fist" : "relax", 0, 0]; if (!s.hold) near = [88 - 44 * q * r, 88 - 44 * q * r - (run ? 78 : 24), run ? "fist" : "relax", 0]; }
-  if (s.face === "scream" && s.arm === "up") { const q = Math.sin(t * 34); far[0] += 7 * q; far[1] += 13 * q; if (!s.hold) { near[0] += 7 * q; near[1] += 13 * q; } }
-  const shake = s.shake * Math.sin(t * 62), hunch = s.go === "sneak" ? .16 : 0;
-  g.save(); g.globalAlpha *= s.o; g.translate(X + shake * u, y0 - s.y * u); g.rotate(s.turn * PI / 180 * s.dir); g.transform(1, 0, -(s.lean + hunch) * s.dir, 1, 0, 0); g.scale(u * s.dir * (1 - s.sq), u * (1 + s.sq + .008 * br)); g.scale(p.sx, p.sy); g.translate(-369, -962);
-  const bob = s.go === "stand" ? 0 : 962 - lowest(s.go, s.ph); g.translate(0, bob + (s.spin ? -14 : 0));
+  if (s.face === "scream" && s.arm === "up") { const q = run ? side : Math.sin(t * 34); far[0] += 7 * q; far[1] += 13 * q; if (!s.hold) { near[0] += 7 * q; near[1] += 13 * q; } }
+  const hunch = s.go === "sneak" ? .16 : 0;
+  g.save(); g.globalAlpha *= s.o; g.translate(X, y0 - s.y * u); g.rotate(s.turn * PI / 180 * s.dir); g.transform(1, 0, -(s.lean + hunch) * s.dir, 1, 0, 0); g.scale(u * s.dir * s.fat, u * (s.long + .008 * br)); g.scale(p.sx, p.sy); g.translate(-369, -962);
+  g.translate(0, bobOf(s.go, s.ph));
   const nod = (s.face === "proud" ? -6 : s.face === "sad" || s.face === "tired" ? 7 : 0) + (talk ? 2.4 * o * Math.sin(t * 13) : 0) + 1.2 * br + (s.face === "thinking" ? -5 : 0);
-  figure(p, { t, go: s.go, ph: s.ph, far, near, nearBack: c.behind && !s.hold, hold: s.hold, carry: s.carry, f, o: Math.max(o, f.open || 0), wide: f.round ? .3 : wide, bl, nod });
+  figure(p, { t, go: s.go, ph: s.ph, knock: s.shake * 13 * side, far, near, nearBack: c.behind && !s.hold, hold: s.hold, carry: s.carry, f, o: Math.max(o, f.open || 0), wide: f.round ? .3 : wide, bl, nod });
   if (f.sweat) for (let i = 0; i < 4; i++) { const v = ((t * 1.3 + i * .27) % 1), x = 200 + i * 80 + (i - 1.5) * 60 * v; shape(curve([[x, 80 - 90 * v + 170 * v * v - 16], [x + 9, 86 - 90 * v + 170 * v * v], [x, 96 - 90 * v + 170 * v * v], [x - 9, 86 - 90 * v + 170 * v * v]], true), "#9fd4ee", 4); }
   g.restore(); return { x: X, y: y0 - 890 * u * p.sy - s.y * u, u, dir: s.dir };
 }
@@ -211,12 +216,13 @@ function held(h, t) {                                                           
   if (h === "flag") { ink([[150, 962], [138, 40]], 26); ink([[150, 962], [138, 40]], 9, C.wood); const q = i => 12 * Math.sin(t * 5 + i); shape(curve([[136, 60], [50, 50 + q(0)], [-40, 70 + q(1)], [-130, 56 + q(2)], [-122, 190 + q(2)], [-30, 200 + q(1)], [54, 186 + q(0)], [138, 196]], true), "#be3c38"); return; }
   at(142, 520, 0, () => thing(h, t, 1, 1.2));
 }
+const WING = () => curve([[716, 776], [722, 700], [748, 622], [792, 556], [806, 600], [846, 570], [848, 622], [890, 604], [880, 660], [912, 662], [886, 716], [862, 776], [800, 806]], true);
 function goose(c, t, s, X, y0, u) {
-  const honk = c.acts.filter(a => a.do === "honk" && t >= a.at).pop(), k = honk ? Math.max(0, 1 - Math.abs(t - honk.at - .16) / .2) : 0, going = s.go !== "stand", st = going ? Math.sin(s.ph) : 0, peck = c.acts.filter(a => a.do === "peck" && t >= a.at).pop(), q = peck ? Math.max(0, Math.sin(clamp((t - peck.at) / .5) * PI)) : 0;
-  g.save(); g.globalAlpha *= s.o; g.translate(X, y0 - s.y * u - (going ? 9 * Math.abs(st) * u : 0)); g.rotate(s.turn * PI / 180 * s.dir); g.scale(-u * s.dir * (1 + .05 * k), u * (1 - .06 * k + .012 * Math.sin(t * 5))); at(0, 0, 5 * st, () => { g.translate(-800, -962);
-    at(6 * st, 0, 0, () => part("gfeet")); const lean = -26 * k - 58 * q + 3 * Math.sin(t * 1.7) + (going ? 6 * Math.sin(s.ph * 2) : 0);
+  const honk = c.acts.filter(a => a.do === "honk" && t >= a.at).pop(), k = honk ? Math.max(0, 1 - Math.abs(t - honk.at - .16) / .2) : 0, run = s.go === "run", up = run && drawing(s.ph) % 2 === 0, going = s.go !== "stand" && !run, st = going ? Math.sin(s.ph) : 0, peck = c.acts.filter(a => a.do === "peck" && t >= a.at).pop(), q = peck ? Math.max(0, Math.sin(clamp((t - peck.at) / .5) * PI)) : 0;
+  g.save(); g.globalAlpha *= s.o; g.translate(X, y0 - (s.y + (up ? 80 : run ? 8 : 0)) * u - (going ? 9 * Math.abs(st) * u : 0)); g.rotate((s.turn + (run ? up ? -7 : 5 : 0)) * PI / 180 * s.dir); g.scale(-u * s.dir * (1 + .05 * k), u * (1 - .06 * k + .012 * Math.sin(t * 5))); at(0, 0, 5 * st, () => { g.translate(-800, -962);
+    if (run && !up) at(34, -10, 0, () => shape(WING(), "#ded9cf", 13)); at(786, 890, run ? up ? -38 : 24 : 0, () => { g.translate(6 * st - 786, -890); part("gfeet"); }); const lean = -26 * k - 58 * q + (run ? -30 : 3 * Math.sin(t * 1.7)) + (going ? 6 * Math.sin(s.ph * 2) : 0);
     at(712, 712, lean, () => { g.translate(-712, -712); g.save(); g.lineCap = "round"; g.strokeStyle = INK; g.lineWidth = 64; g.beginPath(); g.moveTo(708, 690); g.lineTo(712, 726); g.stroke(); g.strokeStyle = C.white; g.lineWidth = 44; g.stroke(); g.restore(); at(628, 560, -28 * k, () => { g.translate(-628, -560); part("gbeak"); }); part("gneck"); });
-    part("gbody"); }); g.restore();
+    part("gbody"); if (run && !up) { shape(oval(798, 790, 84, 46), C.white, 0); shape(WING(), C.white, 13); ink([[770, 700], [800, 640]], 8, INK, false); ink([[806, 716], [836, 664]], 8, INK, false); } }); g.restore();
   return { x: X - 170 * u * -s.dir, y: y0 - 460 * u, u, dir: s.dir };
 }
 function sheep(c, t, s, X, y0, u) {
@@ -308,6 +314,16 @@ function mark(x, y, dx, dy, s, col, t, a, b) {                                  
   const o = K.vis(t, a, b); if (o <= 0) return; const size = tall ? 40 : 38, w = K.wide(s, size, 700) + 44 * S, h = 66 * S, X = clamp(x + dx * S, w / 2 + 16 * S, W - w / 2 - 16 * S), Y = clamp(y + dy * S, h / 2 + 16 * S, H * (tall ? .74 : .97) - h / 2), k = pop(t - a) || .01;
   g.save(); g.globalAlpha = o; ink([[x, y], [mix(x, X, clamp(k)), mix(y, Y, clamp(k))]], 7 * S, INK, false); shape(oval(x, y, 9 * S), col, 5 * S); g.translate(X, Y); g.scale(k, k); shape(box(-w / 2, -h / 2, w, h, 9 * S), "#fff8e6", 7 * S); K.plain(s, 0, 2 * S, size, "#1a140e", 0); g.restore();
 }
+export const falls = left => Math.min(2.4, Math.max(.8, left - 1));                // when the spear falls, counted from the moment he lets go; film.py has the same line for the sound
+function left(h, t, x, dir, k, ran, rest, u, G) {                                // what he let go of. After an escape a spear stands there alone, starts to wobble, falls and bounces twice
+  const F = ran ? falls(rest) : .3, q = k - F; g.save(); g.translate(x, G + 14 * S); g.scale(u * dir, u);
+  if (h === "spear" || h === "flag") {
+    const room = z => (z > 0 ? W - x : x) / u + z * dir * 219, z = ran ? room(ran) > 1040 || room(ran) > room(-ran) ? ran : -ran : -dir, w = clamp((q + .9) / .9);
+    const f = q < 0 ? 3 * Math.sin(k * 26) * Math.exp(-k * 6) + (ran ? 5 * w * w * Math.sin(q * 15) : 0) : q < .4 ? 88 * (q / .4) ** 2 : 88 - (q < .56 ? 9 * Math.sin((q - .4) / .16 * PI) : q < .68 ? 3.5 * Math.sin((q - .56) / .12 * PI) : 0);
+    at(-219, 0, q < 0 ? f : f * z * dir, () => { g.translate(-150, -966); held(h, t); });
+  } else { const v = clamp(k / .34); at(-225, -430 + 390 * v * v, -84 * v, () => { g.translate(-142, -536); held(h, t); }); }
+  g.restore();
+}
 const byTime = x => { for (const c of x || []) c.acts = (c.acts || []).slice().sort((a, b) => a.at - b.at); };
 function ready(q) { if (q._ok) return; const all = {}; for (const c of [...(q.cast || []), ...(q.props || [])]) { c.acts = []; all[c.id] = c; } for (const a of q.acts || []) all[a.who]?.acts.push(a); byTime(q.cast); byTime(q.props); Object.defineProperty(q, "_ok", { value: 1 }); }
 function view(q, t) {                                                            // the same words as for a photo: middle x, y and the part w that one sees
@@ -321,15 +337,15 @@ export function stage(t, d, q, b, sh) {
   for (const p of (q.props || []).filter(p => !p.front)) where[p.id] = prop(p, t);
   const row = (q.cast || []).map(c => [c, state(c, t)]).sort((a, z) => (a[0].back ? 0 : 1) - (z[0].back ? 0 : 1) || (a[0].who === "hero") - (z[0].who === "hero"));
   for (const [c, s] of row) {
-    for (const [h, x, dir, a] of s.drops) { const k = t - a; if (k < 0) continue; const f = k < .3 ? 4 * Math.sin(k * 26) * Math.exp(-k * 3) : -88 * Math.min(1, ((k - .3) / .36) ** 2); g.save(); g.translate(x * W, G + 14 * S); g.scale(u * dir, u); at(-219, 0, f, () => { g.translate(-150, -966); held(h, t); }); g.restore(); }
+    for (const [h, x, dir, a, ran] of s.drops) left(h, t, x * W, dir, t - a, ran, d - a, u, G);
     const n = c.n || 1, z = c.size || 1; for (let i = n - 1; i >= 0; i--) {
       const p = b["p" + c.id + i] ||= looks(c, i), back = n > 1 ? i % 3 : 0, X = (s.x + (n > 1 ? (i / (n - 1) - .5) * (c.spread || .5) : 0)) * W, k = u * z * (1 - back * .1) * (c.back ? .72 : 1), y0 = G - back * 26 * S - (c.back ? 54 * S : 0) - (c.y || 0) * H, si = n > 1 ? { ...s, ph: s.ph + i * 1.9 } : s;
-      if (s.o <= 0) continue; if (!c.y && s.y < 60) { g.fillStyle = "rgba(20,16,10,.2)"; g.beginPath(); g.ellipse(X, y0 + 2 * S, (c.who === "goose" ? 120 : 150) * k, 15 * k, 0, 0, 7); g.fill(); }
+      if (s.o <= 0) continue; if (!c.y && s.y < 90) { g.fillStyle = "rgba(20,16,10,.2)"; g.beginPath(); g.ellipse(X, y0 + 2 * S, (c.who === "goose" ? 120 : 150) * k, 15 * k, 0, 0, 7); g.fill(); }
       const w = c.who === "goose" ? goose(c, t, si, X, y0, k * .92) : c.who === "sheep" ? sheep(c, t, si, X, y0, k) : person(c, t, sh, c.id === talk && i === 0, p, si, X, y0, k); if (!i) where[c.id] = { ...w, o: s.o };
     }
     if (s.go === "run") for (let i = 0; i < 6; i++) { const k = ((t * 2.4 + i / 6) % 1), x = s.x * W - s.dir * (40 + 150 * k) * S; g.globalAlpha = 1 - k; shape(oval(x, G - (8 + 40 * k + i % 3 * 12) * S, (8 + 20 * k) * S), "#ebe8e0", 3 * S, "#8a867c"); g.globalAlpha = 1; }
   }
-  for (const a of (q.acts || []).filter(a => a.do === "flee" && t >= a.at + .66 && t < a.at + 1.6)) { const c = q.cast.find(c => c.id === a.who), s = state(c, a.at), k = (t - a.at - .66) / .94; for (let i = 0; i < 7; i++) { g.globalAlpha = 1 - k * k; shape(oval((s.x - s.dir * i * .035 * (tall ? 1.6 : 1)) * W, G - (14 + i % 3 * 24 + 60 * k) * S, (22 + 7 * i) * (.4 + k) * S), "#ebe8e0", 4 * S, "#8a867c"); } g.globalAlpha = 1; }
+  for (const a of (q.acts || []).filter(a => a.do === "flee" && t >= a.at + SPOT && t < a.at + SPOT + .94)) { const c = q.cast.find(c => c.id === a.who), s = state(c, a.at), k = (t - a.at - SPOT) / .94; for (let i = 0; i < 7; i++) { g.globalAlpha = 1 - k * k; shape(oval((s.x - s.dir * i * .035 * (tall ? 1.6 : 1)) * W, G - (14 + i % 3 * 24 + 60 * k) * S, (22 + 7 * i) * (.4 + k) * S), "#ebe8e0", 4 * S, "#8a867c"); } g.globalAlpha = 1; }
   for (const p of (q.props || []).filter(p => p.front)) where[p.id] = prop(p, t); g.restore();
   if (!PLACE[q.place]?.inside) weather(q, t); const X = p => ({ x: (p.x - v.x * W) / v.w + W / 2, y: (p.y - v.y * H) / v.w + H / 2, u: (p.u || u) / v.w, dir: p.dir || 1 });
   for (const a of (q.acts || []).filter(a => a.do === "honk" && t >= a.at && t < a.at + .8)) { const w = where[a.who]; if (!w) continue; const p = X(w), k = pop(t - a.at), size = (a.small ? 54 : tall ? 120 : 124); g.save(); g.globalAlpha = 1 - clamp((t - a.at - .6) / .2); g.translate(clamp(p.x - p.dir * 60 * p.u, W * (tall ? .24 : .12), W * (tall ? .76 : .88)), Math.max(H * (tall ? .2 : .13), a.small ? p.y - 96 * S : Math.min(p.y - 96 * S, p.y - (tall ? 610 : 340) * p.u))); g.rotate(-.12 * p.dir); g.scale(k, k); K.loud(a.small ? "honk." : "HONK!", size); g.restore(); }
@@ -354,13 +370,13 @@ export function map(t, d, q, b, sh) {
 // --- our opening: he stands proud, the word LEAST is missing, then the goose comes ---
 export const HONK = 2.0;
 export function opening(t, d, q, b, sh) {
-  const words_ = q.name.split(" "), i = words_.findIndex(w => /^least$/i.test(w)), gag = i >= 0, S0 = b.s ||= { place: "wall", sky: "day", talk: false, cast: [{ id: "me", who: "hero", x: .3, hold: "spear", face: "proud", arm: "heart" }, { id: "goose", who: "goose", x: 1.15, look: "left" }], acts: [{ who: "goose", at: .9, do: "walk", to: .56, for: .95 }, { who: "me", at: 1.7, face: "scared", arm: "rest" }, { who: "goose", at: HONK, do: "honk" }, { who: "me", at: HONK + .05, do: "jump", face: "scream", arm: "up" }, { who: "me", at: HONK + .5, do: "flee" }] };
+  const words_ = q.name.split(" "), i = words_.findIndex(w => /^least$/i.test(w)), gag = i >= 0, S0 = b.s ||= { place: "wall", sky: "day", talk: false, cast: [{ id: "me", who: "hero", x: .3, hold: "spear", face: "proud", arm: "heart" }, { id: "goose", who: "goose", x: 1.15, look: "left" }], acts: [{ who: "goose", at: .9, do: "walk", to: .56, for: .95 }, { who: "me", at: 1.7, face: "scared", arm: "rest" }, { who: "goose", at: HONK, do: "honk" }, { who: "me", at: HONK, do: "jump", face: "scream", arm: "up" }, { who: "me", at: HONK + .95, do: "flee" }, { who: "goose", at: HONK + 1.74, do: "chase" }] };
   stage(t, d, S0, b, sh); let size = tall ? 96 : 132; while (K.wide(q.name, size, 700) > W * .9) size -= 4; const y = H * (tall ? .2 : .17), full = K.wide(q.name, size, 700), at_ = HONK + .25, gapK = gag ? clamp(pop(t - at_), 0, 1.1) : 1, sp = K.wide(" ", size, 700), lw = gag ? K.wide(words_[i], size, 700) + sp : 0; let x = W / 2 - (full - lw * (1 - gapK)) / 2;
   words_.forEach((w, n) => { const me = gag && n === i, a = me ? at_ : .3 + n * .12, k = pop(t - a), wd = K.wide(w, size, 700); if (k > 0) { g.save(); g.translate(x + (me ? wd * .5 : 0), y); g.scale(me ? Math.min(k, 1.05) : 1, me ? Math.min(k, 1.05) : 1); K.loud(w, size, me ? "#ff7850" : "#fff8ea", me ? "center" : "left", me ? 1 : clamp((t - a) / .12)); g.restore(); } x += me ? lw * gapK : wd + sp; });
   if (q.line) { g.save(); g.translate(W / 2, y + size * S * .95); K.loud(q.line, tall ? 36 : 42, "#ffe3a0", "center", clamp((t - HONK - 1.2) / .3)); g.restore(); }
 }
 export function ending(t, d, q, b, sh) {                                         // he looks out from the side; the right half is free for the next film
-  const S0 = b.s ||= { place: "wall", sky: "dusk", talk: false, cast: [{ id: "me", who: "hero", x: .2, hold: "spear", face: "calm", arm: "wave" }, { id: "goose", who: "goose", x: -.2, look: "right", size: .9 }], acts: [{ who: "me", at: 2.4, face: "proud", arm: "heart" }, { who: "goose", at: 5.2, do: "walk", to: .02, for: 1.6 }, { who: "me", at: 7, face: "scared", look: "left", arm: "rest" }, { who: "goose", at: 8, do: "honk", small: true }, { who: "me", at: 8.1, do: "jump", face: "scream", arm: "up" }, { who: "me", at: 9.2, face: "scared", arm: "rest", do: "shake", for: 4 }] };
+  const S0 = b.s ||= { place: "wall", sky: "dusk", talk: false, cast: [{ id: "me", who: "hero", x: .2, hold: "spear", face: "calm", arm: "wave" }, { id: "goose", who: "goose", x: -.2, look: "right", size: .9 }], acts: [{ who: "me", at: 2.4, face: "proud", arm: "heart" }, { who: "goose", at: 5.2, do: "walk", to: .02, for: 1.6 }, { who: "me", at: 7, face: "scared", look: "left", arm: "rest" }, { who: "goose", at: 8, do: "honk", small: true }, { who: "me", at: 8, do: "jump", face: "scream", arm: "up" }, { who: "me", at: 9.2, face: "scared", arm: "rest", do: "shake", for: 4 }] };
   stage(t, d, S0, b, sh); g.save(); g.translate(60 * S, H * .1); K.loud(q.name, 46, "#fff8ea", "left"); g.restore();
   if (q.next) { K.text("Next film", W * .56, H * .13, { size: 30, w: 500, color: "#ffe3a0", o: K.tw(t, 2), back: true }); K.text(q.next, W * .56, H * .22, { size: 46, w: 700, o: K.tw(t, 2.15), max: W * .4, back: true }); }
 }
