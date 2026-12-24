@@ -23,7 +23,7 @@ class Buffer(http.server.BaseHTTPRequestHandler):
         elif "channels(" in Q: d = {"channels": [{"id": "yt", "name": "cats", "displayName": "Cat, many jobs", "service": "youtube", "isDisconnected": False}, {"id": "tt", "name": "catjobs", "displayName": None, "service": "tiktok", "isDisconnected": False}, {"id": "x", "name": "x", "displayName": "x", "service": "twitter", "isDisconnected": False}]}
         elif "createPost" in Q:
             B["calls"].append(v)
-            if B["mode"] == "limit" and v["channelId"] == "yt": d = {"createPost": {"__typename": "LimitReachedError", "message": "One a day"}}
+            if B["mode"] == "limit" and v["channelId"] == "yt": d = {"createPost": {"__typename": "InvalidInputError", "message": "Bad title"}}
             elif B["mode"] == "down": return self.out(502, {})
             else:
                 k = f"p{len(B['calls'])}"; B["posts"][k] = {"id": k, "text": v["text"], "due": v["dueAt"], "ch": v["channelId"], "status": "scheduled", "externalLink": None, "error": None, "metrics": []}
@@ -108,7 +108,7 @@ try:
     video("five"); B["mode"] = "down"; P.schedule("five", P.next_time()); R(); B["mode"] = "ok"; later("five"); c = len(B["calls"]); R(); ok("when nothing arrived it is sent again", len(B["calls"]) == c+2 and all(s["state"] == "planned" for s in P.plan("five")["sites"].values()))
     video("six"); B["mode"] = "lost"; P.schedule("six", P.next_time()); R(); B["mode"] = "ok"; later("six"); [p.update(text="something else") for p in B["posts"].values() if "six" in p["text"]]; c = len(B["calls"]); R()
     ok("when it cannot tell, it asks the owner instead of guessing", len(B["calls"]) == c and "Look in Buffer" in P.plan("six")["sites"]["youtube"]["why"], P.plan("six"))
-    video("seven"); B["mode"] = "limit"; P.schedule("seven", P.next_time()); R(); s = P.plan("seven")["sites"]; ok("one place refuses: the other still goes, and the owner hears why", s["youtube"]["state"] == "error" and s["tiktok"]["state"] == "planned" and any("YouTube did not take seven: One a day" in x for x in told), s)
+    video("seven"); B["mode"] = "limit"; P.schedule("seven", P.next_time()); R(); s = P.plan("seven")["sites"]; ok("one place refuses: the other still goes, and the owner hears why", s["youtube"]["state"] == "error" and s["tiktok"]["state"] == "planned" and any("YouTube did not take seven: Bad title" in x for x in told), s)
     B["mode"] = "ok"; c = len(B["calls"]); P.again("seven"); R(); ok("Try again sends only the one that failed", [x["channelId"] for x in B["calls"][c:]] == ["yt"])
     video("eight"); P.schedule("eight", P.next_time()); past("eight", 90); R(); ok("the Mac was off at the time: it moves to the next time and says so", P.when(P.plan("eight")["at"]) > P.now() and any("New time" in x for x in told))
     video("nine"); P.schedule("nine", P.next_time()); R(); past("nine"); [p.update(status="error", error={"message": "Bad video"}) for p in B["posts"].values() if "nine" in p["text"]]; R(); ok("a refusal at posting time is told", any("TikTok refused nine: Bad video" in x for x in told))
