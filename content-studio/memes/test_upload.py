@@ -198,6 +198,13 @@ try:
             f.write_bytes(was) if was is not None else f.unlink(missing_ok=True)
         return not bad, bad
     ok("a small file that was cut in the middle stops nothing and hides no other video", cut)
+    def page():
+        import app; bad = []; video("p1"); video("p2"); P.use("cats"); w = meme.WORK/"p1"; meme.mark_posted("p1", "youtube")
+        for f in (w/"approval.json", w/"posted.json", w/"publish.json", meme.QUEUE/"p1.json"):
+            was = f.read_bytes() if f.exists() else None; f.write_bytes((was or b'{"at": "2026-12-24"}')[:12]); c = app.channel("cats"); f.write_bytes(was) if was else f.unlink()
+            if c.get("error") or {v["id"] for v in c["videos"]} != set(meme.ids()): bad.append((f.name, c.get("error")))
+        return not bad, bad
+    ok("the page shows the channel with all its videos, whatever small file is cut", page)
     ok("half a note of the yes is no yes, and the owner can say yes again", lambda: (video("x2"), (meme.WORK/"x2/approval.json").write_text('{"words": "app'), not meme.approved("x2") and "Not approved" in says(P.schedule, "x2", P.next_time()) and (yes("x2") or meme.approved("x2")))[-1])
     def where():
         video("z"); P.save("z", {"at": "2026-12-20T18:00:00+00:00", "sites": {"tiktok": {"state": "out", "channel": "tt"}}}); (meme.WORK/"z/posted.json").write_text('{"tiktok": "2026-12'); a = meme.posted("z"); (meme.WORK/"z/publish.json").unlink(); n = says(P.schedule, "z", P.next_time()), says(Y.free, "z@short"); return a == {"tiktok": "2026-12-20"} and all("It is online" in x for x in n) and not P.plan("z"), (a, n)
