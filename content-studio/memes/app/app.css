@@ -236,6 +236,7 @@ main { grid-column: 3; grid-row: 1; padding: 28px clamp(16px, 3vw, 40px) 48px; }
 .reel > video { width: 100%; aspect-ratio: 16/9; background: #000; grid-column: 1 / -1; }
 .reel section video { width: 220px; aspect-ratio: 9/16; background: #000; }
 .reel section { grid-column: 2; }
+.reel section video.wide { aspect-ratio: 16/9; }
 .reel section:last-child { grid-column: 1; grid-row: 2; }
 .reel img { width: 100%; max-width: 560px; }
 .reel h2 { font-size: 15px; margin: 0 0 8px; }
@@ -258,6 +259,8 @@ video.wide { width: 100%; aspect-ratio: 16/9; background: #000; }
 /* the film comes first on its own page */
 .watch.film > :last-child { order: 0; }
 .watch.film > .whole { width: auto; max-width: 100%; max-height: 56vh; aspect-ratio: 16 / 9; border-radius: 14px; }
+.watch.film > .whole.up { aspect-ratio: 9 / 16; } .decide video.up { aspect-ratio: 9 / 16; width: auto; max-height: 62vh; justify-self: center; }
+.sure { flex: 1 1 100%; display: grid; gap: 10px; }
 .tick { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; line-height: 1.45; max-width: 420px; }
 .tick input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; }
 #home { display: none; }
