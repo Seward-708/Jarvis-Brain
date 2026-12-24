@@ -7,10 +7,11 @@ It runs only on this Mac. The owner's own phone can be linked to it at home (pho
 The work runs in a server without a window (--serve), so closing the window stops nothing. It ends by itself when nothing is left to do.
 There is only one server: it holds work/app.lock as long as it lives. The line of jobs is in work/line.json, the reason of every end in work/app.log.
 """
-import argparse, collections, csv, datetime, faulthandler, fcntl, hashlib, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, traceback, urllib.error, urllib.request, webbrowser
+import argparse, collections, csv, datetime, hashlib, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import auto, brain, brands, channels, company, counts, growth, helper, home, machine, meme, phone, publisher, story, youtube
+import faulthandler, fcntl, traceback, urllib.error
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.gettempdir())/f"channel-watch-{os.getpid()}-{secrets.token_hex(4)}"      # made with the first picture, gone with the server
