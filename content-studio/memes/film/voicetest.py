@@ -9,7 +9,7 @@ import film, meme
 VOICES = ["A nervous British man in his thirties with a slightly high, funny voice. He boasts, but he is clearly afraid. Lively, quick, cartoon comedy",
           "A lazy American man with a deep, dry, sarcastic voice. He sounds bored by war. Deadpan comedy",
           "A cheerful working class London man with a rough, raspy voice, like a market seller telling a tall story in a pub",
-          "A pompous posh British officer who thinks he is a hero. Grand, proud, over the top, funny",
+          "An older British gentleman, a man with a deep, booming, posh voice. A pompous general who thinks he is a hero. Grand and funny",
           "A young American man with a thin, squeaky, panicky voice that almost breaks. Fast and very funny",
           "A warm older man with a gravelly storyteller voice and dry humour, close to the microphone, playful"]
 FREE = ["am_puck", "am_fenrir", "am_michael", "bm_george", "bm_lewis", "bm_daniel"]
@@ -25,6 +25,7 @@ def speak(d, free):
         print(f"Voice {n} of {len(VOICES)}.", flush=True); lines = [{"text": t, "out": str(d/f"{n}_{k}.wav"), "seed": 1} for k, t in enumerate(SAY)]
         if not all(Path(x["out"]).with_suffix(".json").exists() for x in lines):
             if free: cmd, job = [film.py(), str(film.KIT/"voice.py"), str(film.models()), FREE[n-1], "1"], lines
+            elif not (film.OWN/"ready").exists(): sys.exit("The good voice is not installed. Run first: python3 film.py setup --own")
             else: cmd, job = [str(film.OWN/"bin/python"), str(film.KIT/"ownvoice.py")], {"ref": str(d/f"ref{n}.wav"), "sound": words, "say": FIRST, "seed": n, "lines": lines}
             r = subprocess.run(cmd, input=json.dumps(job), capture_output=True, text=True, timeout=3600)
             if r.returncode: sys.exit("The voice failed: "+r.stderr.strip()[-600:])
@@ -47,7 +48,6 @@ def shots(voices):
 if __name__ == "__main__":
     free = "--free" in sys.argv
     if meme.CHANNEL != "history": sys.exit("Run it with MEME_CHANNEL=history.")
-    if not free and not (film.OWN/"ready").exists(): sys.exit("The good voice is not installed. Run first: python3 film.py setup --own")
     d = meme.WORK/"voicetest"/("free" if free else "own"); d.mkdir(parents=True, exist_ok=True); s = shots(speak(d, free)); print("Drawing him.", flush=True)
     film.draw("voicetest", s, film.TALL, d/"pictures.mp4", lambda t: None)
     total, out = sum(x["dur"] for x in s), d.parent/"voices.mp4"; track = bytearray(round(total*48000)*2)
