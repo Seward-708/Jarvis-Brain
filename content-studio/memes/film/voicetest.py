@@ -1,5 +1,5 @@
 """Lets the owner choose a voice by ear: the least brave man tells the same joke in each voice, with the number on the picture.
-MEME_CHANNEL=history python3 film/voicetest.py [--free]      Writes work/voicetest/voices.mp4. --free uses the simple voice, only to test the picture.
+MEME_CHANNEL=history python3 film/voicetest.py [--free]      Writes work/voicetest/voices.mp4 with voices 1 to 6. --more: 7 to 12. --free uses the simple voice, only to test the picture.
 The voices are made up from these words. No real person is copied."""
 import json, subprocess, sys, wave
 from pathlib import Path
@@ -11,18 +11,24 @@ VOICES = ["A nervous British man in his thirties with a slightly high, funny voi
           "A cheerful working class London man with a rough, raspy voice, like a market seller telling a tall story in a pub",
           "An older British gentleman, a man with a deep, booming, posh voice. A pompous general who thinks he is a hero. Grand and funny",
           "A young American man with a thin, squeaky, panicky voice that almost breaks. Fast and very funny",
-          "A warm older man with a gravelly storyteller voice and dry humour, close to the microphone, playful"]
-FREE = ["am_puck", "am_fenrir", "am_michael", "bm_george", "bm_lewis", "bm_daniel"]
+          "A warm older man with a gravelly storyteller voice and dry humour, close to the microphone, playful",
+          "An American man in his late twenties, natural and relaxed, talks like he tells a friend a funny story. Warm, a smile in the voice, normal pace",
+          "An American man in his forties with a deep, smooth, serious documentary narrator voice. Calm and completely straight faced",
+          "A British man in his forties, natural and calm, with dry wit, like the host of a good history programme. Close to the microphone",
+          "An Irish man in his thirties, a natural and charming storyteller with a soft Irish accent. Lively, friendly, amused",
+          "An American man in his thirties, a stand-up comedian, natural and playful, quick, conversational, with good timing",
+          "An Australian man in his thirties, laid back and amused, natural Australian accent, easy conversational tone"]
+FREE = ["am_puck", "am_fenrir", "am_michael", "bm_george", "bm_lewis", "bm_daniel"]*2
 FIRST = "Listen. I was there. I was very brave. I stood in the first row, the whole time. All right, the second row. Fine! I was behind the barrel. But I saw everything, I promise you."
-SAY = ["I faced the whole enemy army. Alone.", "Well. From behind this barrel.", "And I have never run away from a goose!"]
+SAY = ["I faced the whole enemy army. Alone.", "Well. From behind this barrel.", "Why did Rome never conquer Scotland? Ask me. I was there."]
 PLACES = [("wall", "day"), ("hills", "mist"), ("camp", "dusk"), ("wall", "snow"), ("camp", "day"), ("hills", "day")]
 COLORS = {"back": ["#17345a", "#0c1d36", "#060d1b"], "right": "#4d8f6a", "wrong": "#d8452e", "gold": "#b8821c"}
 
 
-def speak(d, free):
+def speak(d, free, first=1):
     out = []
-    for n, words in enumerate(VOICES, 1):
-        print(f"Voice {n} of {len(VOICES)}.", flush=True); lines = [{"text": t, "out": str(d/f"{n}_{k}.wav"), "seed": 1} for k, t in enumerate(SAY)]
+    for n, words in list(enumerate(VOICES, 1))[first-1:first+5]:
+        print(f"Voice {n}.", flush=True); lines = [{"text": t, "out": str(d/f"{n}_{k}.wav"), "seed": 1} for k, t in enumerate(SAY)]
         if not all(Path(x["out"]).with_suffix(".json").exists() for x in lines):
             if free: cmd, job = [film.py(), str(film.KIT/"voice.py"), str(film.models()), FREE[n-1], "1"], lines
             elif not (film.OWN/"ready").exists(): sys.exit("The good voice is not installed. Run first: python3 film.py setup --own")
@@ -33,9 +39,9 @@ def speak(d, free):
     return out
 
 
-def shots(voices):
+def shots(voices, first=1):
     out = []
-    for n, (three, (place, sky)) in enumerate(zip(voices, PLACES), 1):
+    for n, (three, (place, sky)) in enumerate(zip(voices, PLACES), first):
         t, words, at = .45, [], []
         for f, x in three: at.append((t, f, x["dur"])); words += [[w, a+t, b+t] for w, a, b in x["words"]]; t += x["dur"]+.4
         me = lambda s, **k: {"who": "me", "at": s, **k}; dur = round((t+.5)*film.FPS)/film.FPS
@@ -46,9 +52,9 @@ def shots(voices):
 
 
 if __name__ == "__main__":
-    free = "--free" in sys.argv
+    free, first = "--free" in sys.argv, 7 if "--more" in sys.argv else 1
     if meme.CHANNEL != "history": sys.exit("Run it with MEME_CHANNEL=history.")
-    d = meme.WORK/"voicetest"/("free" if free else "own"); d.mkdir(parents=True, exist_ok=True); s = shots(speak(d, free)); print("Drawing him.", flush=True)
+    d = meme.WORK/"voicetest"/("free" if free else "own"); d.mkdir(parents=True, exist_ok=True); s = shots(speak(d, free, first), first); print("Drawing him.", flush=True)
     film.draw("voicetest", s, film.TALL, d/"pictures.mp4", lambda t: None)
     total, out = sum(x["dur"] for x in s), d.parent/"voices.mp4"; track = bytearray(round(total*48000)*2)
     for x in s:
