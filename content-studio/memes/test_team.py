@@ -412,6 +412,7 @@ made = []; story.finish = lambda i, say: made.append(i) or (meme.WORK/"paused").
     def _():
         films("b-film"); (HQ/"a-broken.json").write_text("{"); r = drive(TEAM.replace("company.planned = lambda: []; ", "")+"made = []; story.finish = lambda i, say: made.append(i) or ready(i); company.one(); out(made)")
         ok("a broken file of one video does not stop the others of its channel", r == ["b-film"], r)
+        films("c-film"); r = drive(TEAM+"there = meme.ids; meme.ids = lambda *a: there(*a) if a else ['gone', *there()]; out(company.to_make())"); ok("neither does one that is thrown away at this moment", r == ["c-film"], r)
 
     @part("36 camel")
     def _():

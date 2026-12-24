@@ -132,7 +132,7 @@ def may_make():
 def fine(i):
     """Can its file be read? One broken file must not stop the others."""
     try: return isinstance(meme.load(i), dict)
-    except ValueError: return False
+    except (OSError, ValueError, SystemExit): return False      # broken, or thrown away at this moment
 
 
 def half_done():
