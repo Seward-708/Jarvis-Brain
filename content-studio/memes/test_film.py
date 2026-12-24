@@ -295,7 +295,7 @@ for x in q["lines"]:
     try:
         ok("only the photos that the film shows are loaded, and the site gets the pause it asks for", film.check(G) == [] and load_(one_jpg=[(429, 20), (429, 1), jpg(900, 700)]) == "" and {f.name for f in d.iterdir()} == {"one", "two"} and not any("never" in u for u in web) and slept == [20, 15, 2], (film.check(G), web, slept))
         ok("a very large photo comes in the ready-made size of the site", load_(**{"one_jpg": [(429, 600)]}) == "" and web[1] == "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/one.jpg/3840px-one.jpg" and slept[0] == 3 and (d/"one").exists(), (web, slept))
-        ok("a site that stays busy is not a photo that can not be used", "pictures are missing. one" in load_(one_jpg=[(429, 1)]) and len(web) == 6 and (d/"two").exists(), (web, slept))
+        ok("a site that stays busy is not a photo that can not be used", "does not answer at the moment" in load_(one_jpg=[(429, 1)]) and len(web) == 6 and (d/"two").exists(), (web, slept))
         ok("only shown photos are named in the text under the video", "by one; by two" in film.texts(G, [])[0] and "never" not in film.texts(G, [])[0], film.texts(G, [])[0])
         real_f = film.plan, film.sheet, film.upright, film.hollow; film.plan = film.upright = lambda *a: None; film.hollow = lambda *a: []; film.sheet = lambda i, p, only, say, tall: ([meme.WORK/i/"sheet1.jpg"], []); wish = []
         def other(p, *a, **k):

@@ -262,9 +262,9 @@ def upload(n, i, say):
     still(i, p); m, size = meme.load(base(i)), f.stat().st_size
     if p["state"] == "new":
         if small(i) and publisher.has(base(i), "youtube"): raise Refused("Buffer has this Short already, so it does not go up a second time.")
-        if small(i): m = m.get("short") or m if m.get("kind") == "film" else m; body = m["description"]
+        import film
+        if small(i): body = film.under(m); m = m.get("short") or m if m.get("kind") == "film" else m
         else:
-            import film
             body, _ = film.texts(m, json.loads((meme.WORK/i/"plan.json").read_text()))
         at = p.get("at"); later = at and when(at) > now()+datetime.timedelta(minutes=5)
         mark = "cs"+secrets.token_hex(6)               # a tag that only this upload has, so it is found again whatever happens to the answer

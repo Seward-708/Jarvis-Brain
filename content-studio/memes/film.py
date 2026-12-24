@@ -135,7 +135,7 @@ def kinds(x, what, name=""):
             if not isinstance(v, list): bad.append(f"{k} of {who} must be a list [...]"); continue
             for n, z in enumerate(v): bad += kinds(z, how[1:-1], str(z.get("id") or f"{how[1:-1]} {n+1}") if isinstance(z, dict) else f"{how[1:-1]} {n+1}")
         elif how[0] == "{": bad += kinds(v, how[1:-1], f"{k} of {who}")
-        elif not TEST[how][0](v) and not (how == "s" and v == "" ): bad.append(f"{k} of {who} must be {TEST[how][1]}, not {json.dumps(v, ensure_ascii=False)[:60]}")
+        elif not TEST[how][0](v) and not (how == "s" and v == "" ): bad.append(f"{k} of {who} must be {TEST[how][1]}, not {json.dumps(v, ensure_ascii=False)[:60]}"+(". It needs size as a list" if (what, k) == ("part", "size") else ""))
     return bad
 
 
@@ -190,7 +190,7 @@ def unsaid(m, facts):
             for g in re.finditer(DIGITS.pattern+r"(?:\s*(hundred|thousand|million|billion))?", t, re.I):
                 v = float(re.match(DIGITS, g[0])[0].replace(",", "")); scaled = v*SCALE.get((g[1] or "").lower(), 1)
                 if v <= 10 and (re.search(r"\b(step|try|part|no|number|test|day|chapter|phase|stage)\W*$", t[:g.start()], re.I) or t.strip(" .:)#") == g[0]): continue      # it only counts the pictures
-                if not {v, scaled} & count if scaled == v else scaled not in count and v not in count: bad.append(f"shot {n}: the words \"{t}\" say {g[0]}, but this number stands neither in the script nor in the facts. Write only what they say, or take it away")
+                if scaled not in count: bad.append(f"shot {n}: the words \"{t}\" say {g[0]}, but this number stands neither in the script nor in the facts. Write only what they say, or take it away")
             for part in re.split(r"[.!?:]\s+(?=[A-Z0-9])(?<!Dr\.\s)(?<!Mr\.\s)(?<!Prof\.\s)", t):
                 w = re.findall(r"[^\W\d_][\w'’.-]*", part); big = [k for k, x in enumerate(w) if x[0].isupper()]; low = [x for k, x in enumerate(w) if k not in big and x.lower() not in SMALL]
                 if not big or len(w) > 1 and all(x.isupper() for x in w): continue
@@ -1227,6 +1227,18 @@ def pictures(i, m, say=print):
     if later: raise meme.Later("the site with the real photos does not answer at the moment. The film waits and goes on by itself, everything that is ready is kept. "+"; ".join(later)[:300])
 
 
+def noted(m, short=False):
+    """What stands small under the drawings of the wide film. An upright picture has no room for letters that one can read on a phone, so there the text under the video says it."""
+    every = [s for _, s in shots(m)]; p = (m.get("short") or {}).get("shots"); every = every[p[0]-1:p[1]] if short and p else every
+    own = list(dict.fromkeys(" ".join(str(s["note"]).split()).rstrip(".")+"." for s in every if s.get("note") and s["show"].get("type") != "photo" and s["note"] != SCALED)); plain = any(s["show"].get("type") == "scene" and s.get("note") in (None, "", SCALED) for s in every)
+    return "\n\n"+" ".join([*(["The drawings are not to scale."] if plain else []), *own])[:900] if plain or own else ""
+
+
+def under(m):
+    """The text under the short."""
+    s = m.get("short") or m; return str(s.get("description", ""))+(noted(m, True) if m.get("kind") == "film" and s.get("description") else "")
+
+
 def texts(m, plan_):
     """Title, description with the chapters and the sources, and subtitles for YouTube."""
     mmss = lambda t: f"{int(t//60)}:{int(t%60):02d}"
@@ -1234,7 +1246,7 @@ def texts(m, plan_):
     body = m["description"].strip()+("\n\nCHAPTERS\n"+"\n".join(f"{mmss(t)} {n}" for t, n in marks) if len(marks) > 2 else "")
     body += "\n\nSOURCES\n"+"\n".join(f"{k}. {s['title']} {s['url']}" for k, s in enumerate(m["sources"], 1))
     cr = sorted({p["credit"] for n, p in (m.get("pictures") or {}).items() if n in shown(m)})
-    if any(s.get("note") == SCALED for s in plan_): body += "\n\nThe drawings are not to scale."
+    body += noted(m)
     body += "\n\nDrawings, animation, music and sounds are made by this channel. The voice is made by a computer."+(f" Pictures: {'; '.join(cr)}." if cr else "")
     def lines(s):                                          # one or two lone words join the line before them, or the line after
         got = subs(s, 9); k = 0
@@ -1282,7 +1294,7 @@ TITLE
 {s.get('title', '')}
 
 TEXT
-{s.get('description', '')}
+{under(m)}
 """
     (dest/"text-to-paste.txt").write_text(out)
 

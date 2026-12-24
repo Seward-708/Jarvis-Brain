@@ -600,15 +600,13 @@ function plates(sh, box, d) {
   });
   warn = w0; late = l0; boxed = b0; return got;
 }
-const toonNote = sh => { let y = H * .13; for (const h of sh.heads || []) { face(84, 700); const n = Math.max(1, Math.ceil(g.measureText(h.text).width * 1.08 / (W * .88))); y = Math.max(y, H * .13 + (n * 47 + 14) * S + 40 * S); } return y; };
-/** where a note stands in an upright picture: under the title. film.py leaves out what every drawing says */
-function noteAt(sh) { if (isToon(sh)) return toonNote(sh); let y = H * .16; for (const h of sh.heads || []) { face(54); const n = Math.max(1, Math.ceil(g.measureText(h.text).width * 1.05 / (W * .88))); y = Math.max(y, H * .1 + n * 32 * S + 48 * S); } return y; }
+/** where the name under a real picture stands upright: under the title */
+function noteAt(sh) { let y = H * .16; for (const h of sh.heads || []) { face(54); const n = Math.max(1, Math.ceil(g.measureText(h.text).width * 1.05 / (W * .88))); y = Math.max(y, H * .1 + n * 32 * S + 48 * S); } return y; }
 async function frame(sh, t) {
   boxed = [];
   const look = sh.colors || HOME; BACK = look.back; for (const k of ["right", "wrong", "gold"]) { TONE[k] = look[k]; if (k !== "gold") GLOW[k] = parseInt(look[k].slice(1), 16); } if (!sh.colors) GLOW.wrong = 0xff7a5c;
   if (!boxes.has(sh)) { const b = {}; boxes.set(sh, b); await READY[sh.show.type]?.(sh.show, b); }
   const box = boxes.get(sh), d = sh.dur, title = tall && !isToon(sh) ? (sh.heads || []).map(h => [h.at, h.until ?? 1e9, H * .1 - 38 * S, H * .1 + 38 * S, 1]) : []; kept = tall && !isToon(sh) && sh.subs?.length ? [...title, [-1e9, 1e9, H * .765 - 41 * S, H * .765 + 41 * S, -1]] : title;
-  if (tall && sh.note && !isToon(sh) && sh.show.type !== "photo") kept = [...kept, [-1e9, 1e9, noteAt(sh) - 34 * S, noteAt(sh) + 34 * S, 1]];
   if (!tall && !box.plates && !isToon(sh) && sh.heads?.length && ["scene", "photo"].includes(sh.show.type)) { if (sh.show.type === "scene" && !box.w) DRAW.scene(0, d, sh.show, box, sh); box.plates = plates(sh, box, d); boxed = []; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = "none"; late = t >= sh.slip ? [] : null; const P = sh.show.type === "scene" && sh.show.photo, [from, to] = wiped(t, P), real = to - from > W / 2; if (from > 0 || to < W || !P) DRAW[sh.show.type](t, d, sh.show, box, sh); if (P) cover(t, d, P, box.photo); const words = late || []; late = null;
   if (t >= sh.slip) {                                                         // the moment of the mistake: the picture itself breaks
@@ -621,7 +619,7 @@ async function frame(sh, t) {
   for (const h of sh.heads || []) if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", back: tall || !!box.plates?.[sh.heads.indexOf(h)], max: W * (tall ? .88 : .8) });
   if (sh.chapter) { const o = vis(t, .15, 3); text(sh.chapter, W - 60 * S, 90 * S, { size: 30, w: 500, color: TONE.gold, at: "right", back: true, o: tall ? 0 : o }); if (!tall && o > 0) { const L = 150 * S * tw(t, .3, .6), x = W - 60 * S, y = 122 * S; line(x - L, y + 5 * S, x, y + 5 * S, TONE.wrong, 3, o); line(x - 156 * S - L, y, x - 156 * S, y, TONE.right, 3, o); } }
   const note = real ? P.credit : sh.note; if (note && !tall) text(note, 60 * S, H - 48 * S, { size: 28, w: 500, color: "#c6d4e6", back: true, o: tw(t, sh.first ? .3 : 0, .3) });
-  if (note && tall) text(note, W / 2, noteAt(sh), { size: 43, w: 500, color: "#c6d4e6", back: true, at: "center", max: W * .9 });   // a real picture always names its maker, and a drawing says what nobody knows
+  if (note && tall && (real || sh.show.type === "photo")) text(note, W / 2, noteAt(sh), { size: 43, w: 500, color: "#c6d4e6", back: true, at: "center", max: W * .9 });   // a real picture always names its maker. What a drawing notes has no room here: it stands in the text under the video (film.under)
   if (tall) for (const c of sh.subs || []) if (t >= c.a && t < c.b) if (toon) say(c.text, W / 2, H * .795, 76, "#fff8ea", "center", 1, W * .84); else text(c.text, W / 2, H * .765, { size: 60, w: 700, at: "center", max: W * .86, back: true });
   if (t > .35 && t < d - .35) judge(sh);
   const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, toon ? "rgba(20,10,0,.16)" : "rgba(0,3,12,.45)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
