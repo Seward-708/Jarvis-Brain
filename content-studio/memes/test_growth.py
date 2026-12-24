@@ -20,17 +20,24 @@ try:
     import brands
     ks = brands.built(); on("2026-12-23")
     ok("three channels run, three wait for later", [k["id"] for k in growth.kits()] == ["space", "history", "springs"] and [k["id"] for k in growth.data([])["later"]] == ["rope", "fathoms", "mistake"])
-    ok("two film channels never share a day", len({growth.day(k["start"]).isocalendar()[1] % 2 for k in growth.kits() if k["every"] == 14}) == 2)
+    ok("two film channels never share a day", len({growth.day(k["start"]).weekday() for k in growth.kits() if k["format"] == "film"}) == 2)
     ok("six kits, each with its own name, sign, voice and colours", len(ks) == 6 and all(len({json.dumps(k[q]) for k in ks}) == 6 for q in ("id", "name", "handle", "sign", "voice", "colors", "key")))
     ok("texts fit YouTube and TikTok", all(len(k["bio"]) <= 80 and len(k["about"]) <= 1000 and len(k["handle"]) <= 24 and len(k["ideas"]) == 10 for k in ks))
     ok("every sign has pictures and sounds", all(k["sign"] == "ring" or k["sign"] in film.OPEN and (k["sign"] == "goose" or f"  {k['sign']}: {{ hit:" in (film.KIT/"kit.js").read_text()) for k in ks))
     on("2026-12-23"); c = get([C("space", V("hubble", "waiting"))], "space")
-    ok("the finished film gets the first date, the team waits for the yes", c["moments"][0]["date"] == "2027-01-08" and c["moments"][0]["video"] == "hubble" and c["moments"][0]["next"] == "Watch it and say yes" and c["moments"][1]["date"] == "2027-01-22", c["moments"][:2])
+    ok("the finished film gets the first date, the team waits for the yes", c["moments"][0]["date"] == "2027-01-08" and c["moments"][0]["video"] == "hubble" and c["moments"][0]["next"] == "Watch it and say yes", c["moments"][:2])
+    ok("a long film every week, and one minute videos on days between", [(m["date"][5:], m["kind"]) for m in c["moments"][:5]] == [("01-08", "film"), ("01-10", "short"), ("01-12", "short"), ("01-14", "short"), ("01-15", "film")], c["moments"][:5])
+    h = get([], "history")["moments"]; ok("the history channel posts every day", [m["date"] for m in h[:14]] == [str(growth.day("2027-01-26")+datetime.timedelta(days=n)) for n in range(14)] and [m["kind"] for m in h[:8]] == ["film"]+["short"]*6+["film"], h[:8])
+    c = get([C("space", {**V("m", "waiting"), "quick": True}, V("f", "new"))], "space")["moments"]; ok("a one minute video never takes the date of a film", c[0]["video"] == "f" and c[1]["video"] == "m" and [q["by"] for q in c[1]["steps"]] == ["2027-01-04", "2027-01-08", "2027-01-09", "2027-01-10"], c[:2])
+    ok("the team hears which kind is missing first", growth.missing("space", [V("f", "new")], 24) == ["short", "short", "short", "film"][:len(growth.missing("space", [V("f", "new")], 24))] and len(growth.missing("space", [], 24)) == 5, growth.missing("space", [], 24))
     ok("an idea that is already a film is not offered again", "Why was Hubble blurry?" not in get([C("space", {**V("hubble", "waiting"), "title": "Why Was Hubble Blurry? The 1.3 mm Mistake"})], "space")["ideas"])
+    w = growth.due("space", [V("f", "waiting"), {**V("m", "waiting"), "quick": True}, {**V("n", "waiting"), "quick": True}, V("p", "approved", "2027-01-15"), V("q", "posted")]); ok("a yes puts each video on its own planned day and hour", {i: x[:16] for i, x in w.items()} == {"f": "2027-01-22T17:00", "m": "2027-01-10T17:00", "n": "2027-01-12T17:00"}, w)
+    ok("a channel without a plan has no planned day", growth.due("cats", [V("a", "waiting")]) == {})
     growth.do("begin", {"kit": "fathoms"}); growth.do("begin", {"kit": "rope"}); ok("a channel from later comes into the plan", [k["id"] for k in growth.kits()] == ["space", "history", "springs", "rope", "fathoms"])
     ok("a channel that starts in March does not ask for anything in December", get([], "fathoms")["todo"] == [])
-    c = get([C("space", V("a", "posted", "2027-01-08"), V("b", "waiting"))], "space"); ok("an upload time wins over the plan", [m["video"] for m in c["moments"][:3]] == ["a", "b", None], c["moments"][:3])
+    c = get([C("space", V("a", "posted", "2027-01-08"), V("b", "waiting"))], "space"); ok("an upload time wins over the plan", [m["video"] for m in c["moments"] if m["kind"] == "film"][:3] == ["a", "b", None], c["moments"][:5])
     on("2027-01-11"); c = get([C("space", V("a", "posted", "2027-01-08"))], "space"); ok("two days after a post its check is due", any(x["id"] == "a-d2" for x in c["todo"]) and not any(x["id"] == "a-d7" for x in c["todo"]), c["todo"])
+    c = get([C("space", {**V("m", "posted", "2027-01-10"), "quick": True})], "space"); on("2027-01-20"); ok("many small videos do not bring three questions each", not any(x["id"].startswith("m-") for x in get([C("space", {**V("m", "posted", "2027-01-10"), "quick": True})], "space")["todo"])); on("2027-01-11")
     growth.do("tick", {"kit": "space", "id": "a-d2"}); ok("a tick takes it away, and it stays away", not any(x["id"] == "a-d2" for x in get([C("space", V("a", "posted", "2027-01-08"))], "space")["todo"]))
     ok("once a week it asks for the numbers", any(x["kind"] == "count" for x in get([C("space")], "space")["todo"]))
     growth.do("count", {"kit": "space", "yt_subs": "1,250", "tt_fans": ""}); c = get([C("space")], "space"); ok("numbers are saved and it stops asking", c["counts"][-1] == {"date": "2027-01-11", "yt_subs": 1250} and not any(x["kind"] == "count" for x in c["todo"]), c["counts"])
@@ -86,16 +93,17 @@ def finish(i, say):
 brain.think, story.finish, story.fresh, meme.problems = think, finish, (lambda i, m: True), lambda i: []
 if sys.argv[1] == "owner": brain.write(company.SET, {"choose": "owner"})
 for _ in range(6): (meme.WORK/"rest.json").unlink(missing_ok=True); company.one()
-print("OUT "+json.dumps({"made": made, "queue": meme.ids(), "approved": [i for i in meme.ids() if meme.approved(i)], "ideas": [x["caption"] for x in brain.read(meme.WORK/"ideas.json", [])], "wishes": len(wishes), "wish": wishes[:1], "liked": brain.learned()["liked"], "told": told, "places": meme.places(meme.ids()[0]) if meme.ids() else []}))
+print("OUT "+json.dumps({"made": made, "queue": meme.ids(), "approved": [i for i in meme.ids() if meme.approved(i)], "ideas": [x["caption"] for x in brain.read(meme.WORK/"ideas.json", [])], "wishes": len(wishes), "wish": wishes[:1], "liked": brain.learned()["liked"], "told": told, "places": meme.places(meme.ids()[0]) if meme.ids() else [], "quick": [i for i in made if meme.load(i).get("quick")], "small": [meme.places(i) for i in made if meme.load(i).get("quick")][:1], "left": growth.missing(meme.CHANNEL, [{"id": i, "state": "waiting", "quick": bool(meme.load(i).get("quick"))} for i in meme.ids()])}))
 """)
     def drive(how, ch="space"):
         shutil.rmtree(meme.HERE.parent/"channels"/ch, ignore_errors=True); company.SET.unlink(missing_ok=True); growth.FILE.unlink(missing_ok=True); growth.do("open", {"kit": ch})
         r = subprocess.run([sys.executable, "drive.py", how], cwd=S, env={**os.environ, "MEME_CHANNEL": ch}, capture_output=True, text=True)
         return json.loads(r.stdout.split("OUT ")[-1]) if "OUT " in r.stdout else {"error": r.stdout[-300:]+r.stderr[-500:]}
-    a = drive("team"); ok("the team fills the next four weeks by itself, best idea first", len(a.get("made", [])) == 1 and a["made"] == ["idea-2"], a)
+    a = drive("team"); ok("the team fills the next four weeks by itself: two films, the best idea first, and four one minute videos", len(a.get("made", [])) == 6 and a["made"][0] == "idea-2" and "idea-2" not in a["quick"] and len(a["quick"]) == 4, a)
+    ok("then six wait for the owner, and it rests although dates are still free", a.get("left") == ["short"], a.get("left")); ok("a one minute video has no long film to upload", a.get("small") == [["youtube", "tiktok"]], a.get("small"))
     ok("it approves nothing, and does not call its own choice the owner's taste", a.get("approved") == [] and a["liked"] == [] and any("Yes or no?" in x for x in a["told"]), a)
-    ok("it stops looking for ideas when the plan is full", a.get("wishes") == 1 and "How" in a["wish"][0]+"How" and "questions" in a["wish"][0], a)
-    b = drive("team", "springs"); ok("a weekly channel gets one video for each week, three at most, and only as a Short", len(b.get("made", [])) == 1+(len(b.get("made", [])) > 1)+(len(b.get("made", [])) > 2) and 1 <= len(b["made"]) <= 3 and b["places"] == ["youtube", "tiktok"], b)
+    ok("it looks only for as many ideas as it needs", a.get("wishes") == 3 and "How" in a["wish"][0]+"How" and "questions" in a["wish"][0], a)
+    b = drive("team", "springs"); ok("a channel of one minute videos fills its dates, and only as a Short", len(b.get("made", [])) == 4 and b["left"] == [] and b["quick"] == [] and b["places"] == ["youtube", "tiktok"], b)
     c = drive("weak"); ok("after two weak videos it waits for the owner instead of trying for ever", len(c.get("made", [])) == 2, c)
     c = drive("owner"); ok("the owner can take the choice back", c.get("made") == [] and len(c["ideas"]) >= 3, c); company.SET.unlink()
     # add and edit
@@ -105,7 +113,7 @@ print("OUT "+json.dumps({"made": made, "queue": meme.ids(), "approved": [i for i
     E("springs", bio="A new bio for this channel.", every="14", tags="#One, two , two"); k = K("springs"); ok("an edit is kept, and only the change is stored", (k["bio"], k["every"], k["tags"]) == ("A new bio for this channel.", 14, ["one", "two"]) and set(brands.read(brands.OWN, {})["springs"]) == {"bio", "every", "tags"} and not drawn, k)
     ok("the makers see the change", channels.info("springs")["tags"] == ["one", "two"])
     E("springs", name="Cogs and Screws"); ok("a new name draws new pictures and reaches the opening", drawn == ["springs"] and channels.info("springs")["name"] == "Cogs and Screws" and K("springs")["name"] == "Cogs and Screws")
-    ok("impossible texts are refused, and nothing is saved", all(fails(E, "springs", **{f: v}) for f, v in (("name", "x"), ("bio", "b"*81), ("handle", "no spaces"), ("time", "25:00"), ("every", "5"), ("voice", "me"), ("sign", "../x"), ("look", "It looks like a YouTube video on a phone."), ("ideas", " \n "), ("name", "Rope and Stone"))) and K("springs")["name"] == "Cogs and Screws")
+    ok("impossible texts are refused, and nothing is saved", all(fails(E, "springs", **{f: v}) for f, v in (("name", "x"), ("bio", "b"*81), ("handle", "no spaces"), ("time", "25:00"), ("every", "5"), ("mini", "9"), ("voice", "me"), ("sign", "../x"), ("look", "It looks like a YouTube video on a phone."), ("ideas", " \n "), ("name", "Rope and Stone"))) and K("springs")["name"] == "Cogs and Screws")
     E("springs", colors={"base": "#ffffff", "right": "#111111", "wrong": "#ff0000", "gold": "#884400"}); c = K("springs")["colors"]; ok("bad colours are made readable", brands.contrast(c["back"][0], "#f4efe6") >= 7 and all(brands.contrast(c[q], c["back"][0]) >= 4.4 for q in ("right", "wrong", "gold")), c)
     ok("an own channel cannot be thrown away once it has videos, a built-in one never", fails(growth.do, "remove", {"kit": "springs"}))
     def said(f, *a, **k):
@@ -116,7 +124,7 @@ print("OUT "+json.dumps({"made": made, "queue": meme.ids(), "approved": [i for i
     growth.do("reset", {"kit": "springs"}); ok("back to the original", K("springs")["name"] == "Springs and Screws" and channels.info("springs")["name"] == "Springs and Screws")
     good = {"name": "Storm Glass", "handle": "stormglass", "line": "True stories of great storms", "bio": "Storms, and what people learned.", "about": "What does a storm teach?\n\nEvery video shows one storm.\n\nSources are under every video.", "tags": ["weather", "history", "storm"], "words": ["storm"], "sound": "A woman of sixty, Scottish, dry and calm, medium pace.", "look": "Dark slate background and white cloud drawings.", "idea": "One storm, one decision, one lesson with sources.", "sign": "ring", "voice": "bf_emma", "colors": {"base": "#26364a", "right": "#a5d8ff", "wrong": "#ff8f70", "gold": "#e8c98a"}, "ideas": ["Why did the sky turn green?"]*2+["How is a storm named?"], "plan": ["One storm in each video."]}
     asked, answers = [], [{**good, "name": "Rope and Stone"}, {**good, "bio": ""}, good]; growth.brain.ask = lambda p, *a: asked.append(p) or answers[len(asked)-1]
-    i = brands.plan("storms", "short", lambda t: None); k = K(i); ok("a new channel from one sentence: a bad plan is refused with the reason, a good one becomes a kit", i == "stormglass" and len(asked) == 3 and "already used" in asked[1] and "missing: bio" in asked[2] and k["format"] == "short" and k["every"] == 7 and len(k["ideas"]) == 2, asked[-1][-300:])
+    i = brands.plan("storms", "short", lambda t: None); k = K(i); ok("a new channel from one sentence: a bad plan is refused with the reason, a good one becomes a kit", i == "stormglass" and len(asked) == 3 and "already used" in asked[1] and "missing: bio" in asked[2] and k["format"] == "short" and k["every"] == 2 and "mini" not in k and len(k["ideas"]) == 2, asked[-1][-300:])
     c = get([], "stormglass"); ok("the new channel is in the dashboard with its schedule", c["mine"] and not c["made"] and c["moments"] and c["name"] == "Storm Glass")
     brands.draw = real_draw; brands.draw(i); from subprocess import run as sh
     size = lambda f: sh(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(f)], capture_output=True, text=True).stdout.strip()

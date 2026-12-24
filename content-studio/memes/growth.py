@@ -16,9 +16,11 @@ KITS = meme.HERE/"kits"
 FILE = meme.HERE/"work/growth.json"
 day = datetime.date.fromisoformat
 now = datetime.datetime.now
-GOALS = [("yt_subs", "YouTube subscribers", 500, 1000), ("yt_hours", "Watch hours of long films, last 365 days", 3000, 4000), ("yt_shorts", "Shorts views, last 90 days", 3_000_000, 10_000_000),
+# YouTube asks new channels for more from February 1, 2027: support.google.com/youtube/blog/451804019
+GOALS = [("yt_subs", "YouTube subscribers", 500, 1000), ("yt_hours", "Watch hours of long films, last 365 days", 3000, 8000), ("yt_shorts", "Shorts views, last 90 days", 3_000_000, 20_000_000),
          ("tt_fans", "TikTok followers", None, 10_000), ("tt_views", "TikTok views, last 30 days", None, 100_000)]
 STEPS = [("idea", 21, "Choose the idea"), ("made", 5, "Make and check the video"), ("yes", 3, "Watch it and say yes"), ("post", 0, "Put it online")]      # days before the date
+QUICK = {"idea": 6, "made": 2, "yes": 1, "post": 0}                 # a one minute video needs less time
 AFTER = [("d2", 2, "After 2 days: look at the numbers. If few people click, change the title or the picture. If they leave early, note the second."),
          ("d7", 7, "After 7 days: answer the comments and compare with the channel's other videos."),
          ("d28", 28, "After 28 days: write one lesson, then decide: more like this, or not.")]
@@ -62,37 +64,62 @@ def when(v):
     return datetime.datetime.fromisoformat(a).date() if a else None
 
 
+def mini(k):
+    """A channel of long films can also post a one minute video every so many days, between the films."""
+    return int(k.get("mini") or 0) if k["format"] == "film" else 0
+
+
 def slots(k, s, videos, upto):
-    """The dates of a channel, each with the video that belongs to it. A video with an upload time keeps it; the others fill the free dates in order."""
+    """The dates of a channel: (day, video or None, film or short). Long films and one minute videos each have their own dates."""
+    first = day(start(k, s)); all_ = [first+datetime.timedelta(days=n) for n in range(max(0, (upto-first).days+1))]
+    main = [d for d in all_ if (d-first).days % k["every"] == 0]; m = mini(k)
+    if not m: return [(d, v, k["format"]) for d, v in fill(main, videos, k["every"], upto)]
+    small = [d for d in all_ if (d-first).days % k["every"] and (d-first).days % k["every"] % m == 0]
+    return sorted([(d, v, "film") for d, v in fill(main, [v for v in videos if not v.get("quick")], k["every"], upto)]+[(d, v, "short") for d, v in fill(small, [v for v in videos if v.get("quick")], m, upto)], key=lambda x: x[0])
+
+
+def fill(days, videos, every, upto):
+    """A video with an upload time keeps it; the others fill the free dates in order."""
     videos = [v for v in videos if v["state"] != "dropped"]
     fixed = sorted((v for v in videos if when(v)), key=when); rest = sorted((v for v in videos if not when(v)), key=lambda v: -STAGE.get(v["state"], 1))
-    out, d, n = [], day(start(k, s)), 0
-    dates = [when(v) for v in fixed]
-    while d <= upto:
-        near = next((v for v in fixed if abs((when(v)-d).days) <= k["every"]//2), None)
+    out = []
+    for d in days:
+        near = next((v for v in fixed if abs((when(v)-d).days) <= every//2), None)
         if near: fixed.remove(near); out.append((when(near), near))
         else: out.append((d, None))
-        d += datetime.timedelta(days=k["every"]); n += 1
     out = sorted(out+[(when(v), v) for v in fixed if when(v) <= upto], key=lambda x: x[0]); today = now().date()
     for j, (d, v) in enumerate(out):
         if v is None and rest and (d >= today or rest[0]["state"] == "posted"): out[j] = (d, rest.pop(0))
     return out
 
 
-def wanted(i, videos, days=28):
-    """How many dates of the next four weeks have no video yet. Only channels that have a plan."""
+def missing(i, videos, days=28):
+    """The kinds of video that the next four weeks still need, the nearest date first. Only channels that have a plan."""
     k = next((k for k in kits() if k["id"] == i), None); today = now().date()
-    return sum(1 for d, v in slots(k, state(), videos, today+datetime.timedelta(days=days)) if v is None and d >= today) if k else 0
+    return [f for d, v, f in slots(k, state(), videos, today+datetime.timedelta(days=days)) if v is None and d >= today] if k else []
 
 
-def moment(k, s, d, v):
+def due(i, videos):
+    """The planned day and hour of every video that has no upload time yet. A yes puts it there."""
+    k = next((k for k in kits() if k["id"] == i), None); t = now()
+    if not k: return {}
+    at = lambda d: datetime.datetime.combine(d, datetime.time.fromisoformat(k["time"]))
+    return {v["id"]: at(d).astimezone().isoformat() for d, v, _ in slots(k, state(), videos, t.date()+datetime.timedelta(days=170)) if v and not when(v) and v["state"] != "posted" and at(d) > t+datetime.timedelta(minutes=10)}
+
+
+def often(k):
+    """Many videos a week: then the owner is not asked three times about each one."""
+    return mini(k) or k["every"] < 7
+
+
+def moment(k, s, d, v, kind):
     """One date, and what is missing for it."""
     have = STAGE.get(v["state"], 1) if v else 0
     need = {"idea": 1, "made": 2, "yes": 3, "post": 4}; today = now().date()
-    steps = [{"id": i, "text": t, "by": (d-datetime.timedelta(days=b)).isoformat(), "done": have >= need[i]} for i, b, t in STEPS]
+    steps = [{"id": i, "text": t, "by": (d-datetime.timedelta(days=QUICK[i] if kind == "short" and often(k) else b)).isoformat(), "done": have >= need[i]} for i, b, t in STEPS]
     left = next((x for x in steps if not x["done"]), None); ticks = s.get(k["id"], {}).get("done", {})
-    after = [{"id": f"{v['id']}-{i}", "text": t, "by": (d+datetime.timedelta(days=n)).isoformat(), "done": f"{v['id']}-{i}" in ticks} for i, n, t in AFTER] if v and have == 4 else []
-    return {"date": d.isoformat(), "time": k["time"], "kind": k["format"], "video": v and v["id"], "title": (v or {}).get("title") or (v or {}).get("caption") or "", "have": have, "steps": steps, "after": after,
+    after = [{"id": f"{v['id']}-{i}", "text": t, "by": (d+datetime.timedelta(days=n)).isoformat(), "done": f"{v['id']}-{i}" in ticks} for i, n, t in AFTER] if v and have == 4 and not (kind == "short" and often(k)) else []
+    return {"date": d.isoformat(), "time": k["time"], "kind": kind, "video": v and v["id"], "title": (v or {}).get("title") or (v or {}).get("caption") or "", "have": have, "steps": steps, "after": after,
             "late": bool(left and left["by"] < today.isoformat()), "next": left and left["text"]}
 
 
@@ -189,11 +216,11 @@ def data(chans, weeks=16):
     s, today = state(), now().date(); upto, by = today+datetime.timedelta(weeks=weeks), {c["id"]: c for c in chans}; out = []
     for k in kits():
         c = by.get(k["id"]); v = (c or {}).get("videos") or []
-        ms = [moment(k, s, d, x) for d, x in slots(k, s, v, upto) if x or d >= today]      # a date that went by empty is gone; nagging does not bring it back
-        out.append({**{q: k[q] for q in ("id", "name", "handle", "line", "bio", "about", "category", "words", "tags", "format", "every", "time", "plan", "colors", "voice", "look", "idea", "sign")}, "sound": k.get("sound", ""), "samples": brands.sounds(k["id"]), "first": k["ideas"], "mine": bool(k.get("mine")), "changed": k["id"] in brands.read(brands.OWN, {}) and not k.get("mine"), "art": round(max([f.stat().st_mtime for f in (brands.art(k["id"], "profile"), brands.art(k["id"], "banner")) if f] or [0])), "start": start(k, s), "made": bool(c), "paused": bool(c and c.get("paused")), "phase": phase(k, s),
+        ms = [moment(k, s, d, x, f) for d, x, f in slots(k, s, v, upto) if x or d >= today]      # a date that went by empty is gone; nagging does not bring it back
+        out.append({**{q: k[q] for q in ("id", "name", "handle", "line", "bio", "about", "category", "words", "tags", "format", "every", "time", "plan", "colors", "voice", "look", "idea", "sign")}, "mini": mini(k), "sound": k.get("sound", ""), "samples": brands.sounds(k["id"]), "first": k["ideas"], "mine": bool(k.get("mine")), "changed": k["id"] in brands.read(brands.OWN, {}) and not k.get("mine"), "art": round(max([f.stat().st_mtime for f in (brands.art(k["id"], "profile"), brands.art(k["id"], "banner")) if f] or [0])), "start": start(k, s), "made": bool(c), "paused": bool(c and c.get("paused")), "phase": phase(k, s),
                     "moments": ms, "todo": todo(k, s, ms, bool(c)), "ideas": ideas_left(k, v), "advice": advice(k, s, c or {}, ms), "offers": offers(k, c or {}), "videos": scores(c or {})[0], "unmeasured": scores(c or {})[1], "pace": {g: pace(s.get(k["id"], {}).get("counts", []), g) for g in ("yt_subs", "tt_fans")},
                     "reach": {g: reach(s.get(k["id"], {}).get("counts", []), g, full) for g, _, _, full in GOALS if g in ("yt_subs", "tt_fans")}, "done": s.get(k["id"], {}).get("done", {}), "counts": s.get(k["id"], {}).get("counts", []), "views": (c or {}).get("views") or [], "numbers": (c or {}).get("numbers") or []})
-    return {"today": today.isoformat(), "channels": out, "later": [{q: k[q] for q in ("id", "name", "line", "format", "every")} for k in brands.all_kits() if k.get("later")], "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "own": film.own_ready(), "choices": {"voice": brands.VOICES, "sign": brands.SIGNS, "every": {str(n): t for n, t in brands.EVERY.items()}}, "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
+    return {"today": today.isoformat(), "channels": out, "later": [{q: k[q] for q in ("id", "name", "line", "format", "every")} for k in brands.all_kits() if k.get("later")], "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "own": film.own_ready(), "choices": {"voice": brands.VOICES, "sign": brands.SIGNS, "every": {str(n): t for n, t in brands.EVERY.items()}, "mini": {str(n): t for n, t in brands.MINI.items()}}, "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
 
 
 # --- the team, live ---
@@ -243,7 +270,7 @@ def team(chans, co, jobs):
     for c in chans:
         for v in c["videos"]:
             if (c["id"], v["id"]) in busy or c.get("paused"): continue
-            x = {"channel": c["id"], "id": v["id"], "title": v.get("title") or v.get("caption") or v["id"], "upload": bool((c.get("upload") or {}).get("ready"))}
+            x = {"channel": c["id"], "id": v["id"], "title": v.get("title") or v.get("caption") or v["id"], "upload": bool((c.get("upload") or {}).get("ready")), "due": v.get("due") or ""}
             if v.get("stuck"): wait.append({**x, "kind": "stuck"})
             elif v["state"] == "waiting" and not v.get("changed"): wait.append({**x, "kind": "video", **{k: v[k] for k in ("video", "poster", "short", "thumb") if v.get(k)}})
             elif v["state"] in ("new", "takes", "waiting") and not v.get("problem"): line.append(x)
@@ -311,7 +338,7 @@ def sheet(k):
                       rule("YOUTUBE KEYWORDS"), ", ".join(k["words"]), rule("YOUTUBE SETTINGS"), f"Country: United States. Language: English. Made for kids: No. Category: {k['category']}.",
                       rule("PICTURES"), "profile_picture.png for YouTube and TikTok. youtube_banner.jpg for YouTube.",
                       rule("STEPS"), *[f"{n}. {t}. {how} {link}".rstrip() for n, (_, t, how, link) in enumerate(SETUP, 1)],
-                      rule("SCHEDULE"), ("One long film and one Short" if long else "One Short")+" "+brands.EVERY[k["every"]].lower()+f", {d:%A} at {k['time']} Central. The Short also goes to TikTok.", *[f"{x:%A, %B} {x.day}, {x.year}" for x in dates],
+                      rule("SCHEDULE"), ("One long film and one Short" if long else "One Short")+" "+brands.EVERY[k["every"]].lower()+(f", {d:%A} at {k['time']} Central" if k["every"] >= 7 else f", at {k['time']} Central")+". The Short also goes to TikTok."+(f" Between the films: a one minute video {brands.MINI[mini(k)].lower()}, for Shorts and TikTok." if mini(k) else ""), *[f"{x:%A, %B} {x.day}, {x.year}" for x in dates],
                       rule("FIRST TEN IDEAS (questions only; the agents check the facts before a script is written)"), *[f"{n}. {x}" for n, x in enumerate(k["ideas"], 1)],
                       rule("GROWTH PLAN"), "Weeks 1 to 4, learn: keep every date. Change only one thing at a time.", "Weeks 5 to 12, repeat: make more of the two videos that people watched longest.", "Week 12, decide: keep, change or stop, from the numbers.", *["- "+x for x in k["plan"]]])+"\n"
 

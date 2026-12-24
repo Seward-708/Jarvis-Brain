@@ -36,7 +36,8 @@
   "idea": "A question a curious person would ask, with a small physical cause that can be drawn, a real turn, and primary sources.",
   "format": "film",
   "start": "2027-01-08",
-  "every": 14,
+  "every": 7,
+  "mini": 2,
   "time": "17:00",
   "ideas": [
    "Why was Hubble blurry?",
@@ -94,8 +95,9 @@
   "look": "Bold cartoon with thick black lines and flat colours. The same man in every picture: big nose, two front teeth, odd striped socks. His clothes change with the century. His white goose with a bell. Real maps.",
   "idea": "One real question from history whose answer surprises and can be acted on a stage: money, mud, weather, a stubborn king. The man tells it as if he was there. He lies only about himself, never about history. Good sources, no suffering as a joke, no living people.",
   "format": "film",
-  "start": "2027-01-29",
-  "every": 14,
+  "start": "2027-01-26",
+  "every": 7,
+  "mini": 1,
   "time": "17:00",
   "ideas": [
    "Why did Rome never conquer Scotland?",
@@ -112,7 +114,7 @@
   "plan": [
    "He is in every video, with the same face and voice. People come back for him.",
    "The question goes in the title. The joke goes in the picture.",
-   "Two or three clips of each film go to TikTok, each with one joke that works alone."
+   "A new one minute story comes on every day without a long film. Each needs its own joke and its own trouble, never the same pattern twice."
   ],
   "sound": "A cheerful British storyteller in his forties, a little vain, quick and warm, sounds surprised by his own courage"
  },
@@ -153,7 +155,7 @@
   "idea": "One everyday thing that everyone has touched, with one hidden part that moves in a surprising way and can be cut open and drawn. One surprise, one minute, sources from patents or makers.",
   "format": "short",
   "start": "2027-01-13",
-  "every": 7,
+  "every": 2,
   "time": "12:00",
   "ideas": [
    "How does a lock know its key?",

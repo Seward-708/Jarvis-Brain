@@ -12,7 +12,8 @@ BUILT, OWN, PICS = meme.HERE/"kits", meme.HERE/"work/kits.json", meme.HERE/"work
 VOICES = {"own": "Own voice, made for this channel", "am_michael": "Michael, American, calm", "am_fenrir": "Fenrir, American, strong", "am_puck": "Puck, American, lively", "af_heart": "Heart, American, warm", "af_bella": "Bella, American, clear", "bm_george": "George, British, serious", "bm_fable": "Fable, British, storyteller", "bf_emma": "Emma, British, clear"}
 SIGNS = {"ring": "The ring that does not fit", "spring": "The spring that jumps", "stone": "The stone on the rope", "depth": "The weight that sinks", "coins": "The coins that fall", "goose": "The brave man and the goose"}
 KEYS = {"ring": 0, "spring": 5, "stone": 3, "depth": -4, "coins": 2, "goose": 7}
-EVERY = {3: "Every three days", 7: "Every week", 14: "Every two weeks", 28: "Every four weeks"}
+EVERY = {1: "Every day", 2: "Every two days", 3: "Every three days", 7: "Every week", 14: "Every two weeks", 28: "Every four weeks"}
+MINI = {0: "None", 1: "Every day", 2: "Every two days", 3: "Every three days"}      # one minute videos on the days between two long films
 LONG = {"name": (3, 26), "line": (5, 60), "bio": (5, 80), "about": (20, 1000), "look": (20, 600), "idea": (20, 600), "sound": (15, 300)}      # TikTok allows 80 letters in a bio, YouTube 1000 in a description
 SAID = {"name": "The name", "line": "The short line", "bio": "The TikTok bio", "about": "The YouTube description", "look": "The look", "idea": "What a video must be", "sound": "How the own voice sounds"}
 LISTS = {"words": 12, "tags": 5, "ideas": 20, "plan": 6}
@@ -109,6 +110,9 @@ def clean(old, q):
     if "every" in q:
         if not str(q["every"]).isdigit() or int(q["every"]) not in EVERY: raise ValueError("Choose how often from the list.")
         k["every"] = int(q["every"])
+    if "mini" in q:
+        if not str(q["mini"]).isdigit() or int(q["mini"]) not in MINI: raise ValueError("Choose from the list how often a one minute video comes.")
+        k["mini"] = int(q["mini"])
     if "time" in q:
         if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(q["time"])): raise ValueError("The time looks like 17:00.")
         k["time"] = q["time"]
@@ -215,8 +219,8 @@ def plan(about, form, say=print):
             if not isinstance(got, dict): raise ValueError("one JSON object, please")
             lost = [f for f in SHAPE if f != "category" and not got.get(f)]
             if lost: raise ValueError("missing: "+", ".join(lost))
-            every = 14 if form == "film" else 7
-            k = clean({"category": str(got.get("category") or "Education")[:60], "format": form, "every": every, "time": "17:00" if form == "film" else "12:00", "start": first_day(every)}, {f: got[f] for f in SHAPE if f != "category"})
+            every = 7 if form == "film" else 2
+            k = clean({"category": str(got.get("category") or "Education")[:60], "format": form, "every": every, **({"mini": 2} if form == "film" else {}), "time": "17:00" if form == "film" else "12:00", "start": first_day(every)}, {f: got[f] for f in SHAPE if f != "category"})
             i = re.sub(r"[^a-z0-9]", "", k["handle"])[:24]
             if any(x["id"] == i or x["name"].lower() == k["name"].lower() or x["handle"] == k["handle"] for x in all_kits()) or made(i): raise ValueError("this name is already used by the owner")
             break

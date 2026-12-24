@@ -46,7 +46,7 @@ def one(i):
     final, ok = d/"final.mp4", meme.approved(i)
     state = ("dropped" if (d/"dropped.txt").exists() else "posted" if m and len(posted) == len(meme.places(i)) else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
              else "waiting" if final.exists() else "takes" if meme.takes(i) or list(d.glob("s*/take_t*.mp4")) else "new")
-    out = {"id": i, "state": state, "posted": posted, "plan": {k: v for k, v in publisher.plan(i).items() if k in ("at", "sites")}, "takes": len(meme.takes(i)), **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
+    out = {"id": i, "state": state, "posted": posted, "plan": {k: v for k, v in publisher.plan(i).items() if k in ("at", "sites")}, "takes": len(meme.takes(i)), "quick": m.get("quick") is True, **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
     if final.exists():
         t = final.stat().st_mtime
         out.update(video=f"/video/{meme.CHANNEL}/{i}?{t:.0f}", poster=f"/poster/{meme.CHANNEL}/{i}?{t:.0f}", made=t)
@@ -82,8 +82,10 @@ def channel(n):
         use(n)
         nums, w = numbers(), meme.WORK
         read = lambda f: json.loads(f.read_text()) if f.exists() else []
+        videos = [one(i) for i in meme.ids()]; due = growth.due(n, videos)
+        for v in videos: v["due"] = due.get(v["id"], "")
         return {"id": n, "kind": info.get("kind") or "story", "name": info["name"], "about": info["about"], "paused": channels.paused(n), "numbers": nums, "run": last_run(),
-                "videos": [one(i) for i in meme.ids()], "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "upload": {"ready": publisher.ready(n), "to": publisher.targets(n), "times": publisher.times(n), "next": publisher.next_time()}, "views": brain.views(), "lessons": brain.read(brain.file("lessons.json"), {}).get("lessons", []), "plan": info, "learned": brain.learned()}
+                "videos": videos, "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "upload": {"ready": publisher.ready(n), "to": publisher.targets(n), "times": publisher.times(n), "next": publisher.next_time()}, "views": brain.views(), "lessons": brain.read(brain.file("lessons.json"), {}).get("lessons", []), "plan": info, "learned": brain.learned()}
     except Exception as e:                    # one broken channel must not hide the others
         return {"id": n, "name": n, "about": "", "paused": False, "error": f"Could not read this channel: {e}", "numbers": [], "run": None, "videos": [], "ideas": [], "typed": [], "views": [], "lessons": [], "upload": {"ready": False, "to": {}, "times": [], "next": ""}, "plan": {}, "learned": {}}
 
@@ -336,7 +338,8 @@ def do(what, n, q):
         m = meme.load(i)
         if meme.whole(m) and not story.fresh(i, m):
             raise ValueError("The script changed after this video was made. Press Make first.")
-        at = publisher.time_of(q.get("when")) if publisher.ready(n) else None      # a wrong time must fail before the yes is saved
+        day_ = q.get("when") == "plan" and growth.due(n, [one(x) for x in meme.ids()]).get(i)
+        at = day_ or publisher.time_of("next" if q.get("when") == "plan" else q.get("when")) if publisher.ready(n) else None      # a wrong time must fail before the yes is saved
         if at:
             take_back(i)
         tell("approve", i, "--words", f"approve {i} ({'the owner told Hermes' if q.get('tell') else 'clicked in Channel Studio'})"); tell("pack", i)

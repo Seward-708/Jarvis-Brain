@@ -88,25 +88,32 @@ def to_make():
     return [i for i in half_done()+auto.by("takes")+auto.by("new") if meme.whole(meme.load(i)) and not meme.problems(i) and not (meme.WORK/i/"needs-you").exists()]
 
 
+def most():
+    """How many videos may wait. A channel that posts almost every day needs a few more in store."""
+    k = next((k for k in growth.kits() if k["id"] == meme.CHANNEL), None)
+    return VIDEOS_READY*2 if k and growth.often(k) else VIDEOS_READY
+
+
 def planned():
-    """The team plans by itself on a channel that has a plan: None where the owner still chooses every idea, else how many videos are missing."""
+    """The team plans by itself on a channel that has a plan: None where the owner still chooses every idea, else the kinds of video that are missing, the most urgent first."""
     if settings()["choose"] != "team" or not any(k["id"] == meme.CHANNEL for k in growth.kits()): return None
     vs, bad, open_now = [], 0, 0
     for i in meme.ids():
         s = auto.state(i)
         if (meme.WORK/i/"needs-you").exists() and s in ("new", "takes"): bad += 1; continue
         if s in ("new", "takes", "waiting"): open_now += 1
-        vs.append({"id": i, "state": s, "plan": publisher.plan(i)})
-    if bad >= STUCK: return 0                                   # twice in a row not good enough: the owner looks first, before more of the plan is spent
-    return max(0, min(growth.wanted(meme.CHANNEL, vs), VIDEOS_READY-open_now))
+        vs.append({"id": i, "state": s, "plan": publisher.plan(i), "quick": meme.load(i).get("quick") is True})
+    if bad >= STUCK: return []                                  # twice in a row not good enough: the owner looks first, before more of the plan is spent
+    return growth.missing(meme.CHANNEL, vs)[:max(0, most()-open_now)]
 
 
 def choose():
     """Takes the best idea that the judge let through, for each date that is still empty. The finished video still needs the owner's yes."""
-    n = planned() or 0
-    ideas = brain.read(meme.WORK/"ideas.json", [])
-    for x in sorted((x for x in ideas if meme.whole(x) and brain.good(x.get("judge"))), key=lambda x: -x["judge"]["average"])[:n]:
-        brain.accept(x, liked=False)                             # the owner's taste is learned from the owner only
+    kinds = planned() or []; ideas = brain.read(meme.WORK/"ideas.json", [])
+    small = channels.info(meme.CHANNEL).get("format") == "film"
+    for kind, x in zip(kinds, sorted((x for x in ideas if meme.whole(x) and brain.good(x.get("judge"))), key=lambda x: -x["judge"]["average"])):
+        i = brain.accept(x, liked=False)                         # the owner's taste is learned from the owner only
+        if kind == "short" and small: brain.write(meme.QUEUE/f"{i}.json", {**meme.load(i), "quick": True})      # one minute, on a channel of long films
         ideas = [y for y in ideas if y is not x]; brain.write(meme.WORK/"ideas.json", ideas)
         note("Judge", f"Chosen for the plan: {x.get('title') or x['caption']} ({x['judge']['average']} of 10)")
 
@@ -130,7 +137,7 @@ def one():
             rest("picked", 2)
     ideas = brain.read(meme.WORK/"ideas.json", [])
     miss = planned()
-    if (len(ideas) < IDEAS_READY if miss is None else sum(1 for x in ideas if brain.good(x.get("judge"))) < miss) and not resting("ideas"):          # words before pictures: the owner gets something to read early
+    if (len(ideas) < IDEAS_READY if miss is None else sum(1 for x in ideas if brain.good(x.get("judge"))) < min(len(miss), IDEAS_READY)) and not resting("ideas"):          # words before pictures: the owner gets something to read early
         try:
             if not brain.fresh_research() and not resting("research"):
                 doing("Researcher", "Looking for real moments on the web")
@@ -150,7 +157,7 @@ def one():
         helper.tell(f"New ideas wait for your yes on {channels.info(n)['name']}: "+"; ".join(new))
     if not resting("lessons"):
         lessons()
-    while may_make() and len(auto.by("waiting"))-len(half_done()) < VIDEOS_READY and to_make():
+    while may_make() and len(auto.by("waiting"))-len(half_done()) < most() and to_make():
         lock = story.locked(wait=True)
         try:
             todo = to_make()                                       # it may have changed while waiting for the Mac
