@@ -17,15 +17,16 @@ const [width, height] = size.split("x").map(Number), wait = ms => new Promise(r 
     if (process.env.LOOK && !done[v]) { done[v] = 1; fs.mkdirSync(process.env.LOOK, { recursive: true }); await p.screenshot({ path: `${process.env.LOOK}/${width}-${(v || "home").replace(/[:/]/g, "-")}.png`, fullPage: true }); }
   };
   const heard = async () => { for (let i = 0; i < 100 && !await text("#told"); i++) await wait(200); await wait(1300); };      // the answer of the server, also when this computer is busy
+  const gap = async was => { if (more[0] !== "swap") return wait(+more[0]); for (let i = 0; i < 400 && await text("section.answer") === was; i++) await wait(10); };      // "swap": just when another video stands there
   const runs = {
     async double() {
-      p.on("response", async r => r.url().endsWith("/do") && posts.push([JSON.parse(r.request().postData()), await r.text()])); out.posts = posts; await open(); await view("yes"); await wait(1500); const [x, y] = await at(p.locator("section.answer .act.main").first());
-      await p.mouse.click(x, y); await wait(+more[0]); await p.mouse.click(x, y); await heard(); out.told = await text("#told");
+      p.on("response", async r => r.url().endsWith("/do") && posts.push([JSON.parse(r.request().postData()), await r.text()])); out.posts = posts; await open(); await view("yes"); await wait(1500); const [x, y] = await at(p.locator("section.answer .act.main").first()), first = await text("section.answer");
+      await p.mouse.click(x, y); await gap(first); await p.mouse.click(x, y); await heard(); out.told = await text("#told");
     },
     async team() {
       let on = false; await p.route("**/growth-data", async r => { const a = await r.fetch(), j = await a.json(); j.team.open = on; await r.fulfill({ response: a, json: j }); });
       await p.route("**/do", async (r, q) => { const x = JSON.parse(q.postData()); posts.push(x.do); if (x.do === "company") on = x.on; await r.fulfill({ json: { ok: true } }); });
-      await open(); await view("team"); await wait(1500); const [x, y] = await at(p.locator(".switch button").first()); await p.mouse.click(x, y); await wait(250); await p.mouse.click(x, y); await wait(1500); out.company = posts.filter(x => x === "company").length; out.on = on;
+      await open(); await view("team"); await wait(1500); const [x, y] = await at(p.locator(".switch button").first()); const was = await text(".switch"); await p.mouse.click(x, y); for (let i = 0; i < 400 && await text(".switch") === was; i++) await wait(10); await p.mouse.click(x, y); await wait(1500); out.company = posts.filter(x => x === "company").length; out.on = on;
     },
     async old() {                                             // the page hears nothing new for a moment, as when the server is slow
       await open(); await view("video:history/old"); await wait(1400); let deaf = true; await p.route("**/growth-data", r => deaf ? r.abort() : r.continue());

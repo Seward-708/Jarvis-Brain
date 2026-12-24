@@ -132,9 +132,9 @@ try:
             try: return json.loads(r.stdout.strip().splitlines()[-1])
             except (IndexError, ValueError): return {"error": (r.stdout+r.stderr)[-600:]}
         yes = lambda: sorted(d.name for d in W.iterdir() if (d/"approval.json").exists())
-        clear(); [made(f"f{k}", f"Film number {k}") for k in range(7)]; got = []
-        for gap in (80, 200, 350, 700, 1000): r = chrome("double", gap); got.append((gap, len(yes()), r.get("errors", r), r.get("told")))
-        ok("two quick presses on Yes give exactly one yes, whatever the time between them", [g[1] for g in got] == [1, 2, 3, 4, 5] and all(g[2] == [] for g in got), got)
+        clear(); [made(f"f{k}", f"Film number {k}") for k in range(9)]; got = []
+        for gap in (80, 200, 350, 700, 1000, "swap", "swap"): r = chrome("double", gap); got.append((gap, len(yes()), r.get("errors", r), r.get("told")))
+        ok("two quick presses on Yes give exactly one yes, whatever the time between them", [g[1] for g in got] == [1, 2, 3, 4, 5, 6, 7] and all(g[2] == [] for g in got), got)
         r = chrome("team"); ok("two quick presses on the switch of the team switch it once", r.get("company") == 1, r)
         clear(); made("old", "Old window"); r = chrome("old", W/"old/final.mp4"); ok("the video is made again while its page is open: the yes is refused and says why, then the new one asks whether it was watched", "made again" in r.get("said", "") and yes() == [] and "new version" in r.get("then", ""), r)
         made("old", "Old window"); r = chrome("away", W/"old"); ok("a window that was away for long looks first what is new, before a press does anything", yes() == [] and r.get("posts") == [], r)
