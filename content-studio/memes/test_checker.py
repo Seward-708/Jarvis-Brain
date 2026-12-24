@@ -84,6 +84,7 @@ try:
         r = Room({2: always(kind="false", why="there were two ships", fix="show two ships")}).on(); i = new("false"); got = r.look(i); s = said(i)[1]
         ok("0: a picture that would tell something false is never let through: a plain card with the words", got is True and len(r.draws) == 3 and s["show"] == {"type": "quote", "text": line(2), "who": "Part 1"} and s["say"] == line(2) and film.check(meme.load(i)) == [], (got, s))
         ok("0: the owner reads that there is no drawing", [x["say"] for x in file(i, "look.json", [])] == [filmbrain.CARD] and len(r.looks) == 4, (file(i, "look.json"), len(r.looks)))
+        r = Room({1: always()}).on(); i = new("both", 6, 2); r.look(i); ok("0: a remark about both sizes is one sentence", [x["say"] for x in file(i, "look.json", [])] == ["The hose is thin."] and {t for _, t in r.sheets} == {False, True}, file(i, "look.json"))
         r = Room({1: always(kind="false")}).on(); i = new("thumb"); r.look(i); ok("0: the picture under the title is a real one, not the plain card", said(i)[0].get("plain") and meme.load(i)["thumb"]["shot"] == 2, meme.load(i)["thumb"])
         r = Room(warn={2: "the words leave the picture"}).on(); i = new("measured"); got = r.look(i); ok("0: a measured fault never passes as it is", got is True and said(i)[1].get("plain") and len(r.draws) == 3, (got, said(i)[1]))
         r = Room({n: always(kind="false") for n in range(1, 13)}).on(); i = new("all", 12); got = r.look(i); kinds = [s["show"]["type"] for s in said(i)]
@@ -252,6 +253,7 @@ try:
             return True
         film.make = make; got = filmbrain.finish(i, told.append); ok("50: a fault in the finished film goes back to the Animator too", got is True and len(n) == 2 and len(r.draws) == 1 and "nothing moves for 3 seconds or more in this shot" in r.draws[0], (got, len(n), len(r.draws)))
         film.make = lambda i, say=print: (_ for _ in ()).throw(RuntimeError("the finished film has faults: loudness is -20 instead of -14")); e = fails(filmbrain.finish, i, told.append); ok("28: an error reaches the owner in plain words, and the exact one is kept", "Press Try again" in e and "loudness" not in e and "loudness" in (meme.WORK/i/"stopped.txt").read_text(), e)
+        filmbrain.look = lambda i, say: (_ for _ in ()).throw(subprocess.TimeoutExpired(["claude", "-p", "You are the ANIMATOR"], 1800)); e = fails(filmbrain.finish, i, told.append); ok("28: an answer that never comes is said in plain words", "Claude did not answer" in e and "ANIMATOR" not in e, e)
         def weak(i, say): (meme.WORK/i/"weak.json").write_text(json.dumps({"2": ["In the upright version for phones: the words \"About 12\" are there for only 1.1 seconds. Begin earlier"], "3": ["x"]})); return False
         filmbrain.look = weak; got = filmbrain.finish(i, told.append); t = (meme.WORK/i/"needs-you").read_text()
         ok("28: the owner reads one plain sentence with the time, no order for the Animator", got is False and re.fullmatch(r"2 moments of this film are not clear enough yet, the first one at 0:0\d\. Press Try again, or throw it away\.", t), t)

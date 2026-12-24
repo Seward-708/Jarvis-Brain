@@ -299,6 +299,7 @@ def pieces(say, most=7):
 def words_only(s, title, kind):
     """The picture of a shot that did not come right: only its words. On the channel of the cartoon the man says them."""
     P = pieces(s["say"]); keep = {k: s[k] for k in ("say", "src", "pause", "slip", "spoken") if k in s}
+    if "pause" in keep: keep["pause"] = min(1, keep["pause"]) if isinstance(keep["pause"], (int, float)) else .45      # nothing moves on a card after its last word
     if not toon(): return {**keep, "plain": True, "show": {"type": "quote", "text": s["say"], "who": title} if kind == "quote" else {"type": "list", "title": title, "items": [{"text": p, "at": p if k else 0, "ok": True} for k, p in enumerate(P)]}}
     q = s.get("show") if isinstance(s.get("show"), dict) else {}; him = next((c for c in q.get("cast") or [] if isinstance(c, dict) and c.get("who") == "hero"), {})
     return {**keep, "plain": True, "show": {"type": "stage", "place": "blank", "cast": [{"id": "me", "who": "hero", "x": .5, "face": "calm", **({"wear": him["wear"]} if him.get("wear") in film.STAGE["wear"] else {})}], "acts": [{"who": "me", "at": .4, "arm": "point", "face": "proud"}, *([{"who": "me", "at": P[-1], "arm": "out", "face": "calm"}] if len(P) > 1 else [])]},
@@ -652,7 +653,8 @@ def settle(i, m, facts, say, keep):
             elif "stops" in kinds or kinds & {"measured", "false"} and not own:      # without this shot there would be no video at all
                 if card(m, n): plain_.append(n); b.open.pop(k)
                 else: stuck[n] = R
-            else: b.passes(n, k, " ".join(dict.fromkeys(r["say"] for r in R if r["kind"] != "nicer" and r["say"]))[:300])      # there is always one more thing to say about a picture; the owner watches the video anyway
+            else:
+                T = list(dict.fromkeys(r["say"] for r in R if r["kind"] != "nicer" and r["say"])); b.passes(n, k, " ".join(x for x in T if x.removeprefix("On phones: ") == x or x.removeprefix("On phones: ") not in T)[:300])      # there is always one more thing to say about a picture; the owner watches the video anyway
         if plain_:
             keep(i, m); say(f"Animator: {len(plain_)} {'picture' if len(plain_) == 1 else 'pictures'} did not come right and {'shows' if len(plain_) == 1 else 'show'} only the words now.")
             for n, k in b.keys(m).items():
@@ -820,8 +822,8 @@ def finish(i, say=print):
                 last = e
         raise last
     except (brain.Tired, meme.Later): raise
-    except (RuntimeError, *SLIPS) as e:
-        (meme.WORK/i).mkdir(parents=True, exist_ok=True); (meme.WORK/i/"stopped.txt").write_text(f"{type(e).__name__}: {e}"); raise RuntimeError(for_owner(e)) from e
+    except (RuntimeError, subprocess.TimeoutExpired, *SLIPS) as e:
+        (meme.WORK/i).mkdir(parents=True, exist_ok=True); (meme.WORK/i/"stopped.txt").write_text(f"{type(e).__name__}: {e}"[-3000:]); raise RuntimeError(for_owner(e)) from e
 
 
 def change(i, wish, say=print):
