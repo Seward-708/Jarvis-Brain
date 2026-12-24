@@ -20,8 +20,9 @@ if __name__ == "__main__":
     with open(D/"made", "a") as h: h.write(f"{i} {os.getpid()}\\n")
     try:
         print(f"Animator: drawing {i}.", flush=True)
-        while act() in ("wait", "slow"): time.sleep(.02)
-        if act() == "killed": os.kill(os.getpid(), 9)
+        if act() == "deaf": signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        while act() in ("wait", "slow", "deaf"): time.sleep(.02)
+        if act() == "killed": subprocess.Popen(["sleep", "40"]); os.kill(os.getpid(), 9)      # a helper stays behind and holds the pipe
         if act() == "fault": raise KeyError("shots")
         if act() == "bad": meme.die("Six moments are not clear enough yet, the first one at 0:21.")
         print("The video is ready.", flush=True)
@@ -132,8 +133,9 @@ def ended():
 
 def crashes():
     b = Box("crash", *FILMS)
-    for n in range(3): b.srv[-1].kill(); b.srv[-1].wait(); b.start(); until(lambda: b.running("film-0" if n < 2 else "film-1"), 8)
-    r, f = b.row("film-0", "failed"), b.film/"film-0/needs-you"; ok("the app died three times during a film: the owner sees it with the reason and Try again, and the others go on", r and "ended three times" in r["lines"][-1] and "Try again" in r["lines"][-1] and f.exists() and f.read_text() == r["lines"][-1] and b.running("film-1") and b.names() == ["film-1", "film-2"], (r, b.names()))
+    for n in range(3): b.srv[-1].kill(); b.srv[-1].wait(); b.start(); until(lambda: len(b.made()) == n+2, 12)      # the maker really began again
+    r, f = b.row("film-0", "failed"), b.film/"film-0/needs-you"; ok("the app died three times during a film: the owner sees it with the reason and Try again, and the others go on", r and r["lines"][-1] == "The app ended three times during this film. Press Try again." and f.exists() and f.read_text() == r["lines"][-1] and b.running("film-1") and b.names() == ["film-1", "film-2"], (r, b.names()))
+    ok("the log tells that the server was cut off, each time", len(re.findall(TIME+".*was cut off", b.log())) == 3, b.log()[-400:])
     ok("one message says so", len([t for t in b.told() if "Film number 0" in t and "ended three times" in t]) == 1, b.told())
     a = b.do("make", id="film-0"); ok("Try again puts it back into the line, counted from the start", a["ok"] and not f.exists() and next(j for j in b.line() if j["about"] == "film-0").get("again") == 0, (a, b.names()))
 
@@ -153,6 +155,10 @@ def taken_out():
     b = Box("out", *FILMS); w = b.row("film-1", "waiting"); a = b.do("stop", job=w["id"]); r = b.row("film-1", "stopped")
     ok("Stop on a waiting film leaves a row and a line with the time in the log", a["ok"] and r and r["lines"][-1] == "Taken out of the line by you." and b.names() == ["film-0", "film-2"] and re.search(TIME+".*out of the line.*Film number 1", b.log()), (a, r, b.log()[-300:]))
     b.says("film-0", "done"); until(lambda: b.running("film-2")); b.end(); b.start(); until(lambda: b.running("film-2")); ok("and nobody makes it, also after a restart", not b.made("film-1") and b.names() == ["film-2"] and b.row("film-1", "stopped"), (b.made(), b.names()))
+
+
+def deaf():
+    b = Box("deaf", pace=".02"); b.says("film-0", "deaf"); b.start(); b.ask("film-0", "film-1"); b.do("stop", job=b.row("film-0", "working")["id"]); ok("Stop on a job that does not listen: a minute later it is ended for good, and the next one starts", until(lambda: b.running("film-1"), 8) and b.row("film-0", "stopped"), [(j["about"], j["state"]) for j in b.jobs()])
 
 
 def messages():
@@ -200,7 +206,7 @@ def slow():
 
 
 def notes():
-    b = Box("note"); b.start(); (b.work/"app.json").write_text(json.dumps({"port": 1, "key": "x"*32})); b.end(); ok("the note of another server is never deleted", (b.work/"app.json").exists()); b.start(); b.end(); ok("the own one goes away at the end", not (b.work/"app.json").exists())
+    b = Box("note"); p = b.run("--no-open"); until(b.ready); p.terminate(); p.wait(15); ok("the key never stands in the log", b.key and not [l for l in b.log().splitlines() if re.match(TIME, l) and b.key in l], b.log()); b.start(); (b.work/"app.json").write_text(json.dumps({"port": 1, "key": "x"*32})); b.end(); ok("the note of another server is never deleted", (b.work/"app.json").exists()); b.start(); b.end(); ok("the own one goes away at the end", not (b.work/"app.json").exists())
     r = b.inside("""
 import http.client
 s = app.Server(("127.0.0.1", 0), app.Handler); threading.Thread(target=s.serve_forever, daemon=True).start(); app.LOCK.acquire()
@@ -253,8 +259,9 @@ def update():
 
 
 def broken():
-    b = Box("broken", *FILMS, pace=".02"); g = b.s/"growth.py"; was = g.read_text(); g.write_text(was+"\ndef half(:\n"); said = until(lambda: re.search(TIME+".*new program", b.log()), 12); b.says("film-0", "done"); on = until(lambda: b.running("film-1"), 8)
-    ok("a new program that does not start: the old one goes on with the line, and the log says why", said and on and isinstance(b.get("/data"), dict) and b.srv[-1].poll() is None and "SyntaxError" in b.log(), (bool(said), on, b.log()[-300:])); (b.s/"app.py").write_text((b.s/"app.py").read_text().replace('"hermes": HERMES["state"]', '"hermes": "v3"', 1)); g.write_text(was+"\n"); until(lambda: "A new program is here" in b.log(), 12); b.says("film-1", "done")
+    b = Box("broken", pace=".02"); repo(b); b.start(); b.ask(*FILMS); g = b.s/"growth.py"; was = g.read_text(); g.write_text(was+"\ndef half(:\n"); said = until(lambda: re.search(TIME+".*new program", b.log()), 12); b.says("film-0", "done"); on = until(lambda: b.running("film-1"), 8)
+    ok("a new program that does not start: the old one goes on with the line, and the log says why", said and on and isinstance(b.get("/data"), dict) and b.srv[-1].poll() is None and "SyntaxError" in b.log(), (bool(said), on, b.log()[-300:]))
+    a = b.do("update"); ok("and the button says it too", not a["ok"] and "does not start on this Mac" in a["why"], a); (b.s/"app.py").write_text((b.s/"app.py").read_text().replace('"hermes": HERMES["state"]', '"hermes": "v3"', 1)); g.write_text(was+"\n"); until(lambda: "A new program is here" in b.log(), 12); b.says("film-1", "done")
     ok("repaired: then it runs", until(lambda: b.get("/data")["hermes"] == "v3", 12) and until(lambda: b.running("film-2"), 8) and b.made() == [*FILMS], (b.made(), b.log()[-300:]))
 
 
@@ -276,7 +283,7 @@ except ValueError as e: out.append(str(e))
 print(json.dumps(out))"""); ok("the Mac can not start a job at this moment: it stays in the line", r[0] == [True, ["waiting"]] if isinstance(r, list) else 0, r); ok("a line that belongs to nobody any more is empty afterwards, so no server is started for it again and again", r[1] == [] if isinstance(r, list) else 0, r); ok("a press in the moment of the end is refused, not lost", "once more" in r[2] if isinstance(r, list) else 0, r)
 
 
-ALL = (restarts, shutdown, ended, crashes, orphan, full, taken_out, messages, awake, order, twins, slow, notes, heals, reasons, kill_error, slept, update, broken, stuck, small)
+ALL = (restarts, shutdown, ended, crashes, orphan, full, taken_out, deaf, messages, awake, order, twins, slow, notes, heals, reasons, kill_error, slept, update, broken, stuck, small)
 def one(f):
     try: f()
     except Exception as e: ok(f.__name__, False, "".join(traceback.format_exception(e))[-600:])

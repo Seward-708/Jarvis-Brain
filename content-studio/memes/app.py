@@ -7,7 +7,7 @@ It runs only on this Mac. The owner's own phone can be linked to it at home (pho
 The work runs in a server without a window (--serve), so closing the window stops nothing. It ends by itself when nothing is left to do.
 There is only one server: it holds work/app.lock as long as it lives. The line of jobs is in work/line.json, the reason of every end in work/app.log.
 """
-import argparse, collections, csv, datetime, fcntl, hashlib, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, traceback, urllib.error, urllib.request, webbrowser
+import argparse, collections, csv, datetime, faulthandler, fcntl, hashlib, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, traceback, urllib.error, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import auto, brain, brands, channels, company, counts, growth, helper, home, machine, meme, phone, publisher, story, youtube
@@ -25,7 +25,8 @@ def same_key(note):
     except (OSError, AttributeError): return None
 
 
-def shelf(): return {f.name: f.read_bytes() for f in PAGE.iterdir() if f.is_file()}
+def leaves(): return [f for f in PAGE.iterdir() if f.is_file() and f.name[0] != "."]      # not the notes that Finder leaves in a folder
+def shelf(): return {f.name: f.read_bytes() for f in leaves()}
 
 
 SHOWN = shelf()                                # the pages that belong to the program that runs: new ones wait for the new program (look)
@@ -322,19 +323,23 @@ def resume():
 
 
 def follow(lane, j):
-    p = j["p"]
-    for line in p.stdout:
-        if line.strip():
-            if line.startswith("STORY "):
-                j["about"] = line.split()[1]
-            else:
-                j["lines"] = j["lines"][-30:]+[line.strip()[:400]]; j["at"] = time.time(); j["broke"] = j.get("broke") or line.startswith("Traceback (most recent")
-    rc = p.wait(); broke = j.pop("broke", False)
+    p, broke = j["p"], []
+    def read():
+        for line in p.stdout:
+            if line.strip():
+                if line.startswith("STORY "):
+                    j["about"] = line.split()[1]
+                else:
+                    j["lines"] = j["lines"][-30:]+[line.strip()[:400]]; j["at"] = time.time()
+                    if line.startswith("Traceback (most recent"): broke.append(1)
+    r = threading.Thread(target=read, daemon=True); r.start(); rc = p.wait()
+    if rc: hit(p.pid)                          # its helpers must not go on alone, and one that still holds the pipe must not hold up the lane
+    r.join(5)
     with JL:
         if ENDING.is_set(): return             # the line on disk says already that it goes on
         LANES[lane] = None                     # first of all, so whatever goes wrong below holds up nobody
         if j["state"] != "stopping" and (rc < 0 or rc in OUTSIDE):
-            hit(p.pid); j["again"] += rc not in OUTSIDE
+            j["again"] += rc not in OUTSIDE
             if j["again"] < CRASHES: return back(j, "It was ended from outside. It goes on by itself in a moment.", 20)
             gives_up(j, "The Mac ended this film three times in the middle. Close other heavy programs.")
         elif j["state"] == "stopping": over(j, "stopped")
@@ -364,7 +369,7 @@ def stop(ident):
                     WAIT[lane].remove(j); over(j, "stopped", "Taken out of the line by you."); keep_line(); return log(f"Taken out of the line by the owner: {j['label']} ({j['channel']})")
             j = LANES[lane]
             if j and j["id"] == ident and j["p"].poll() is None:
-                j["state"] = "stopping"; hit(j["p"].pid); log(f"Stopped by the owner: {j['label']} ({j['channel']})")
+                j["state"], j["until"] = "stopping", time.monotonic()+60*PACE; hit(j["p"].pid); log(f"Stopped by the owner: {j['label']} ({j['channel']})")
 
 
 def jobs():
@@ -386,6 +391,7 @@ def update():
         log("Update: "+" ".join(r.stderr.split())[-400:])
         raise ValueError("There is no way to GitHub right now. Look at your internet, then try again." if re.search(r"resolve host|connect|timed out|network|unreachable|SSL|early EOF|hung up", r.stderr, re.I) else "This Mac could not look for a new version. Tell Claude on your Mac: The update button of Channel Studio does not work.")
     if git("rev-list", "--count", "HEAD..FETCH_HEAD").stdout.strip() == "0":
+        if program() == SEEN["tried"] and not NEWER.is_set(): raise ValueError("The new version is here, but it does not start on this Mac. So the old one goes on. Tell Claude on your Mac: The new version of Channel Studio does not start.")
         return {"new": False, "said": "You have the newest version." if program() == RUNS else later}
     r = git("merge", "--ff-only", "FETCH_HEAD")
     if not r.returncode: log("Update: a new version is here"); return {"new": True, "said": later}
@@ -405,7 +411,7 @@ SEEN = {"files": None, "tried": None}
 def look():
     """Did an update change the files? Files that are still being written wait for the next look. New pages alone are shown at once. A new program must first prove that it
     starts. Then the lanes run empty, and the server starts itself again (main part). A program that does not start changes nothing."""
-    try: now, new = program(), marks(PAGE.iterdir())
+    try: now, new = program(), marks(leaves())
     except OSError: return
     if (now, new) != SEEN["files"]: SEEN["files"], SEEN["shown"] = (now, new), False; return
     if now == RUNS:
@@ -1126,28 +1132,31 @@ if __name__ == "__main__":
             o.port += 1                       # another program uses this port
             if o.port > first+20:
                 log("It did not start: no free port."); sys.exit(1)
-    stays = meme.HERE/"work/window.json"; KEY = same_key(stays) or KEY
-    for f, x in ((stays, {"key": KEY}), (note, {"port": o.port, "key": KEY})):
-        f.unlink(missing_ok=True)
-        with os.fdopen(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h: json.dump(x, h)
-    url = f"http://127.0.0.1:{o.port}/#{KEY}"
 
     def asked(n, _):
         for x in signals: signal.signal(x, signal.SIG_IGN)      # a second one must not break off the clean end
         log(f"Asked to end ({signal.Signals(n).name[3:]})"); sys.exit()
     signals = [x for x in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP) if signal.getsignal(x) != signal.SIG_IGN]      # nohup: then it goes on when the Terminal window closes
     for x in signals: signal.signal(x, asked)
-    for f in (ask_hermes, home.watch, numbers_daily, s.serve_forever): threading.Thread(target=f, daemon=True).start()
-    log(f"Channel Studio: {url.split('#')[0] if o.serve else url}")      # the key does not belong in the log file
-    if phone.saved()["on"]:
-        try: door_open(); DOOR["awake"] = phone.awake()
-        except ValueError as e: print(e, flush=True)
-    new, wrong = False, False
+    new, wrong, stays = False, False, meme.HERE/"work/window.json"; KEY = same_key(stays) or KEY
     try:
+        faulthandler.enable()                 # a crash inside Python leaves its place in the log
+        if note.exists(): log("The server before this one was cut off: it crashed, or the Mac went off without warning")
+        for f, x in ((stays, {"key": KEY}), (note, {"port": o.port, "key": KEY})):
+            f.unlink(missing_ok=True)
+            with os.fdopen(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h: json.dump(x, h)
+        for f in (ask_hermes, home.watch, numbers_daily, s.serve_forever): threading.Thread(target=f, daemon=True).start()
+        log(f"Channel Studio: http://127.0.0.1:{o.port}/")      # the key does not belong in the log file
+        if not o.serve: print(f"http://127.0.0.1:{o.port}/#{KEY}", flush=True)
+        if phone.saved()["on"]:
+            try: door_open(); DOOR["awake"] = phone.awake()
+            except ValueError as e: print(e, flush=True)
         resume()
         while True:
             time.sleep(5*PACE); look()
-            for l in LANES: advance(l)        # after a pause, and so that no lane ever stands still
+            for l in LANES:
+                if (j := LANES[l]) and j["state"] == "stopping" and time.monotonic() > j["until"]: hit(j["p"].pid, signal.SIGKILL)      # it does not listen
+                advance(l)                    # after a pause, and so that no lane ever stands still
             if NEWER.is_set() and not any(LANES.values()) and not helper.NOW["busy"]:
                 LOCK.acquire()                # no button is in the middle of its work
                 with JL: new = not any(LANES.values())
@@ -1159,7 +1168,9 @@ if __name__ == "__main__":
         wrong = True; traceback.print_exc(); log(f"Ends because of a mistake in the program: {type(e).__name__}: {e}")
     finally:
         with JL: keep_line(asked=not wrong); ENDING.set()      # the line stays on disk for the next start
-        for j in LANES.values(): j and hit(j["p"].pid)         # no half-made work goes on unseen
+        for j in LANES.values():
+            if j and j["state"] == "stopping": over(j, "stopped")
+            if j: hit(j["p"].pid)             # no half-made work goes on unseen
         shutil.rmtree(POSTERS, ignore_errors=True); door_shut()
         if brain.read(note, {}).get("key") == KEY and brain.read(note, {}).get("port") == o.port: note.unlink(missing_ok=True)
     if new: os.execv(sys.executable, [sys.executable, str(meme.HERE/"app.py"), "--serve" if o.serve else "--no-open", "--port", str(o.port)])
