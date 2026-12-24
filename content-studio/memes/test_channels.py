@@ -3,7 +3,9 @@
 import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="chantest_")); S = T/"studio/memes"; CH = T/"studio/channels"; B = T/"bin"
-shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", ".ownvoice", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
+for f in (S/"queue").glob("*.json"):              # only in this copy: the owner's own videos must not change the test
+    if f.stem not in {"bank-account", "boss-walks-by", "friday-459", "job-interview", "last-day", "meeting", "quick-question"}: f.unlink()
 shutil.copy(S/"fixtures/job-interview.json", S/"queue/job-interview.json")      # a fixed story; the owner may change the real one
 B.mkdir(); (T/"model").mkdir()
 def tool(name, body):

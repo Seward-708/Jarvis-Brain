@@ -9,13 +9,24 @@ The work runs in a server without a window (--serve), so closing the window stop
 import argparse, collections, csv, datetime, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-import auto, brain, brands, channels, company, counts, growth, helper, machine, meme, phone, publisher, story
+import auto, brain, brands, channels, company, counts, growth, helper, home, machine, meme, phone, publisher, story, youtube
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.gettempdir())/f"channel-watch-{os.getpid()}-{secrets.token_hex(4)}"      # made with the first picture, gone with the server
 LOCK = threading.Lock()                       # meme.py works on one channel at a time
 HERMES = {"state": "checking"}
 KEY = secrets.token_urlsafe(24)              # only the window that this program opens knows it
+
+
+def same_key(note):
+    """The key of the last start, when only this user can read the file. So a window that is open goes on after an update. It has its own file: app.json says that the app runs, and goes away with it."""
+    try: k = brain.read(note, {}).get("key"); return k if isinstance(k, str) and re.fullmatch(r"[\w-]{32}", k) and not os.stat(note).st_mode & 0o077 else None
+    except (OSError, AttributeError): return None
+
+
+def pages():
+    """Changes when an update brought new pages. Then an open window loads itself again."""
+    return format(sum(f.stat().st_mtime_ns for f in (meme.HERE/"app").iterdir()) % 16**10, "x")
 
 
 use = publisher.use
@@ -57,10 +68,15 @@ def one(i):
     bad = meme.problems(i)
     if bad:
         out["problem"] = "; ".join(bad)
+    k = youtube.short(i); p = youtube.plan(k)
+    if p: out["ys"] = {**{x: v for x, v in p.items() if x in ("state", "at", "link", "why", "stats")}, **({"state": "stopping"} if youtube.HALT(k).exists() else {})}      # the upright video, with the owner's own sign-in
     if m.get("kind") == "film":
+        out["long"] = "film" in meme.places(i)
+        out["yt"] = {**{k: v for k, v in youtube.plan(i).items() if k in ("state", "at", "link", "why", "stats", "extras")}, **({"state": "stopping"} if youtube.plan(i) and youtube.HALT(i).exists() else {}), "next": youtube.film_time(meme.CHANNEL, i) if state in ("waiting", "upload") and not posted.get("film") else ""}
         out["film"] = {**{k: m.get(k) for k in ("logline", "question", "cause", "turn", "belief", "links", "sources", "next")}, "chapters": [{"title": c["title"], "lines": [s["say"] for s in c["shots"]]} for c in m.get("chapters") or []] if not bad else []}
         out["changed"], out["stuck"] = final.exists() and not bad and not story.fresh(i, m), (d/"needs-you").exists()
-        for k, f in (("short", "short.mp4"), ("thumb", "thumbnail.jpg")):
+        if out["stuck"]: out["stuck_why"] = (d/"needs-you").read_text()[:600]
+        for k, f in (("short", "short.mp4"), ("thumb", "thumbnail.jpg"), ("still", "short.mp4")):
             if final.exists() and (d/f).exists(): out[k] = f"/{k}/{meme.CHANNEL}/{i}?{(d/f).stat().st_mtime:.0f}"
     if "scenes" in m:
         out["story"] = {k: m[k] for k in brain.KEEP if k in m}
@@ -76,6 +92,10 @@ def one(i):
     return out
 
 
+def planned_day(n, i): return growth.due(n, [one(x) for x in meme.ids()]).get(i)
+def film_day(n, i): return planned_day(n, i) or youtube.film_time(n, i)
+
+
 def channel(n):
     try:
         info = channels.info(n)
@@ -83,9 +103,11 @@ def channel(n):
         nums, w = numbers(), meme.WORK
         read = lambda f: json.loads(f.read_text()) if f.exists() else []
         videos = [one(i) for i in meme.ids()]; due = growth.due(n, videos)
-        for v in videos: v["due"] = due.get(v["id"], "")
+        for v in videos:
+            v["due"] = due.get(v["id"], "")
+            if v["due"] and (v.get("yt") or {}).get("next"): v["yt"]["next"] = v["due"]      # one planned time on every page
         return {"id": n, "kind": info.get("kind") or "story", "name": info["name"], "about": info["about"], "paused": channels.paused(n), "numbers": nums, "run": last_run(),
-                "videos": videos, "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "upload": {"ready": publisher.ready(n), "to": publisher.targets(n), "times": publisher.times(n), "next": publisher.next_time()}, "views": brain.views(), "lessons": brain.read(brain.file("lessons.json"), {}).get("lessons", []), "plan": info, "learned": brain.learned()}
+                "videos": videos, "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "upload": {"film": signed(n), "ready": publisher.ready(n), "to": publisher.targets(n), "times": publisher.times(n), "next": publisher.next_time()}, "yt": youtube.show(n), "views": brain.views(), "lessons": brain.read(brain.file("lessons.json"), {}).get("lessons", []), "plan": info, "learned": brain.learned()}
     except Exception as e:                    # one broken channel must not hide the others
         return {"id": n, "name": n, "about": "", "paused": False, "error": f"Could not read this channel: {e}", "numbers": [], "run": None, "videos": [], "ideas": [], "typed": [], "views": [], "lessons": [], "upload": {"ready": False, "to": {}, "times": [], "next": ""}, "plan": {}, "learned": {}}
 
@@ -108,7 +130,7 @@ def data():
         use(meme.CATS)
         c = auto.cfg()
         return {"now": time.time(), "night": {"on": auto.PLIST.exists(), "start": c["start"], "working": working()}, "hermes": HERMES["state"], "chat": helper.state(), "company": company.state(), "accounts": [{k: a[k] for k in ("id", "site", "name")} for a in brain.read(publisher.ACCOUNTS, [])], "buffer": publisher.KEY.exists(),
-                "jobs": jobs(), "hears": os.access(meme.path(c.get("hear_python") or str(meme.HERE/".hear/bin/python")), os.X_OK), "free_gb": round(shutil.disk_usage(meme.HERE).free/1e9), "channels": ch}
+                "jobs": jobs(), "hears": os.access(meme.path(c.get("hear_python") or str(meme.HERE/".hear/bin/python")), os.X_OK), "free_gb": round(shutil.disk_usage(meme.HERE).free/1e9), **home.NOW, "channels": ch}
 
 
 def more(out, chans):
@@ -116,10 +138,12 @@ def more(out, chans):
     by = {c["id"]: c for c in chans}
     for k in out["channels"]:
         c = by.get(k["id"]) or {}; up = c.get("upload") or {}
-        k["clips"] = [{q: v[q] for q in ("id", "title", "caption", "description", "state", "posted", "plan", "places", "quick", "due", "video", "poster", "short", "thumb", "why", "problem", "changed", "stuck") if q in v} for v in c.get("videos") or []]
-        k["rules"], k["lessons"], k["upload"] = (c.get("learned") or {}).get("owner_rules") or "", c.get("lessons") or [], {"ready": bool(up.get("ready")), "to": up.get("to") or {}}
+        k["clips"] = [{q: v[q] for q in ("id", "title", "caption", "description", "state", "posted", "plan", "places", "quick", "due", "video", "poster", "short", "thumb", "still", "why", "problem", "changed", "stuck", "stuck_why", "long", "yt", "ys") if q in v} for v in c.get("videos") or []]
+        k["rules"], k["lessons"], k["upload"] = (c.get("learned") or {}).get("owner_rules") or "", c.get("lessons") or [], {"ready": bool(up.get("ready")), "film": bool(up.get("film")), "to": up.get("to") or {}}
+        k["tube"] = {**{q: bool((c.get("yt") or {}).get(q)) for q in ("app", "ready", "gone")}, **{q: (c.get("yt") or {}).get(q) or "" for q in ("name", "said", "why")}, "replies": len((c.get("yt") or {}).get("comments") or [])}
     s = growth.state()
     for k in out["channels"]: k["reads"] = growth.reads(k["id"], s, signed(k["id"]))
+    out["pages"] = pages()
     out["up"] = {"tube": youtube is not None, "buffer": publisher.KEY.exists(), "accounts": [{k: a[k] for k in ("id", "site", "name")} for a in brain.read(publisher.ACCOUNTS, [])], "make": company.settings()["make"], "free_gb": round(shutil.disk_usage(meme.HERE).free/1e9)}
     return out
 
@@ -131,17 +155,18 @@ PAST = meme.HERE/"work/jobs.json"
 DONE = collections.deque(brain.read(PAST, []), maxlen=12)
 LAST = {"seen": time.time()}
 JL = threading.RLock()
+LINE, ENDING = meme.HERE/"work/line.json", threading.Event()
 
 
 TELL = threading.local()                       # set while the assistant starts something: it wants to hear when it is ready
 
 
-def start(lane, n, label, cmd, about=""):
-    j = {"tell": getattr(TELL, "on", False), "id": secrets.token_hex(4), "lane": lane, "channel": n, "label": label, "about": about, "cmd": cmd, "lines": [], "state": "waiting", "since": time.time()}
+def start(lane, n, label, cmd, about="", again=0):
+    j = {"again": again, "tell": getattr(TELL, "on", False), "id": secrets.token_hex(4), "lane": lane, "channel": n, "label": label, "about": about, "cmd": cmd, "lines": [], "state": "waiting", "since": time.time()}
     with JL:
         if any(x and x["cmd"] == cmd and x["channel"] == n for x in [LANES[lane], *WAIT[lane]]):
             raise ValueError("That is already being done.")
-        WAIT[lane].append(j)
+        WAIT[lane].append(j); keep_line()
     advance(lane)
 
 
@@ -153,7 +178,28 @@ def advance(lane):
         j.update(state="working", since=time.time())
         j["p"] = subprocess.Popen([sys.executable, *j["cmd"]], cwd=meme.HERE, env={**os.environ, "MEME_CHANNEL": j["channel"], "PYTHONUNBUFFERED": "1"}, stdin=subprocess.DEVNULL,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        keep_line()
     threading.Thread(target=follow, args=(lane, j), daemon=True).start()
+
+
+def keep_line():
+    """What runs and what waits, on disk after every change, so nothing is lost when the app ends."""
+    if ENDING.is_set(): return
+    brain.write(LINE, [{**{k: j[k] for k in ("lane", "channel", "label", "about", "cmd", "tell", "again")}, "pid": j["p"].pid if "p" in j else 0} for l in LANES for j in [LANES[l], *WAIT[l]] if j and j["state"] != "stopping"])
+
+
+def resume():
+    """Goes on with the work that ran or waited when the app ended. Work that ended with the app twice is not tried a third time."""
+    for j in brain.read(LINE, []):
+        try:
+            n, cmd, pid, again = j["channel"], j["cmd"], j.get("pid") or 0, j.get("again", 0)+bool(j.get("pid"))
+            if j["lane"] not in LANES or cmd[0] not in ("brain.py", "story.py", "film.py", "brands.py") or n not in channels.names() or again > 2: continue
+            if j["about"].startswith("typed:") and j["about"][6:] not in brain.read(channels.meme.channel_dir(n)/"work/typed.json", []): continue      # answered or thrown away since
+            if pid and f"{cmd[0]} {cmd[1]}" in subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout: os.killpg(pid, signal.SIGTERM)      # nobody listens to the old one any more
+            TELL.on = j.get("tell") is True
+            start(j["lane"], n, j["label"], cmd, j["about"], again)
+        except (KeyError, IndexError, TypeError, ValueError, OSError) as e: print(f"Not started again: {e}", flush=True)
+    TELL.on = False
 
 
 def follow(lane, j):
@@ -162,14 +208,14 @@ def follow(lane, j):
             if line.startswith("STORY "):
                 j["about"] = line.split()[1]
             else:
-                j["lines"] = j["lines"][-30:]+[line.strip()[:400]]
+                j["lines"] = j["lines"][-30:]+[line.strip()[:400]]; j["at"] = time.time()
     rc = j["p"].wait()
     with JL:
         j["state"] = "stopped" if j["state"] == "stopping" else "done" if rc == 0 else "failed"
         j["ended"] = time.time()
         DONE.appendleft({k: v for k, v in j.items() if k not in ("p", "cmd")})
         brain.write(PAST, list(DONE))
-        LANES[lane] = None
+        LANES[lane] = None; keep_line()
     advance(lane)
     if j["tell"] and j["state"] != "stopped":
         ready(j)
@@ -189,7 +235,7 @@ def stop(ident):
         for lane in LANES:
             for j in list(WAIT[lane]):
                 if j["id"] == ident:
-                    WAIT[lane].remove(j); return
+                    WAIT[lane].remove(j); keep_line(); return
             j = LANES[lane]
             if j and j["id"] == ident and j["p"].poll() is None:
                 j["state"] = "stopping"
@@ -222,7 +268,7 @@ def busy(i):
     if j and j["about"] == i and j["channel"] == meme.CHANNEL:
         raise ValueError("This video is being made right now. Stop it first.")
     if any(c.get("video") == i and c["channel"] == meme.CHANNEL for c in company.state()["all"]):
-        raise ValueError("The team is making this video right now. Wait until it is ready, or close the company first.")
+        raise ValueError("The team is making this video right now. Wait until it is ready, or turn the team off first.")
 
 
 def take_idea(k):
@@ -260,8 +306,11 @@ def report():
     return "\n".join(out).replace(str(Path.home()), "~").replace(Path.home().name, "me")[:20000]
 
 
-try: import youtube                              # the owner's own sign-in, where it is installed
-except ImportError: youtube = None
+def tube_soon():
+    """A long film takes minutes to go up, so it runs on its own and keeps the Mac awake."""
+    company.tube()
+
+
 READS = threading.Lock()
 
 
@@ -325,21 +374,107 @@ def send_soon():
         subprocess.Popen([sys.executable, "publisher.py", "run"], cwd=meme.HERE, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
 
 
-def take_back(i):
-    """A video that changes or goes away must not be uploaded any more."""
+def take_back(i, wait=True):
+    """A video that changes or goes away must not be uploaded any more. The film first: that is only a note and never waits. Returns what is still under way."""
+    why, busy_, mine = [], "", [k for k in youtube.keys(i) if youtube.plan(k)]
+    for k in mine:
+        try: youtube.stop(meme.CHANNEL, k)
+        except ValueError as e: why.append(f"The Short: {e}" if len(mine) > 1 and youtube.small(k) else str(e))
+    if mine: tube_soon()
     if publisher.plan(i):
-        with publisher.alone():
-            publisher.stop(i)
+        try:
+            with publisher.alone(wait): publisher.stop(i)
+            if why: why.append("The short is stopped.")
+        except BlockingIOError: busy_ = "The short is going up to Buffer right now. The team takes it back as soon as that ends."      # its yes is gone, so the next round stops it
+        except (ValueError, OSError) as e: why.append(f"The short: {e}")
+    if why: raise ValueError(" ".join([*why, busy_]).strip())
+    return busy_
+
+
+def no_more(i):
+    """Stop. The yes goes away even when a place does not answer, so nothing new starts and the team stops the rest later."""
+    mine = [p for p in map(youtube.plan, youtube.keys(i)) if p]; film = bool(mine)
+    gone = lambda: (meme.WORK/i/"approval.json").unlink(missing_ok=True)
+    if not any(p.get("state") == "out" for p in mine): gone()      # first of all, so an upload that runs right now ends too
+    try: more = take_back(i, wait=False)
+    finally:
+        if publisher.plan(i) or any(p and p.get("state") != "out" for p in map(youtube.plan, youtube.keys(i))): gone()      # what is not public yet must not go on
+        if not meme.approved(i): shutil.rmtree(meme.READY/i, ignore_errors=True)
+        if publisher.plan(i): send_soon()
+    team = "" if company.open_() else " Turn the team on, so it tries again when a connection fails."
+    if film: return {"said": f"Stopping it on YouTube. The page of the film says when that is done. {more}".strip()+team}
+    return {"said": f"{more}{team}"} if more else {"said": "Stopped. The video waits for your yes again."}
+
+
+def delete_channel(n, q):
+    """Only after the owner said twice that they are sure. Nothing may be on its way: a video that still goes out, or one that is being made."""
+    if q.get("sure") is not True: raise ValueError("Press Yes, delete it, when you are sure.")
+    if n == meme.CATS: raise ValueError("This channel can only be paused.")
+    out = [i for i in meme.ids() if any(p and p.get("state") != "out" for p in map(youtube.plan, youtube.keys(i))) or any(s["state"] in ("new", "sending", "planned") for s in publisher.plan(i).get("sites", {}).values())]
+    if out: raise ValueError(f"{len(out)} {'video of this channel still goes' if len(out) == 1 else 'videos of this channel still go'} out. Open {'it' if len(out) == 1 else 'them'} and press Stop the upload first.")
+    f = meme.ROOT/"work/paused"; was = f.exists(); f.parent.mkdir(exist_ok=True); f.touch()      # from now on the team takes nothing new from it
+    try:
+        if any(c.get("channel") == n for c in company.state()["all"]): raise ValueError("The team is making something for this channel right now. Wait until it is done, or turn the team off first.")
+        with JL:
+            if any(j and j["channel"] == n for j in LANES.values()): raise ValueError("Something is being made for this channel right now. Stop it on the Team page first.")
+            for l in WAIT:
+                for j in [j for j in WAIT[l] if j["channel"] == n]: WAIT[l].remove(j)
+            keep_line()
+        said = youtube.forget(n) if youtube.account(n).exists() else ""
+        growth.leave(n)
+    except Exception:
+        if not was: f.unlink(missing_ok=True)
+        raise
+    if not was: f.unlink(missing_ok=True)          # when it comes back, it is as it was
+    use(meme.CATS); channels.delete(n)
+    return {"said": "Deleted. You can get it back under Add a channel."+(f" YouTube: {said}" if said else "")}
+
+
+def send_out(n, i, q):
+    """The owner's yes. Every place gets exactly one way: YouTube goes with the owner's own sign-in where there is one, all the rest through Buffer.
+    A second press changes nothing that is on its way: it only plans what is still missing."""
+    when, out, same = q.get("when") or "next", meme.posted(i), meme.approved(i) and (meme.READY/i).exists()
+    going = lambda k: same and youtube.plan(k).get("state") not in (None, "error") and not youtube.HALT(k).exists()
+    sent = lambda s: same and publisher.has(i, s)
+    tube = [k for k in youtube.keys(i) if youtube.ready(n) and youtube.place(k) in meme.places(i) and youtube.place(k) not in out and not going(k) and not (youtube.small(k) and sent("youtube"))]
+    for k in tube: youtube.free(k)                 # a wrong time or a film that is still there must fail before the yes is saved
+    mine = [youtube.place(k) for k in youtube.keys(i) if k in tube or going(k)]
+    buf = [] if same and publisher.plan(i) else list(publisher.open_(i, mine))      # what Buffer has already stays exactly as it is
+    under = [youtube.plan(k).get("at") for k in youtube.keys(i) if going(k)]+([publisher.plan(i)["at"]] if same and publisher.plan(i) else [])
+    if not tube and not buf and under:
+        t = next((x for x in under if x), None); return {"at": t, "said": "It is planned already."+(f" It goes out {publisher.words(t)}." if t and publisher.when(t) > publisher.now() else "")}
+    film_, at = i in tube, None
+    if tube or buf:
+        near = next((x for x in under if x and publisher.when(x) > publisher.now()+datetime.timedelta(minutes=10)), None)      # the rest of a video goes out together with it
+        at = near if near and when in ("plan", "next") else film_day(n, i) if film_ and when in ("next", "plan") else when == "plan" and planned_day(n, i) or publisher.time_of("next" if when == "plan" else when)
+    if not same:
+        if at and (publisher.plan(i) or any(map(youtube.plan, youtube.keys(i)))):
+            take_back(i)
+            for k in tube: youtube.free(k)         # an old version that is just being stopped: the new one waits for that
+        tell("approve", i, "--words", f"approve {i} ({'the owner told Hermes' if q.get('tell') else 'clicked in Channel Studio'})"); tell("pack", i)
+    now_ = when == "now"
+    for k in tube: youtube.schedule(k, None if now_ else at, q.get("synthetic") is True or meme.load(i).get("kind") != "film")      # videos made of AI pictures look real, so they always say so
+    if tube: tube_soon()
+    if buf: publisher.schedule(i, at, mine); send_soon()
+    if not tube and not buf: return {"said": "Approved. Uploads are not connected yet, so upload it by hand or connect them in Settings."}
+    long_ = "film" in meme.places(i); names = {"film": "the film on YouTube", "youtube": "the Short on YouTube" if long_ else "YouTube", "tiktok": "TikTok"}
+    on = [youtube.place(k) for k in tube]+buf; hand = [s for s in meme.places(i) if s not in on and s not in mine and s not in out and not sent(s)]
+    if film_: said = "The film goes up to YouTube now and becomes public "+("as soon as it is there." if now_ else f"by itself: {publisher.words(at)}.")+(f" {' and '.join(names[s][0].upper()+names[s][1:] if k == 0 else names[s] for k, s in enumerate(on[1:]))} {'go' if len(on) > 2 else 'goes'} out {'now too' if now_ else 'at the same time'}." if on[1:] else "")
+    else: said = f"It goes out on {' and '.join(names[s].replace('the Short on ', '') for s in on)}: {'as soon as it is there' if now_ and not buf else publisher.words(at)}."
+    if hand: said += f" Put {' and '.join('it on TikTok' if s == 'tiktok' else names[s] if long_ else 'it on YouTube' for s in hand)} by hand, or connect that place in Settings."
+    return {"at": at, "said": "Approved. "+said+("" if company.open_() else " Turn the team on, so it can check that it really went out.")}
 
 
 def do(what, n, q):
     """One button press. Runs under LOCK with the right channel selected."""
     i = str(q.get("id") or "")
-    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers", "posted", "stop_upload", "upload_again", "film_text", "script"}
+    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers", "posted", "unposted", "stop_upload", "upload_again", "film_text", "tube_upload", "tube_again", "tube_drop", "script"}
     if what in video and q.get("kind") != "idea" and i not in meme.ids():
         raise ValueError("That video is not in this channel.")
+    if what in ("go", "think", "complete", "accept") and channels.paused(n):
+        raise ValueError(f"{channels.info(n)['name']} is paused. Start it again in Settings, Channel settings.")
     if what == "go":                          # the one box
-        t = " ".join(text(q, "thought", 1500).split())
+        t = " ".join(text(q, "thought", 1500).split()); story.typed(add=t)
         if channels.info(n).get("kind") == "film" and q.get("fast") is not True:
             start("write", n, "Looking into: "+t[:80], ["brain.py", "complete", "--", t], "typed:"+t)
         else:
@@ -354,10 +489,15 @@ def do(what, n, q):
     elif what == "report":
         return {"text": report()}
     elif what == "update":
-        r = subprocess.run(["git", "pull", "--ff-only"], cwd=meme.HERE, capture_output=True, text=True, timeout=90)
+        git = lambda *a: subprocess.run(["git", *a], cwd=meme.HERE, capture_output=True, text=True, timeout=90)
+        r = git("fetch", "-q", "origin", "claude/peaceful-turing-hkcjfm")
         if r.returncode:
-            raise ValueError("Could not get it: "+r.stderr.strip()[-300:])
-        return {"new": "up to date" not in r.stdout.lower()}
+            raise ValueError("Could not look: "+r.stderr.strip()[-300:])
+        if git("rev-list", "--count", "HEAD..FETCH_HEAD").stdout.strip() == "0":
+            return {"new": False}
+        if git("merge", "--ff-only", "FETCH_HEAD").returncode:      # this Mac has its own version of the screens
+            raise ValueError("There is a newer version. This Mac has its own design, so ask Claude to join the two.")
+        return {"new": True}
     elif what == "think":
         w = text(q, "wish", need=False)
         start("write", n, "Writing new stories", ["brain.py", "think", "--wish", w] if w else ["brain.py", "think"])
@@ -409,22 +549,36 @@ def do(what, n, q):
         m = meme.load(i)
         if meme.whole(m) and not story.fresh(i, m):
             raise ValueError("The script changed after this video was made. Press Make first.")
-        day_ = q.get("when") == "plan" and growth.due(n, [one(x) for x in meme.ids()]).get(i)
-        at = day_ or publisher.time_of("next" if q.get("when") == "plan" else q.get("when")) if publisher.ready(n) else None      # a wrong time must fail before the yes is saved
-        if at:
-            take_back(i)
-        tell("approve", i, "--words", f"approve {i} ({'the owner told Hermes' if q.get('tell') else 'clicked in Channel Studio'})"); tell("pack", i)
-        if at:
-            publisher.schedule(i, at); send_soon()
-            on = publisher.plan(i)["sites"]; hand = [publisher.LABEL[s] for s in meme.SITES if s not in on and s not in meme.posted(i)]
-            return {"at": at, "said": f"Approved. It goes out on {' and '.join(publisher.LABEL[s] for s in on)}: {publisher.words(at)}."+(f" {hand[0]} is not connected for this channel, so put it there by hand." if hand else "")+("" if company.open_() else " Open the company, so it can check that it really went out.")}
-        return {"said": "Approved. Uploads are not connected yet, so upload it by hand or connect Buffer in the settings."}
+        return send_out(n, i, q)
     elif what == "stop_upload":
-        take_back(i); (meme.WORK/i/"approval.json").unlink(missing_ok=True); shutil.rmtree(meme.READY/i, ignore_errors=True)
+        return no_more(i)
+    elif what == "tube_drop":
+        gone = [youtube.drop(n, k) for k in youtube.keys(i) if youtube.plan(k) and youtube.plan(k).get("on", youtube.me(n)) != youtube.me(n)]
+        if not gone: youtube.drop(n, i)            # says why there is nothing to forget
     elif what == "upload_again":
         with publisher.alone():
             publisher.again(i)
         send_soon()
+    elif what == "tube_app":
+        youtube.save_app(text(q, "id", 400), text(q, "secret", 400))
+    elif what == "tube_page":                  # fixed pages of Google, for the steps in Settings
+        subprocess.run(["open" if sys.platform == "darwin" else "true", {"project": "https://console.cloud.google.com/projectcreate", "api": "https://console.cloud.google.com/apis/library/youtube.googleapis.com", "hours": "https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com", "consent": "https://console.cloud.google.com/auth/overview", "client": "https://console.cloud.google.com/auth/clients/create"}[q["page"]]])
+    elif what == "tube_sign_in":
+        subprocess.run(["open" if sys.platform == "darwin" else "true", youtube.sign_in(n)])
+    elif what == "tube_forget":
+        return {"said": youtube.forget(n)}
+    elif what == "tube_upload":                # a film that was approved before YouTube was connected
+        if not youtube.ready(n): raise ValueError("Connect YouTube first, in Settings, Uploads and the team.")
+        if "film" not in meme.places(i): raise ValueError("This is a one minute video. It has no long film to upload.")
+        if not meme.approved(i): raise ValueError("Say yes to the film first.")
+        return send_out(n, i, {**q, "when": "plan"})
+    elif what == "tube_again":
+        for k in youtube.keys(i): youtube.again(n, k)
+        tube_soon()
+    elif what == "reply":                      # the owner's yes to exactly these texts
+        r = youtube.reply(n, q.get("items")); tube_soon(); return r
+    elif what == "reply_skip":
+        youtube.skip(n, i)
     elif what == "buffer_connect":
         return {"found": [{k: a[k] for k in ("site", "name")} for a in publisher.connect(text(q, "key", 2000))]}
     elif what == "buffer_choose":
@@ -441,14 +595,18 @@ def do(what, n, q):
             raise ValueError((r.stderr or r.stdout).strip().removeprefix("STOP: "))
         return {"said": r.stdout.strip().splitlines()[-1]}
     elif what == "unapprove":
-        take_back(i)
-        (meme.WORK/i/"approval.json").unlink(missing_ok=True)
-        shutil.rmtree(meme.READY/i, ignore_errors=True)
+        return no_more(i)
     elif what == "reject":
         busy(i); take_back(i); why = text(q, "why", need=False)
         tell("drop", i, f"owner said no: {why or 'no reason given'}")
     elif what == "bring_back":
         (meme.WORK/i/"dropped.txt").unlink(missing_ok=True)
+    elif what == "unposted":                   # the owner pressed "It is online" by mistake: only that one mark goes
+        site, f = str(q.get("site")), meme.WORK/i/"posted.json"; x = brain.read(f, {})
+        k = youtube.short(i) if site == "youtube" else i
+        if publisher.plan(i).get("sites", {}).get(site, {}).get("state") == "out" or site != "tiktok" and youtube.plan(k).get("state") == "out": raise ValueError("The team put it online there. Take it away on the site itself.")
+        if site not in x: raise ValueError("Its numbers say that it is online there." if site in meme.posted(i) else "It is not marked as online.")
+        x.pop(site); brain.write(f, x)
     elif what == "posted":
         tell("posted", i, q["site"])
     elif what == "numbers":
@@ -462,6 +620,8 @@ def do(what, n, q):
     elif what == "pause":
         f = meme.ROOT/"work/paused"; f.parent.mkdir(exist_ok=True)
         f.touch() if q.get("on") else f.unlink(missing_ok=True)
+    elif what == "delete_channel":
+        return delete_channel(n, q)
     elif what == "new_channel":
         r = subprocess.run([sys.executable, "channels.py", "new", *(f"--{a}={text(q, b)}" for a, b in (("title", "name"), ("about", "about"), ("look", "look"), ("idea", "idea"), ("language", "language"))), "--", text(q, "short", 31)],
                            cwd=meme.HERE, capture_output=True, text=True)
@@ -485,6 +645,8 @@ def do(what, n, q):
         return {"text": film.texts(meme.load(i), json.loads((meme.WORK/i/"plan.json").read_text()))[0]}
     elif what == "upload_page":                # a fixed list: the page can not open anything else
         subprocess.run(["open" if sys.platform == "darwin" else "true", {"youtube": "https://www.youtube.com/upload", "film": "https://www.youtube.com/upload", "tiktok": "https://www.tiktok.com/upload"}[q["site"]]])
+    elif what == "film":
+        home.answer(i, str(q.get("ask") or ""), q.get("yes") is True, text(q, "words", need=q.get("yes") is not True), q.get("made"))
     elif what == "stop":
         stop(str(q["job"]))
     else:
@@ -511,18 +673,34 @@ def media(kind, n, i, scene=None, seed=None):
         return d/{"short": "short.mp4", "thumb": "thumbnail.jpg"}[kind]
     if kind == "sheet":
         return d/"sheet.jpg"
-    v = d/"final.mp4"
+    v = d/("short.mp4" if kind == "still" else "final.mp4")
     if kind == "video" or not v.exists():
         return v
-    if (d/"thumbnail.jpg").exists():
+    if kind != "still" and (d/"thumbnail.jpg").exists():
         return d/"thumbnail.jpg"
-    p = POSTERS/f"{n}--{i}-{v.stat().st_mtime:.0f}.jpg"
+    p = POSTERS/f"{n}--{i}-{kind}-{v.stat().st_mtime:.0f}.jpg"
     if not p.exists():
         POSTERS.mkdir(mode=0o700, exist_ok=True)
         part = p.with_suffix(f".{threading.get_ident()}.jpg")
-        meme.ff("-i", v, "-frames:v", 1, "-vf", "scale=540:-2", "-q:v", 3, part)
+        meme.ff(*(("-ss", 1.5) if kind == "still" else ()), "-i", v, "-frames:v", 1, "-vf", "scale=540:-2", "-q:v", 3, part)
         part.rename(p)
     return p
+
+
+def film_picture(f):
+    """A frame from a third of the way in: films often open on black."""
+    p = POSTERS/f"film-{f.stem}-{f.stat().st_mtime:.0f}.jpg"
+    if not p.exists():
+        length = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)], capture_output=True, text=True).stdout or 0)
+        part = p.with_suffix(f".{threading.get_ident()}.jpg")
+        meme.ff("-ss", length/3, "-i", f, "-frames:v", 1, "-vf", "scale=1280:-2", "-q:v", 3, part)
+        part.rename(p)
+    return p
+
+
+class Server(http.server.ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError): super().handle_error(request, client_address)      # a closed window is not a fault
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -599,7 +777,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 with LOCK: growth.do(what[7:], q)
                 return self.reply(200, b'{"ok": true}', "application/json")
             if what in ("say", "answer", "hush", "new_chat"):        # the chat waits for nothing else
-                out = {"say": lambda: helper.say(text(q, "text", 4000)), "answer": lambda: helper.answer(str(q["id"]), q["yes"] is True), "hush": helper.stop, "new_chat": helper.fresh}[what]()
+                out = {"say": lambda: helper.say(text(q, "text", 4000), text(q, "facts", 2500, need=False)), "answer": lambda: helper.answer(str(q["id"]), q["yes"] is True), "hush": helper.stop, "new_chat": helper.fresh}[what]()
             else:
                 with LOCK:
                     use(n); TELL.on = q.get("tell") is True
@@ -644,7 +822,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 b = (PAGE/files[path][0]).read_bytes()
                 if self.guest and b.startswith(b"<!doctype html>"): b = b.replace(b'<html lang="en">', b'<html lang="en" data-phone>', 1).replace(b"<title>", b'<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials"><link rel="apple-touch-icon" href="/icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Studio"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>', 1)
                 return self.reply(200, b, files[path][1])
-            m = re.fullmatch(r"/(video|poster|sheet|short|thumb)/([a-z0-9-]+)/([a-z0-9-]+)", path) or re.fullmatch(r"/(clip)/([a-z0-9-]+)/([a-z0-9-]+)/(\d)/(\d+)", path)
+            if path.startswith(("/film/", "/film-picture/")):
+                _, what, i = path.split("/", 2)
+                f = home.video(i)
+                return self.reply(404, b"Not found") if not f else self.file(f, "video/mp4") if what == "film" else self.file(film_picture(f), "image/jpeg")
+            m = re.fullmatch(r"/(video|poster|sheet|short|thumb|still)/([a-z0-9-]+)/([a-z0-9-]+)", path) or re.fullmatch(r"/(clip)/([a-z0-9-]+)/([a-z0-9-]+)/(\d)/(\d+)", path)
             f = media(*m.groups()) if m else None
             if not f or not f.exists():
                 return self.reply(404, b"Not found")
@@ -752,28 +934,33 @@ if __name__ == "__main__":
     s, first = None, o.port
     while not s:
         try:
-            s = http.server.ThreadingHTTPServer(("127.0.0.1", o.port), Handler)
+            s = Server(("127.0.0.1", o.port), Handler)
         except OSError:
             o.port += 1                       # another program uses this port
             if o.port > first+20:
                 sys.exit("No free port.")
-    note.unlink(missing_ok=True)
-    with os.fdopen(os.open(note, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h:
-        json.dump({"port": o.port, "key": KEY}, h)
+    stays = meme.HERE/"work/window.json"; KEY = same_key(stays) or KEY
+    for f, x in ((stays, {"key": KEY}), (note, {"port": o.port, "key": KEY})):
+        f.unlink(missing_ok=True)
+        with os.fdopen(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h: json.dump(x, h)
     url = f"http://127.0.0.1:{o.port}/#{KEY}"
-    threading.Thread(target=ask_hermes, daemon=True).start(); threading.Thread(target=numbers_daily, daemon=True).start()
+    threading.Thread(target=ask_hermes, daemon=True).start()
+    threading.Thread(target=home.watch, daemon=True).start()
+    threading.Thread(target=numbers_daily, daemon=True).start()
     threading.Thread(target=s.serve_forever, daemon=True).start()
-    print(f"Channel Studio: {url}", flush=True)
+    print(f"Channel Studio: {url.split('#')[0] if o.serve else url}", flush=True)      # the key does not belong in the log file
     if phone.saved()["on"]:
         try: door_open(); DOOR["awake"] = phone.awake()
         except ValueError as e: print(e, flush=True)
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit())
+    signal.signal(signal.SIGTERM, lambda *_: (print(f"Asked to end, {time.strftime('%F %T')}", flush=True), sys.exit()))
     try:
+        resume()
         while not o.serve or DOOR["at"] or time.time()-LAST["seen"] < 150 or any(LANES.values()) or any(WAIT.values()) or helper.NOW["busy"]:
             time.sleep(5)
     except KeyboardInterrupt:
         pass
     finally:
+        ENDING.set()                          # the line stays on disk for the next start
         for l in LANES:                       # no half-made work goes on unseen
             WAIT[l].clear()
             j = LANES[l]

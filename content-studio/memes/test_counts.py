@@ -62,7 +62,7 @@ try:
         day["d"] = d; s = growth.state()
         for a in s["history"]["auto"].values(): a["tried"] = 0
         growth.brain.write(growth.FILE, s)
-    app.youtube = types.SimpleNamespace(ready=lambda n: n == "history", token=lambda n: "key-1"); tube = Tube(videos=[("yt1", q["title"], "PT60S", 5000, 900, 72.0)]); counts.youtube = lambda k, d: real_yt(k, d, tube)
+    app.youtube = types.SimpleNamespace(**{k: v for k, v in vars(app.youtube).items() if k not in ("ready", "token")}, ready=lambda n: n == "history", token=lambda n: "key-1"); tube = Tube(videos=[("yt1", q["title"], "PT60S", 5000, 900, 72.0)]); counts.youtube = lambda k, d: real_yt(k, d, tube)
     later("2027-01-28"); TT.update(fans=55, views=1500); app.read_numbers(); st = growth.state()["history"]
     ok("the next day has its own line, with YouTube too", st["counts"][-1] == {"date": "2027-01-28", "tt_fans": 55, "tt_views": 1500, "yt_subs": 321, "yt_shorts": 5000, "yt_hours": 0} and len(st["counts"]) == 2, st["counts"])
     rows = lambda: [x.split(",")[1:] for x in (S.parent/"channels/history/results.csv").read_text().split()[1:]]

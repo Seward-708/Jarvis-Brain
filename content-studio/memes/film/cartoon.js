@@ -16,7 +16,8 @@ function curve(p, close) {                                                      
   if (close) q.closePath(); return q;
 }
 const poly = (p, close = true) => { const q = new Path2D(); p.forEach((a, i) => q[i ? "lineTo" : "moveTo"](...a)); if (close) q.closePath(); return q; };
-function shape(q, fill, w = 11, ink = INK) { g.lineJoin = g.lineCap = "round"; if (fill) { g.fillStyle = fill; g.fill(q); } if (w) { g.strokeStyle = ink; g.lineWidth = w; g.stroke(q); } }
+let pen = 1;                                                                     // a thing drawn very large keeps a normal line around it
+function shape(q, fill, w = 11, ink = INK) { if (fill) w *= pen; g.lineJoin = g.lineCap = "round"; if (fill) { g.fillStyle = fill; g.fill(q); } if (w) { g.strokeStyle = ink; g.lineWidth = w; g.stroke(q); } }
 const oval = (x, y, a, b = a, r = 0) => { const q = new Path2D(); q.ellipse(x, y, a, b, r, 0, 7); return q; };
 const box = (x, y, w, h, r = 6) => { const q = new Path2D(); q.roundRect(x, y, w, h, r); return q; };
 const ink = (p, w = 9, c = INK, smooth = true) => shape(smooth ? curve(p) : poly(p, false), null, w, c);
@@ -32,6 +33,9 @@ const WEAR = {
   chief: { top: "#7d6b4a", skirt: "#5f7a52", belt: C.leather, hat: "none", fur: "#8a6f4d", paint: "#3f79b5", trousers: "#5f7a52" }, scholar: { top: "#e9e1cc", skirt: "#e9e1cc", belt: "#9a8a6a", hat: "none" }, sailor: { top: "#f1ece0", skirt: "#33547d", belt: "#33547d", hat: "beret", hatc: "#33547d", trousers: "#33547d" },
   modern: { top: "#d98b3a", skirt: "#d98b3a", belt: "", hat: "none", trousers: "#41608c" },
 };
+Object.assign(WEAR, {                                                            // about 1900 to 1945
+  digger: { top: "#9a8a58", skirt: "#8c7c4e", belt: C.leather, hat: "slouch", hatc: "#a08b58", trousers: "#857648" }, farmer: { top: "#6f8fa6", skirt: "#6f8fa6", belt: "", hat: "felt", hatc: "#b08a56", trousers: "#6a5a48" },
+});
 export const FACES = {                                                           // lid: how closed, brow 0 sure to 1 worried, up: how high, smile -1 to 1, open: mouth when silent, look: pupils
   calm: { lid: .18, brow: .35, smile: .3, look: [.5, .2] }, proud: { lid: .44, brow: 0, smile: 1, look: [.5, 0] }, happy: { lid: .1, brow: .45, up: 1, smile: 1, open: .35, look: [.5, 0] }, scared: { lid: 0, brow: 1, smile: -.7, look: [1.1, .6], small: 3, sweat: 1 }, scream: { scream: 1, brow: 1.1, up: 1.2, look: [.7, .1], small: 5, sweat: 1 },
   shocked: { lid: 0, brow: .9, up: 1, smile: -.2, open: .5, round: 1, look: [.7, 0], small: 4 }, sad: { lid: .4, brow: 1, smile: -1, look: [.3, .8] }, angry: { lid: .3, brow: -.6, smile: -.8, look: [.8, 0] }, sneaky: { lid: .5, brow: -.2, smile: .9, look: [1.2, 0] }, tired: { lid: .66, brow: .7, smile: -.5, look: [.3, .7] }, thinking: { lid: .25, brow: .2, up: .5, smile: -.1, look: [.7, -1] },
@@ -39,6 +43,8 @@ export const FACES = {                                                          
 const ARMS = {                                                                   // two angles, upper arm and forearm (0 to the front, 90 down): an arm can turn but never gets longer. Then the hand, its turn, in front of the body or not
   rest: [64, 92, "relax", 0, 0], heart: [66, 206, "flat", 0, 1], out: [42, -4, "open", -8, 0], up: [6, -72, "open", 0, 0], hip: [24, 138, "fist", 14, 1], think: [28, 228, "chin", 0, 1], shrug: [54, -32, "open", 14, 0], point: [14, -4, "point", 0, 0], carry: [58, 4, "flat", 0, 0], cover: [-14, 212, "flat", 0, 1], salute: [-30, 244, "flat", 0, 1], wave: [-6, -78, "open", 0, 0],
 };
+Object.assign(ARMS, { aim: [10, -15, "fist", 0, 0] });                            // both hands on a rifle
+const AIM = [50, -25, "fist", 0];
 const NEAR = { rest: [116, 80, "relax", 0], hold: [112, 214, "fist", 0], up: [172, 254, "open", 0], shrug: [128, 212, "open", -14], hip: [148, 28, "fist", -14], back: [106, 58, "relax", 0] };
 
 // --- a head: eyes, brows, a mouth that talks ---
@@ -73,6 +79,10 @@ function hat(kind, c, fur) {
   if (kind === "straw") { shape(poly([[236, 26], [84, 352], [512, 118]]), c); for (const k of [.3, .55, .8]) ink([[mix(236, 84, k), mix(26, 352, k)], [mix(236, 310, k), mix(26, 250, k)], [mix(236, 512, k), mix(26, 118, k)]], 6, "#a8843c"); shape(poly([[236, 26], [84, 352], [512, 118]]), null); }
   if (kind === "hood") { shape(curve([[176, 330], [146, 230], [180, 120], [270, 66], [376, 96], [420, 150], [398, 176], [310, 206], [262, 270], [262, 356], [214, 420], [168, 400]], true), c); }
   if (kind === "crown") { shape(poly([[190, 290], [150, 150], [222, 196], [248, 90], [306, 160], [366, 56], [392, 140], [404, 168], [300, 214]]), c); for (const [x, y] of [[150, 150], [248, 90], [366, 56]]) shape(oval(x, y, 13), "#be3c38", 7); ink(rim.slice(0, 5), 9); }
+  if (kind === "slouch" || kind === "felt") at(305, 224, -32, () => {             // a wide hat; the soldier wears one side up
+    if (kind === "slouch") { shape(curve([[-60, -40], [-34, -176], [44, -214], [130, -196], [186, -120], [176, 0]], true), c); ink([[4, -176], [60, -192], [126, -172]], 6, "#6b5a34"); shape(oval(120, -152, 19), C.gold, 7); }
+    shape(curve([[-144, 8], [-134, -84], [-78, -146], [0, -128], [76, -150], [138, -86], [150, 8]], true), c); shape(poly([[-144, -22], [148, -22], [152, 10], [-146, 10]]), kind === "felt" ? "#5d4638" : "#6b5a34", 8); shape(oval(4, 14, 222, 31), c);
+  });
   if (kind === "laurel") for (let i = 0; i < 7; i++) { const k = i / 6, x = mix(190, 420, k), y = mix(286, 160, k) - 34 * Math.sin(k * PI); at(x, y, -30 - 10 * i, () => { shape(oval(0, -16, 11, 24, .5), c, 7); shape(oval(10, 12, 11, 24, -.5), c, 7); }); }
 }
 function headOf(p, f, t, o, wide, blink) {
@@ -148,7 +158,7 @@ function lowest(m, ph) { return Math.max(step(m, 0, ph).low, step(m, 1, ph).low)
 const bobOf = (m, ph) => m === "stand" ? 0 : m === "run" ? 962 - lowest("run", PI) - (drawing(ph) & 1 ? 18 : 0) : 962 - lowest(m, ph);   // in the long stride of a run both feet are in the air
 function figure(p, o) {                                                          // the whole person, in the right order from back to front
   const w = p.w; skinOf = p.skin; if (w.cape) { const q = Math.sin(o.t * 2.3) * 12; shape(curve([[270, 500], [236, 600], [206 + q, 780], [190 + q, 892], [350 + q, 906], [500 + q * .5, 888], [496, 700], [476, 500]], true), w.cape); }
-  if (!o.bust) legsOf(p, o.go || "stand", o.ph || 0, o.knock); let hf, hn; const carry = h => o.carry && at(h[0] + 14, h[1] - 14, 0, () => thing(o.carry, o.t, 1, 1.1));
+  if (!o.bust) legsOf(p, o.go || "stand", o.ph || 0, o.knock); let hf, hn; const carry = h => o.carry && (o.carry === "suitcase" ? at(h[0] + 4, h[1] + 178, 2 * Math.sin(o.t * 2), () => thing(o.carry, o.t, 1, 1.1)) : at(h[0] + 14, h[1] - 14, 0, () => thing(o.carry, o.t, 1, 1.1)));      // a suitcase hangs on its handle
   if (!o.far[4]) { hf = arm("far", o.far, w); carry(hf); } if (o.nearBack) arm("near", o.near, w); torsoOf(p); neckOf(p); if (!o.far[4]) 0;
   at(348, 474, o.nod || 0, () => { g.translate(-335, -478); headOf(p, o.f, o.t, o.o, o.wide, o.bl); });
   if (o.hold) held(o.hold, o.t); if (!o.nearBack) { hn = arm("near", o.near, w); joinOf("near", w); } if (o.far[4]) { hf = arm("far", o.far, w); carry(hf); }
@@ -157,6 +167,7 @@ function figure(p, o) {                                                         
 // --- the state of one person at a time: read from the acts ---
 const FAST = { walk: .34, run: .95, sneak: .22, flee: 1, chase: .92 }, SPOT = .5;           // before he is gone his legs run on the spot
 const JUMP = [[.083, 1.05, .92, 0], [.167, .96, 1.06, 27], [.25, .97, 1.04, 62], [.333, .98, 1.02, 53], [.375, 1, 1, 27], [.458, 1.06, .91, 0], [.542, 1.02, .97, 0]];   // until, how wide, how tall, how high: he ducks, his face changes in the air, he lands flat
+const strides = u => 2 * PI * (4.2 * u + 2.2 * u * u);                                                                                                                    // an emu on the spot: its long legs have smooth steps, not held drawings
 const away = u => 2160 * u * u + 174 * u, until = d => (Math.sqrt(174 * 174 + 8640 * d) - 174) / 4320;                                                                   // how far he is after u seconds, in the units of the figure
 function state(c, t) {
   const s = { x: c.x ?? .5, dir: c.look === "left" ? -1 : 1, face: c.face || "calm", arm: c.arm || "rest", armWas: c.arm || "rest", armAt: -9, faceAt: -9, go: "stand", ph: 0, y: 0, turn: 0, shake: 0, lean: 0, hold: c.hold || "", carry: c.carry || "", o: 1, drops: [], fat: 1, long: 1 };
@@ -171,10 +182,11 @@ function state(c, t) {
     if (FAST[a.do]) {
       const flee = a.do === "flee", gone = flee || a.do === "chase", back = flee ? 70 : 0, to = a.to ?? (gone ? (s.dir > 0 === flee ? -.35 : 1.35) : s.x), dist = to - s.x, px = Math.abs(dist) * W / U(), wait = flee ? SPOT : 0, len = gone ? until((px + back) / FAST[a.do]) : a.for ?? Math.max(.4, Math.abs(dist) / FAST[a.do]); s.dir = Math.sign(dist) || s.dir; s.y = s.shake = 0; s.fat = s.long = 1;
       const v = Math.max(0, u - wait), k = clamp(v / len), e = gone ? (Math.min(away(v) * FAST[a.do], px + back) - back * io(u / wait || 1)) / (px || 1) : a.do === "run" ? k : clamp(k * 1.06 - .03);
-      if (u < wait + len) { s.go = a.do === "walk" ? "walk" : a.do === "sneak" ? "sneak" : "run"; s.ph = s.go === "run" ? (1 + Math.floor(nth(u) * (gone ? 1 : clamp(px / 330 / len / 3, .6, 1)))) * PI / 2 : e * px / { walk: 170, sneak: 150 }[s.go] * 2 * PI; if (s.go === "run") s.lean = .1; if (flee) { s.lean = u < wait ? -.1 : .22; s.face = a.face || "scream"; s.faceAt = s.armAt = -9; s.arm = "up"; s.awake = true; } }
+      if (u < wait + len) { s.go = a.do === "walk" ? "walk" : a.do === "sneak" ? "sneak" : "run"; s.ph = s.go === "run" && c.who !== "emu" ? (1 + Math.floor(nth(u) * (gone ? 1 : clamp(px / 330 / len / 3, .6, 1)))) * PI / 2 : strides(flee ? Math.min(u, wait) : 0) + Math.max(0, e * px + (u < wait ? 0 : back)) / ({ walk: 170, sneak: 150 }[s.go] || 330) * 2 * PI; if (s.go === "run") s.lean = .1; if (flee) { s.lean = u < wait ? -.1 : .22; s.face = a.face || "scream"; s.faceAt = s.armAt = -9; s.arm = "up"; s.awake = true; } }
       s.x += dist * e; if (gone && k >= 1) s.o = 0; if (u < wait + len) break; continue;
     }
     if (a.do === "jump") { const j = JUMP.find(j => u < j[0] - 1e-3); s.awake = u < 1.2; if (j) [, s.fat, s.long, s.y] = j; else if (u < 1.8 && /scared|scream/.test(s.face)) s.shake = 1; }
+    if (a.do === "ride") s.x = mix(s.x, a.to ?? s.x, io(clamp(u / (a.for ?? 1.4))));             // on something that moves, at its speed, without steps
     if (a.do === "hop") { const n = a.for || 1; if (u < n) s.y = 46 * Math.abs(Math.sin(u * 9)); }
     if (a.do === "shake") { if (u < (a.for || 1.5)) s.shake = 1; }
     if (a.do === "faint") { const k = clamp((u - .1) / .42); s.turn = -88 * k * k + (k >= 1 ? 5 * Math.exp(-(u - .52) * 8) * Math.abs(Math.sin((u - .52) * 20)) : 0); }
@@ -183,6 +195,11 @@ function state(c, t) {
   }
   return s;
 }
+function inside(s, X, k, t) {                                                    // who carries something near the edge steps back, so that all of it is seen
+  if (!s.carry || !SIZE[s.carry] || s.go !== "stand" || s.x < .03 || s.x > .97) return X; const need = (280 + SIZE[s.carry][0] * 1.1) * k + 24 * S;
+  return mix(X, s.dir > 0 ? Math.min(X, W - need) : Math.max(X, need), io(clamp((t - s.armAt) / .35)));
+}
+const TIP = { goose: [170, 460], sheep: [150, 270], emu: [175, 985] }, tip = (who, X, y0, u, s, sy = 1) => { const [a, up] = TIP[who] || [0, 890 * sy]; return { x: X + a * u * s.dir, y: y0 - (up + s.y) * u, u, dir: s.dir }; };      // the top of the head
 const U = () => (tall ? .88 : .62) * S * (tall ? W / 1080 / S : 1), GY = () => H * (tall ? .7 : .875);
 function words(sh, t) {                                                          // the mouth follows the spoken words
   const w = (sh.words || []).find(([, a, b]) => t >= a - .02 && t < b); if (!w) return [0, .9];
@@ -195,11 +212,13 @@ function looks(c, i = 0) {
   return { hero, kind: c.wear === "chief" ? "chief" : c.who, w: { ...w, ...(c.color && !hero ? { top: c.color, skirt: c.color } : {}) }, skin: hero ? C.skin : SKIN[Math.floor(z[0] * 3)], hair: c.hair || (c.wear === "chief" ? "#a5552e" : pick(HAIR)), beard: !hero && c.who !== "woman" && (c.beard ?? z[1] < .4), nose: c.who === "woman" ? "round" : pick(NOSE), bald: z[2] < .15, sx: hero ? 1 : .94 + .16 * z[3], sy: hero ? 1 : .92 + .18 * z[2], seed: z[0] * 9 };
 }
 function person(c, t, sh, talk, p, s, X, y0, u) {
+  const aims = s.arm === "aim" && s.hold === "rifle"; if (aims) s = { ...s, hold: "aimed" };
   const f = FACES[s.face] || FACES.calm, [o, wide] = talk ? words(sh, t) : [0, .9], bl = s.awake ? 0 : (t + p.seed) % 3.1 < .11 || t - s.faceAt < .07 && t > .1 ? .85 : 0, br = Math.sin(t * 3.1 + p.seed), run = s.go === "run", side = nth(t) % 2 ? 1 : -1;
   const k = clamp((t - s.armAt) / .26), e = k < 1 ? clamp(pop(k * .34) / pop(.34), 0, 1.08) : 1, nearOf = a => s.hold ? NEAR.hold : a === "up" ? NEAR.up : a === "shrug" ? NEAR.shrug : c.behind ? NEAR.back : NEAR.rest;
   const turn = (a, b) => { const n = e < .5 ? a : b; return [mix(a[0], b[0], e), mix(a[1], b[1], e), n[2], mix(a[3], b[3], e), n[4]]; }, beat = talk ? 7 * o : 1.6 * br, A = ARMS[s.arm] ? s.arm : "rest", B = ARMS[s.armWas] ? s.armWas : "rest";
   let far = turn(ARMS[B], ARMS[A]), near = turn(nearOf(B), nearOf(A)); far[0] -= beat * .5; far[1] -= beat * (Math.cos(far[1] * D2) >= 0 ? 1 : -1); if (!s.hold) near[1] += beat * .5;
   if (s.arm === "wave") far[1] = -82 + 24 * Math.sin(t * 12);
+  if (aims) near = AIM;
   if (s.go !== "stand" && s.arm !== "up") { const q = Math.sin(s.ph), r = run ? 1 : .55; if (A === "rest") far = [82 + 44 * q * r, 82 + 44 * q * r - (run ? 78 : 24), run ? "fist" : "relax", 0, 0]; if (!s.hold) near = [88 - 44 * q * r, 88 - 44 * q * r - (run ? 78 : 24), run ? "fist" : "relax", 0]; }
   if (s.face === "scream" && s.arm === "up") { const q = run ? side : Math.sin(t * 34); far[0] += 7 * q; far[1] += 13 * q; if (!s.hold) { near[0] += 7 * q; near[1] += 13 * q; } }
   const hunch = s.go === "sneak" ? .16 : 0;
@@ -208,14 +227,17 @@ function person(c, t, sh, talk, p, s, X, y0, u) {
   const nod = (s.face === "proud" ? -6 : s.face === "sad" || s.face === "tired" ? 7 : 0) + (talk ? 2.4 * o * Math.sin(t * 13) : 0) + 1.2 * br + (s.face === "thinking" ? -5 : 0);
   figure(p, { t, go: s.go, ph: s.ph, knock: s.shake * 13 * side, far, near, nearBack: c.behind && !s.hold, hold: s.hold, carry: s.carry, f, o: Math.max(o, f.open || 0), wide: f.round ? .3 : wide, bl, nod });
   if (f.sweat) for (let i = 0; i < 4; i++) { const v = ((t * 1.3 + i * .27) % 1), x = 200 + i * 80 + (i - 1.5) * 60 * v; shape(curve([[x, 80 - 90 * v + 170 * v * v - 16], [x + 9, 86 - 90 * v + 170 * v * v], [x, 96 - 90 * v + 170 * v * v], [x - 9, 86 - 90 * v + 170 * v * v]], true), "#9fd4ee", 4); }
-  g.restore(); return { x: X, y: y0 - 890 * u * p.sy - s.y * u, u, dir: s.dir };
+  g.restore(); return tip(c.who, X, y0, u, s, p.sy);
 }
 function held(h, t) {                                                            // in the near hand, which is at about 144, 548
   if (h === "spear") { ink([[150, 966], [140, 60]], 30, INK, false); ink([[150, 966], [140, 60]], 11, C.wood, false); shape(new Path2D("M139 -70 C176 -10 172 30 156 62 L124 62 C106 30 104 -10 139 -70 Z"), "#aab2be"); ink([[139, -30], [140, 50]], 6, "#5a616e", false); shape(box(120, 58, 40, 24, 6), C.iron, 9); return; }
   if (h === "torch") { ink([[148, 640], [138, 420]], 28); ink([[148, 640], [138, 420]], 11, C.wood); at(137, 392, 0, () => flame(t, 1)); return; }
   if (h === "flag") { ink([[150, 962], [138, 40]], 26); ink([[150, 962], [138, 40]], 9, C.wood); const q = i => 12 * Math.sin(t * 5 + i); shape(curve([[136, 60], [50, 50 + q(0)], [-40, 70 + q(1)], [-130, 56 + q(2)], [-122, 190 + q(2)], [-30, 200 + q(1)], [54, 186 + q(0)], [138, 196]], true), "#be3c38"); return; }
+  if (h === "fork") { ink([[150, 966], [140, 220]], 28, INK, false); ink([[150, 966], [140, 220]], 10, C.wood, false); for (const q of [[[90, 90], [92, 200], [138, 236]], [[190, 90], [186, 200], [140, 236]], [[139, 70], [139, 236]]]) ink(q, 22); for (const q of [[[90, 90], [92, 200], [138, 236]], [[190, 90], [186, 200], [140, 236]], [[139, 70], [139, 236]]]) ink(q, 7, "#aab2be"); return; }
+  if (h === "rifle") { at(146, 600, -91, () => rifle()); return; } if (h === "aimed") { at(486, 512, -4, () => rifle()); return; }
   at(142, 520, 0, () => thing(h, t, 1, 1.2));
 }
+function rifle() { ink([[60, -8], [350, -8]], 27, INK, false); ink([[60, -8], [350, -8]], 9, "#7b8390", false); shape(curve([[-176, 14], [-170, 62], [-120, 48], [-46, 22], [190, 14], [196, -8], [-30, -12], [-60, -14]], true), "#8a5a34", 10); ink([[-28, 24], [-14, 42], [8, 22]], 8); shape(box(330, -32, 12, 16, 3), "#7b8390", 6); }
 const WING = () => curve([[716, 776], [722, 700], [748, 622], [792, 556], [806, 600], [846, 570], [848, 622], [890, 604], [880, 660], [912, 662], [886, 716], [862, 776], [800, 806]], true);
 function goose(c, t, s, X, y0, u) {
   const honk = c.acts.filter(a => a.do === "honk" && t >= a.at).pop(), k = honk ? Math.max(0, 1 - Math.abs(t - honk.at - .16) / .2) : 0, run = s.go === "run", up = run && drawing(s.ph) % 2 === 0, going = s.go !== "stand" && !run, st = going ? Math.sin(s.ph) : 0, peck = c.acts.filter(a => a.do === "peck" && t >= a.at).pop(), q = peck ? Math.max(0, Math.sin(clamp((t - peck.at) / .5) * PI)) : 0;
@@ -223,12 +245,37 @@ function goose(c, t, s, X, y0, u) {
     if (run && !up) at(34, -10, 0, () => shape(WING(), "#ded9cf", 13)); at(786, 890, run ? up ? -38 : 24 : 0, () => { g.translate(6 * st - 786, -890); part("gfeet"); }); const lean = -26 * k - 58 * q + (run ? -30 : 3 * Math.sin(t * 1.7)) + (going ? 6 * Math.sin(s.ph * 2) : 0);
     at(712, 712, lean, () => { g.translate(-712, -712); g.save(); g.lineCap = "round"; g.strokeStyle = INK; g.lineWidth = 64; g.beginPath(); g.moveTo(708, 690); g.lineTo(712, 726); g.stroke(); g.strokeStyle = C.white; g.lineWidth = 44; g.stroke(); g.restore(); at(628, 560, -28 * k, () => { g.translate(-628, -560); part("gbeak"); }); part("gneck"); });
     part("gbody"); if (run && !up) { shape(oval(798, 790, 84, 46), C.white, 0); shape(WING(), C.white, 13); ink([[770, 700], [800, 640]], 8, INK, false); ink([[806, 716], [836, 664]], 8, INK, false); } }); g.restore();
-  return { x: X - 170 * u * -s.dir, y: y0 - 460 * u, u, dir: s.dir };
+  return tip(c.who, X, y0, u, s);
 }
 function sheep(c, t, s, X, y0, u) {
   const st = s.go !== "stand" ? Math.sin(s.ph) : 0; g.save(); g.globalAlpha *= s.o; g.translate(X, y0 - s.y * u - 6 * Math.abs(st) * u); g.scale(u * s.dir, u);
   for (const x of [-90, -50, 50, 90]) ink([[x, -90], [x + 16 * st * (x % 20 ? 1 : -1), -8]], 26); for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * PI; shape(oval(Math.cos(a) * 125, -165 + Math.sin(a) * 66, 46), "#f2ecdf"); } shape(oval(0, -165, 135, 78), "#f2ecdf", 0);
-  at(158, -210, 4 * Math.sin(t * 2), () => { shape(oval(0, 0, 46, 56, -.3), "#3a3430"); shape(oval(-42, -20, 24, 12, .5), "#3a3430"); shape(oval(12, -14, 11), C.white, 0); shape(oval(15, -13, 5), INK, 0); }); g.restore(); return { x: X + 150 * u * s.dir, y: y0 - 270 * u, u, dir: s.dir };
+  at(158, -210, 4 * Math.sin(t * 2), () => { shape(oval(0, 0, 46, 56, -.3), "#3a3430"); shape(oval(-42, -20, 24, 12, .5), "#3a3430"); shape(oval(12, -14, 11), C.white, 0); shape(oval(15, -13, 5), INK, 0); }); g.restore(); return tip(c.who, X, y0, u, s);
+}
+
+function emu(c, t, s, X, y0, u, seed = 0) {                                      // as tall as a man: shaggy feathers on long legs, a bare blue neck, a look of deep thought. peck: it eats
+  const f = FACES[s.face] || FACES.calm, run = s.go === "run", going = s.go !== "stand", z = t + seed, eat = c.acts.filter(a => a.do === "peck" && t >= a.at).pop(), e = eat ? t - eat.at : 99, d = eat?.for || .9, k = e < d ? io(e / .22) * io((d - e) / .22) : 0;
+  const a0 = s.ph * .55, bob = going ? (run ? 18 : 8) * Math.abs(Math.sin(a0)) : 0, tilt = 24 * k + (run ? 8 : 0), skin = "#8fa6ba", coat = ["#7b6350", "#866c56", "#705a49"][Math.floor(seed * 7) % 3];
+  g.save(); g.globalAlpha *= s.o; g.translate(X + 7 * s.shake * Math.sin(t * 62) * u, y0 - s.y * u); g.rotate(s.turn * D2 * s.dir); g.scale(u * s.dir * s.fat, u * s.long);
+  for (const far of [1, 0]) {                                                    // the heel bends to the back, as birds do it
+    const a = a0 + (far ? PI : 0), up = going ? Math.max(0, Math.sin(a)) : 0, h = [far ? 44 : -34, -412 - bob], F = [h[0] + (going ? (run ? -150 : -78) * Math.cos(a) : 6), -26 - (run ? 130 : 56) * up], L = clamp(Math.hypot(F[0] - h[0], F[1] - h[1]), 60, 424), w = Math.atan2(F[1] - h[1], F[0] - h[0]) + Math.acos(clamp((40000 + L * L - 51076) / (400 * L), -1, 1)), j = [h[0] + 200 * Math.cos(w), h[1] + 200 * Math.sin(w)], leg = far ? "#756c60" : "#938a7b", q = bent(h, j, F, 26);
+    at(F[0], F[1], 46 * up, () => { for (const p of [[[-34, 12], [0, 2]], [[0, 0], [44, 2], [74, 14]], [[0, 0], [28, 10], [46, 20]]]) { ink(p, 34); ink(p, 13, leg); } }); line2(q, 44, INK); line2(q, 23, leg);
+  }
+  at(0, -430 - bob, tilt + (going ? 2.5 * Math.sin(a0 * 2) : 0), () => { g.translate(0, 430);
+    const r = K.noise(3 + Math.floor(seed * 40)), q = new Path2D(); q.moveTo(170, -556); q.bezierCurveTo(156, -650, 60, -704, -60, -698); q.bezierCurveTo(-190, -690, -276, -610, -304, -478);
+    for (let i = 0; i <= 10; i++) { const x = mix(-312, 132, i / 10), v = 5 * Math.sin(z * 3 + i) + (going ? 9 * Math.sin(a0 * 2 + i * .6) : 0); q.lineTo(x + 6 + v * .5, -372 - 26 * r() + v); q.lineTo(x + 32, -432 - 12 * r()); } q.quadraticCurveTo(202, -492, 170, -556); q.closePath(); shape(q, coat);
+    g.save(); g.clip(q); for (let i = 0; i < 26; i++) { const x = -270 + 420 * r(), y = -670 + 220 * r(); ink([[x, y], [x - 10, y + 26], [x - 32, y + 50]], 8, i % 3 ? "#5b4738" : "#a58a70"); } g.restore(); shape(q, null);
+    const B = [126, -604], an = mix(run ? -62 : -80, 62 - tilt, k) + 3 * Math.sin(z * 1.4) + (going ? 5 * Math.sin(a0 * 2 + 1) : 0) + (k > .9 ? 5 * Math.sin(e * 15) : 0), v = go([0, 0], an, 1), n = [-v[1], v[0]], P = (l, o) => [B[0] + v[0] * l + n[0] * o, B[1] + v[1] * l + n[1] * o], T = P(300, 0);
+    limb([P(14, 0), P(100, 14), P(206, -10), T], skin, 68); for (const l of [150, 186, 222, 258]) ink([P(l, -14), P(l - 14, 4)], 6, "#3c4650");
+    at(B[0], B[1], an + 90, () => { const p = [[-66, -30], [-54, -104], [-36, -72], [-22, -126], [-4, -80], [14, -130], [26, -76], [46, -108], [56, -30], [47, 40]]; g.fillStyle = coat; g.fill(poly([[-96, 70], [-80, 20], ...p, [30, 80]])); shape(poly(p, false), null); });
+    at(T[0], T[1], mix(run ? 4 : 0, 60 - tilt, k), () => {
+      for (const [x, b] of [[-28, -30], [-12, -12], [4, 4], [18, 18], [30, 32]]) ink([[x, -40], [x + b * .5, -72 - 5 * Math.sin(z * 5 + x)], [x + b * 1.3, -98]], 8);
+      shape(curve([[46, -30], [98, -22], [146, 4], [138, 16], [92, 20], [46, 22]], true), "#5d554e"); ink([[56, 2], [98, 4], [138, 11]], 6); ink([[92, -9], [103, -7]], 5);
+      shape(curve([[-50, 12], [-52, -22], [-20, -54], [24, -52], [58, -30], [62, 4], [34, 28], [-14, 36]], true), skin); const o = oval(14, -18, 26, 27), lid = clamp((f.lid ?? 0) + (f.small ? 0 : .24) + ((z * .9) % 2.7 < .1 ? .8 : 0), 0, .95);
+      shape(o, "#f3b03c", 0); shape(oval(16 + 8 * clamp(f.look?.[0] ?? 0, -1, 1), -16 + 7 * (f.look?.[1] ?? 0), f.small ? 6 : 11), INK, 0); g.save(); g.clip(o); shape(box(-20, -48, 70, 56 * lid, 0), "#7389a0", 0); ink([[-20, -48 + 56 * lid], [50, -48 + 56 * lid]], 6, INK, false); g.restore(); shape(o, null, 8);
+      if (f.brow < 0) ink([[-16, -58], [44, -40]], 11); const hatOf = WEAR[c.wear]; if (hatOf && hatOf.hat !== "none") at(2, -34, 26, () => { g.translate(-305, -224); if (hatOf.hat === "helmet") at(305, 224, -32, () => { shape(oval(0, -150, 25, 24), hatOf.hatc); shape(new Path2D("M-146 4 C-152 -100 -86 -148 0 -148 C86 -148 152 -100 146 4 Z"), hatOf.hatc); shape(box(-160, -12, 320, 30, 15), "#a3abb8"); }); else hat(hatOf.hat, hatOf.hatc, hatOf.fur); }, .52);
+    });
+  }); g.restore(); return tip(c.who, X, y0, u, s);
 }
 
 // --- things ---
@@ -241,6 +288,7 @@ const THING = {                                                                 
   pants: () => { shape(poly([[-96, -140], [96, -140], [110, -30], [40, -22], [0, -72], [-40, -22], [-110, -30]]), "#f6f1e4"); ink([[-96, -116], [96, -116]], 7, "#a49a84", false); for (const [x, y] of [[-60, -80], [56, -84], [0, -98]]) shape(oval(x, y, 9), "#d98a8a", 0); }, coins: () => { for (const [x, n] of [[-60, 4], [0, 7], [60, 3]]) for (let i = 0; i < n; i++) shape(oval(x, -14 - i * 20, 34, 13), "#e9b83f", 7); }, coin: t => { shape(oval(0, -60, 58 * Math.abs(Math.cos(t * 2.4)) + 6, 58), "#e9b83f", 10); shape(oval(0, -60, 38 * Math.abs(Math.cos(t * 2.4)) + 3, 40), null, 6, "#a87a1c"); },
   stone: () => shape(curve([[-92, 0], [-100, -60], [-60, -118], [20, -126], [88, -88], [98, -20], [84, 0]], true), "#a6a9ac"), pebble: () => { shape(curve([[-24, -34], [-6, -52], [22, -46], [28, -22], [4, -12], [-20, -18]], true), "#a6a9ac", 9); }, block: () => { shape(box(-110, -110, 220, 110, 8), "#b3aea2"); ink([[-80, -78], [-30, -82]], 6, "#7f7a6e"); ink([[20, -36], [76, -34]], 6, "#7f7a6e"); }, shield: () => { shape(curve([[-70, -220], [0, -236], [70, -220], [74, -110], [70, 0], [0, 14], [-70, 0], [-74, -110]], true), "#be3c38"); shape(oval(0, -110, 26), "#e3b341"); for (const r of [40, 140, 220, 320]) at(0, -110, r, () => ink([[34, 0], [74, 0]], 9, "#e3b341", false)); },
   sword: () => { at(0, 0, 0, () => { shape(poly([[-14, -60], [-14, -210], [0, -240], [14, -210], [14, -60]]), "#ccd3dc"); shape(box(-40, -64, 80, 18, 8), "#d6a43e"); shape(box(-11, -48, 22, 50, 8), C.leather); }); }, shovel: () => { ink([[0, -10], [0, -200]], 24); ink([[0, -10], [0, -200]], 10, C.wood); shape(curve([[-36, -70], [36, -70], [32, 0], [0, 24], [-32, 0]], true), "#8a92a0"); }, bucket: () => { shape(poly([[-62, -120], [62, -120], [46, 0], [-46, 0]]), "#a06a3c"); ink([[-56, -80], [56, -80]], 12, "#5a5f6a", false); ink([[-62, -120], [0, -190], [62, -120]], 8); },
+  grave: () => { shape(curve([[-150, 6], [-120, -22], [0, -34], [120, -22], [150, 6]]), "#7d6a4c"); shape(curve([[-84, -14], [-86, -150], [-62, -214], [0, -236], [62, -214], [86, -150], [84, -14]], true), "#b9b8b2"); ink([[-50, -168], [0, -196], [50, -168]], 7, "#8d8b84"); ink([[-46, -52], [46, -52]], 7, "#8d8b84", false); },
   crown: () => shape(poly([[-80, 0], [-96, -120], [-44, -70], [0, -140], [44, -70], [96, -120], [80, 0]]), "#e3b341"), quill: () => { shape(curve([[0, 0], [16, -90], [60, -190], [84, -230], [70, -140], [34, -60]], true), "#f6f1e4", 8); ink([[0, 0], [64, -190]], 5); }, bread: () => { shape(curve([[-90, 0], [-100, -50], [-40, -92], [40, -92], [100, -50], [90, 0]], true), "#d79a4e"); for (const x of [-46, 0, 46]) ink([[x - 14, -72], [x + 14, -44]], 8, "#8c5a24", false); },
   chest: () => { shape(box(-110, -90, 220, 90), "#8a5a34"); shape(curve([[-110, -90], [-100, -150], [0, -170], [100, -150], [110, -90]]), "#a06a3c"); shape(box(-22, -110, 44, 50), "#e3b341"); }, table: () => { ink([[-130, -110], [-130, 0]], 26); ink([[130, -110], [130, 0]], 26); shape(box(-170, -140, 340, 34), "#a06a3c"); }, throne: () => { shape(box(-100, -400, 200, 400, 20), "#a3323a"); shape(box(-130, -170, 260, 170, 14), "#d6a43e"); shape(oval(0, -400, 40), "#d6a43e"); },
   sign: () => { ink([[0, 0], [0, -210]], 26); ink([[0, 0], [0, -210]], 11, C.wood); shape(box(-130, -260, 260, 110, 8), "#c4935a"); }, tree: t => { const w = Math.sin(t * 1.3) * 5; ink([[0, 0], [0, -190]], 52); ink([[0, 0], [0, -190]], 32, C.wood); for (const [x, y, r] of [[-86, -250, 90], [86, -260, 86], [0, -350, 112]]) shape(oval(x + w, y, r), "#6f9a5a"); for (const [x, y, r] of [[-86, -250, 82], [86, -260, 78], [0, -340, 100]]) shape(oval(x + w, y, r), "#6f9a5a", 0); },
@@ -248,19 +296,61 @@ const THING = {                                                                 
   cart: () => { shape(poly([[-190, -200], [190, -200], [160, -90], [-160, -90]]), "#a06a3c"); ink([[180, -140], [330, -110]], 18); for (const x of [-90, 90]) { shape(oval(x, -60, 60), "#c4935a"); shape(oval(x, -60, 12), INK, 0); for (let i = 0; i < 4; i++) at(x, -60, i * 45, () => ink([[-54, 0], [54, 0]], 7, INK, false)); } }, house: () => { shape(box(-170, -210, 340, 210, 4), "#d9c7a0"); shape(poly([[-220, -200], [0, -390], [220, -200]]), "#8a5a34"); shape(box(-40, -130, 80, 130, 4), "#5d4130"); }, bell: () => { shape(curve([[-70, 0], [-50, -60], [-40, -140], [0, -170], [40, -140], [50, -60], [70, 0]], true), "#e3b341"); shape(oval(0, 8, 15), "#7a5a1c", 6); },
   bone: () => { ink([[-60, -30], [60, -50]], 34); ink([[-60, -30], [60, -50]], 18, "#f1ece0"); }, cat: t => { shape(curve([[-60, 0], [-70, -90], [-30, -140], [30, -140], [70, -90], [60, 0]], true), "#8a7b6a"); shape(curve([[-52, -140], [-60, -210], [-24, -182], [24, -182], [60, -210], [52, -140], [0, -110]], true), "#8a7b6a"); for (const x of [-20, 20]) shape(oval(x, -154, 9), "#ffd45a", 4); ink([[60, -20], [110, -60 + 14 * Math.sin(t * 4)], [96, -110]], 16); }, tulip: () => { ink([[0, 0], [0, -120]], 12, "#4a7a3c"); shape(curve([[0, -110], [-46, -150], [-40, -210], [-16, -180], [0, -214], [16, -180], [40, -210], [46, -150]], true), "#d9534a"); }, vase: () => shape(curve([[-40, 0], [-76, -80], [-30, -160], [-44, -200], [44, -200], [30, -160], [76, -80], [40, 0]], true), "#c56a3c"), wall: () => 0,
 };
+let roll = 0;                                                                    // how far a thing with wheels has come, so they turn
+const wheel = (x, y, r, tyre = "#3a3836", rim = "#cdbb93", k = 1) => { shape(oval(x, y, r), tyre); shape(oval(x, y, r * .64), rim, 7); at(x, y, roll / r / k / D2, () => { for (let i = 0; i < 4; i++) at(0, 0, i * 45, () => ink([[-r * .6, 0], [r * .6, 0]], 7, INK, false)); }); shape(oval(x, y, r * .17), "#5a5f6a", 6); };
+const lump = (L, c) => { for (const [x, y, r] of L) shape(oval(x, y, r), c); for (const [x, y, r] of L) shape(oval(x, y, r - 5), c, 0); };
+Object.assign(THING, {
+  wheat: t => { const r = K.noise(12); for (let i = 0; i < 19; i++) { const x = ((i * 7) % 19 - 9) * 21 + 8 * r(), h = 270 + 80 * r(), w = 13 * Math.sin(t * 1.5 + x * .012 + i * .2), p = [[x, 0], [x + w * .3, -h * .55], [x + w, -h]]; ink(p, 21); ink(p, 11, i % 4 ? "#d2a645" : "#c08f35"); at(x + w, -h, w * .5, () => { shape(oval(0, -30, 18, 42), i % 3 ? "#f0cb66" : "#dfb24a", 7); for (const y of [-52, -34, -16]) ink([[-9, y - 7], [0, y], [9, y - 7]], 5, "#9a6f24", false); ink([[0, -70], [-5, -98]], 5); ink([[5, -66], [13, -92]], 5); }); } },
+  bush: t => { const w = 3 * Math.sin(t * 1.6); lump([[-104, -62, 70], [104, -64, 68], [-52 + w, -138, 78], [54 + w, -144, 76], [0, -76, 84]], "#7d9a62"); for (const [x, y] of [[-70, -150], [20, -120], [80, -90], [-30, -70], [48, -180]]) ink([[x - 12, y], [x, y - 11], [x + 12, y]], 6, "#587045"); },
+  post: () => { shape(poly([[-19, 0], [-17, -300], [0, -316], [18, -298], [20, 0]]), "#9a7a58"); ink([[-5, -250], [-3, -190]], 5, "#6b5138"); ink([[6, -130], [5, -60]], 5, "#6b5138"); },
+  fence: () => { for (const y of [-214, -142, -70]) ink([[-230, y], [-115, y + 9], [0, y], [115, y + 9], [230, y]], 7, "#4a4f58"); for (const x of [-226, 0, 226]) at(x, 0, x / 90, () => shape(poly([[-15, 0], [-14, -246], [0, -258], [14, -244], [16, 0]]), "#9a7a58")); },
+  gun: () => { for (const [x, c] of [[78, "#4c535e"], [-84, "#4c535e"], [4, "#5f6672"]]) { ink([[0, -122], [x, -6]], 27, INK, false); ink([[0, -122], [x, -6]], 9, c, false); } shape(poly([[-206, -158], [-104, -170], [-92, -132], [-196, -96]]), "#8a5a34"); ink([[-74, -128], [-88, -88]], 25); ink([[-74, -128], [-88, -88]], 8, "#8a5a34"); shape(box(-112, -176, 126, 48, 8), "#5f6672"); shape(box(8, -172, 176, 42, 20), "#7b8390"); for (const x of [44, 80, 116, 150]) ink([[x, -160], [x, -144]], 6); shape(box(180, -160, 32, 18, 5), "#4c535e", 9); shape(oval(-34, -192, 68, 18), "#4c535e"); shape(box(-46, -214, 24, 14, 5), "#4c535e", 7); },
+  truck: () => at(0, 0, 0, () => { shape(box(-286, -196, 284, 84, 5), "#a06a3c"); for (const x of [-230, -174, -118, -62]) ink([[x, -190], [x, -118]], 7, "#6b4526", false); ink([[-280, -154], [-8, -154]], 6, "#6b4526", false); shape(box(-292, -120, 560, 24, 6), "#4c535e"); shape(poly([[-6, -112], [-6, -300], [104, -300], [138, -204], [138, -112]]), "#4f8078"); shape(poly([[16, -278], [92, -278], [116, -206], [16, -206]]), "#d3e6ec", 8); shape(box(-24, -322, 146, 26, 10), "#3c625c"); shape(curve([[134, -112], [134, -204], [180, -214], [252, -208], [262, -112]], true), "#4f8078"); for (const x of [168, 194, 220]) ink([[x, -190], [x, -140]], 6, "#335650", false); shape(box(252, -216, 26, 112, 8), "#c9a24a"); shape(oval(276, -194, 21), "#fff0c0"); for (const x of [-190, 196]) { ink([[x - 92, -74], [x - 60, -124], [x, -142], [x + 60, -124], [x + 92, -74]], 32); ink([[x - 92, -74], [x - 60, -124], [x, -142], [x + 60, -124], [x + 92, -74]], 12, "#3c625c"); wheel(x, -64, 64, undefined, undefined, 1.3); } }, 1.3),
+  train: t => { for (let i = 0; i < 5; i++) { const k = (t * .45 + i / 5) % 1; g.save(); g.globalAlpha *= 1 - k; shape(oval(296 - 210 * k + 12 * Math.sin(i * 9), -350 - 150 * k, 22 + 46 * k), "#efece4", 6, "#8d8a84"); g.restore(); }
+    shape(box(-452, -150, 396, 56, 6), "#8a5a34"); for (const x of [-396, -340, -284, -228, -172, -116]) ink([[x, -144], [x, -100]], 6, "#5d3c22", false); ink([[-62, -92], [0, -92]], 24); shape(box(-10, -128, 420, 38, 8), "#3b3f47"); shape(box(120, -250, 240, 128, 34), "#3f7a62"); for (const x of [176, 236]) ink([[x, -246], [x, -128]], 9, "#d6a43e", false); shape(box(350, -256, 46, 140, 14), "#3b3f47"); shape(poly([[282, -248], [272, -338], [328, -338], [318, -248]]), "#3b3f47"); shape(box(262, -352, 76, 22, 8), "#3b3f47"); shape(curve([[180, -248], [184, -284], [206, -296], [228, -284], [232, -248]]), "#d6a43e"); shape(box(-14, -330, 144, 210, 6), "#be3c38"); shape(box(16, -300, 84, 78, 8), "#d3e6ec", 9); shape(box(-34, -354, 184, 28, 10), "#3b3f47"); shape(oval(400, -210, 18), "#fff0c0", 8); shape(poly([[396, -92], [456, -6], [380, -6]]), "#be3c38");
+    for (const x of [-376, -130]) wheel(x, -44, 44, "#4c535e"); for (const x of [58, 186]) wheel(x, -62, 62, "#4c535e", "#be3c38"); wheel(318, -40, 40, "#4c535e"); const w = roll / 62, x = 34 * Math.cos(w), y = 34 * Math.sin(w); ink([[58 + x, -62 + y], [186 + x, -62 + y]], 20, INK, false); ink([[58 + x, -62 + y], [186 + x, -62 + y]], 7, "#ccd3dc", false); },
+  newspaper: () => { shape(box(-104, -262, 208, 262, 4), "#e4dcc6"); shape(box(-112, -254, 208, 258, 4), "#f6f1e2"); ink([[-92, -196], [76, -196]], 7, INK, false); shape(box(-92, -178, 86, 84, 2), "#d9d2bd", 6); for (let i = 0; i < 5; i++) ink([[12, -170 + i * 19], [78, -170 + i * 19]], 5, "#8b8578", false); for (let i = 0; i < 4; i++) ink([[-92, -72 + i * 18], [78, -72 + i * 18]], 5, "#8b8578", false); },
+  suitcase: () => { ink([[-34, -132], [-30, -164], [30, -164], [34, -132]], 24); ink([[-34, -132], [-30, -164], [30, -164], [34, -132]], 8, C.leather); shape(box(-104, -136, 208, 136, 16), "#a86c3e"); for (const x of [-58, 58]) shape(box(x - 12, -136, 24, 136, 2), "#7a4a28", 8); shape(box(-16, -92, 32, 24, 4), C.gold, 7); },
+  medal: () => { shape(poly([[-34, -146], [34, -146], [20, -72], [-20, -72]]), "#be3c38"); ink([[0, -140], [0, -80]], 14, "#f6f1e4", false); shape(oval(0, -40, 40), "#e9b83f"); shape(poly([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const a = i * PI / 5 - PI / 2, r = i % 2 ? 10 : 24; return [r * Math.cos(a), -40 + r * Math.sin(a)]; })), "#fbe08a", 5); },
+  feather: () => { shape(curve([[2, 0], [-14, -50], [-34, -110], [-20, -170], [10, -206], [26, -150], [22, -80]], true), "#7b6350", 9); ink([[4, 8], [0, -80], [8, -180]], 6); for (const y of [-60, -96, -132]) ink([[0, y], [-20, y - 16]], 5); },
+  pond: t => { shape(oval(0, -10, 352, 50), "#a98a58"); shape(oval(0, -12, 316, 36), "#5b8fa8", 8); for (const [x, y] of [[-170, -16], [-40, -2], [70, -24], [190, -10]]) ink([[x - 34 + 8 * Math.sin(t + x), y], [x, y - 7], [x + 34, y]], 6, "#a9d0de"); },
+  puff: t => { const w = 5 * Math.sin(t * 3); lump([[-84 - w, -70, 58], [82 + w, -74, 56], [-34, -132 - w, 66], [44, -136 + w, 60], [0, -62, 70]], "#ebe8e0"); },
+  bang: t => { const s = z => poly(Array.from({ length: 18 }, (_, i) => { const a = i * PI / 9, r = (i % 2 ? 52 : i % 4 ? 96 : 116) * z * (1 + .05 * Math.sin(t * 40 + i)); return [r * Math.cos(a), -100 + r * Math.sin(a)]; })); shape(s(1), "#f08a2c"); shape(s(.6), "#ffe27a", 0); },
+});
 export const thing = (n, t, k = 1, z = 1) => { if (!THING[n]) return; g.save(); g.scale(k * z, z); g.lineCap = g.lineJoin = "round"; THING[n](t); g.restore(); };
-function prop(p, t) {                                                            // returns where it is, for labels
+const SIZE = { crate: [90, 160], barrel: [84, 180], sack: [86, 168], scroll: [72, 156], letter: [70, 100], fire: [60, 120], tent: [260, 330], socks: [80, 170], pants: [110, 140], coins: [94, 150], coin: [58, 118], stone: [98, 122], pebble: [28, 50], block: [110, 110], grave: [150, 236], shield: [74, 230], sword: [40, 240], shovel: [36, 200], bucket: [62, 160], crown: [96, 130], quill: [84, 225], bread: [100, 90],
+  chest: [110, 168], table: [170, 140], throne: [130, 435], sign: [130, 260], tree: [172, 455], ship: [300, 440], cart: [190, 200], house: [220, 385], bell: [70, 170], bone: [60, 55], cat: [70, 180], tulip: [46, 205], vase: [76, 200] };      // half as wide, and as high, as it is drawn: a label ends on the top of a thing
+Object.assign(SIZE, { wheat: [208, 400], bush: [172, 222], post: [22, 312], fence: [240, 256], gun: [210, 214], truck: [380, 418], train: [456, 356], newspaper: [108, 262], suitcase: [104, 168], medal: [40, 146], feather: [30, 206], pond: [352, 58], puff: [140, 204], bang: [112, 212] });
+function lay(p, t) {                                                             // where a thing is at this moment, also for labels
   const u0 = U() * 1.15 * (p.size || 1); let x = p.x ?? .5, y = p.y || 0, o = 1, turn = p.turn || 0, z = 1, k = 1, sh = 0;
   for (const a of p.acts) {
     const u = t - a.at, d = a.for ?? { drop: .45, move: 1.4, pop: .5, fall: .6, build: 3, fade: .5, rise: 1, shake: 1 }[a.do]; if (a.do === "drop" && u < 0 || a.do === "pop" && u < 0 || a.do === "build" && u < 0) { o = 0; continue; } if (u < 0) continue; const e = clamp(u / d);
     if (a.do === "drop") { o = 1; y += (1 - e * e) * 1.1; if (e >= 1) z = 1 - .12 * Math.exp(-(u - d) * 12) * Math.cos((u - d) * 40); } if (a.do === "pop") { o = 1; z = Math.max(.01, pop(u)); } if (a.do === "move") { x = mix(x, a.to ?? x, io(e)); y = mix(y, a.y ?? y, io(e)); if (a.size) z *= mix(1, a.size, io(e)); } if (a.do === "fall") turn += 86 * e * e * (a.to < x ? -1 : 1); if (a.do === "build") { o = 1; k = e; } if (a.do === "fade") o *= 1 - e; if (a.do === "rise") y += .35 * io(e) * (a.y ?? 1); if (a.do === "shake" && u < d) sh = 8 * Math.sin(t * 60);
   }
-  const X = x * W, Y = GY() - y * H + (p.front ? 40 * S : 0); if (o > 0) { g.save(); g.globalAlpha *= o;
-    if (p.what === "wall") rampart(X, Y, u0, k, p); else if (p.what === "line") 0; else at(X + sh * u0, Y, turn, () => { g.scale(u0 * z * (z > 1 ? 1 / z : 1), u0 * z); thing(p.what, t, p.look === "left" ? -1 : 1); if (p.text) { g.scale(1 / (u0 * z), 1 / (u0 * z)); K.text(p.text, 0, (p.what === "sign" ? -205 : -80) * u0 * z, { size: (p.what === "sign" ? 34 : 30) * u0 / S / .75, w: 700, at: "center", color: "#2a1c10" }); } }); g.restore(); }
-  return { x: X, y: Y - 150 * u0, o };
+  const [half, high] = p.what === "wall" ? [(p.n || 9) * 52, (p.rows || 4) * 58] : SIZE[p.what] || [90, 150], q = p.base ? upon(p, 0, t) : { X: x * W, Y: GY() - y * H + (p.front ? 40 * S : 0), o: 1 };
+  return { X: q.X, Y: q.Y, u0, turn, z, k, sh, x: q.X, y: q.Y - (high - 10) * u0 * z, o: o * q.o, half: half * u0, high: high - 10, wide: half, long: p.what === "wall", dir: p.look === "left" ? -1 : 1 };
+}
+const DECK = { truck: [-187, 168, 150, 250, 1], train: [-254, 100, 160, 144, 1], cart: [0, 104, 130, 196, 1], ship: [0, 74, 190, 74] };      // the middle of the room for people and things, its floor, half of its length, the edge on which things stand. 1: a low wall hides their boots
+const SHOTS = { bang: 1, puff: 1 };                                              // these come out of the barrel of a gun, or of the rifle of a man who aims
+const mount = p => p.what === "gun" && p.base?.what === "truck" ? Math.max(0, 204 * (p.base.size || 1) / (p.size || 1) - 151) : 0;      // a gun on a truck stands so high that it looks over the cab
+const front = p => p.base ? !!p.base.who || !!SHOTS[p.what] || front(p.base) : !!p.front;                                                                  // who rides is in front or behind together with the truck
+function upon(c, i, t) {                                                         // its place on the thing that carries it: all who are there share the room
+  if (SHOTS[c.what] && (c.base.who || c.base.what === "gun")) { const z = U() * 1.15 * (c.size || 1), s = c.base.who && state(c.base, t), f = s ? spot(c.base, s, mid(c.base), t) : lay(c.base, t), [x, y, u, dir] = s ? [f.X, f.y0, f.k, s.dir] : [f.X, f.Y, f.u0, f.dir]; return { X: x + dir * ((s ? 470 : 214) * u + 66 * z), Y: y - (s ? 482 : 151) * u + 100 * z, o: 1 }; }
+  const b = lay(c.base, t), one = !!c.who, [middle, floor, half, edge] = DECK[c.base.what] || [0, b.high, b.wide * .7, b.high], load = c.base.load.filter(x => !!x.who === one), all = load.reduce((a, x) => a + (x.n || 1), 0); let j = i; for (const x of load) { if (x === c) break; j += x.n || 1; } const both = load.length < c.base.load.length ? (one ? -.45 : .45) * half * b.dir : 0;      // people stand behind the things
+  return { X: b.X + b.u0 * (b.dir * middle + both + (all > 1 ? (j / (all - 1) - .5) * (both ? 1 : 1.5) * half : 0) + b.sh), Y: b.Y - (one ? floor : edge) * b.u0 * b.z - mount(c) * U() * 1.15 * (c.size || 1), o: b.o };
+}
+function prop(p, t) {
+  const L = lay(p, t), { X, Y, u0, turn, z, k, sh, o } = L; roll = X / u0 * L.dir;
+  if (o > 0) { g.save(); g.globalAlpha *= o;
+    if (p.what === "wall") rampart(X, Y, u0, k, p); else if (p.what === "line") 0; else at(X + sh * u0, Y, turn, () => { g.scale(u0 * z * (z > 1 ? 1 / z : 1), u0 * z); pen = 1 / Math.max(1, (p.size || 1) / 1.3); const up = mount(p); if (up > 4) shape(box(-62, -8, 124, up + 14, 6), C.wood); thing(p.what, t, L.dir); if (p.driver && p.what === "truck") driver(p, t, L.dir); pen = 1; if (p.text) { g.scale(1 / (u0 * z), 1 / (u0 * z)); const y1 = (p.what === "sign" ? -205 : p.what === "grave" ? -100 : p.what === "newspaper" ? -224 : -80) * u0 * z, room = ({ sign: 236, scroll: 106, letter: 124, grave: 146 }[p.what] || 160) * u0 * z, words = String(p.text).split(/\s+/); let size = (p.what === "sign" ? 34 : 30) * u0 / S / .75;
+      const two = words.length > 1 && K.wide(p.text, size, 700) > room * 1.25; if (two) size *= .78; for (let i = 0; i < 40 && (two ? Math.max(K.wide(p.text, size, 700) / 1.75, ...words.map(q => K.wide(q, size, 700))) : K.wide(p.text, size, 700)) > room; i++) size *= .96; K.text(p.text, 0, y1, { size, w: 700, at: "center", color: "#2a1c10", max: two ? room : 0, line: 1.05 }); } }); g.restore(); }
+  return L;
+}
+function under(x, y, where) {                                                    // a pointer that ends in the air above a thing comes down onto it. High up it means the sky
+  if (y < .3 * H) return { x, y }; let top; for (const w of Object.values(where)) if (w.half && w.o > .05 && Math.abs(x - w.x) <= w.half && w.y > y && w.y - y < .34 * H && !(top?.y <= w.y)) top = w; return top ? { x: top.long ? x : top.x, y: top.y } : { x, y };
 }
 function rampart(X, Y, u, k, p) {                                                // a wall of stones that grows from left to right
-  const n = p.n || 9, b = 104 * u, h = 58 * u, rows = p.rows || 4, turf = p.turf; for (let r = 0; r < rows; r++) for (let c = 0; c < n; c++) { const q = clamp((k * (n + rows * .8) - c - r * .8) / .5); if (q <= 0) continue; const x = X + (c - n / 2 + (r % 2 ? .5 : 0)) * b, y = Y - (r + 1) * h - (1 - q) ** 2 * 260 * u; shape(box(x, y, b - 3 * u, h - 3 * u, 8 * u), turf ? ["#7d9a56", "#6f8b4b", "#88a55f"][(r * 2 + c) % 3] : ["#b6b1a4", "#a8a396", "#c0bbae"][(r * 2 + c) % 3], 8 * u); }
+  const n = p.n || 9, b = 104 * u, h = 58 * u, rows = p.rows || 4, turf = p.turf; for (let r = 0; r < rows; r++) for (let c = 0; c < n; c++) { const q = clamp((k * (n + rows * .8) - c - r * .8) / .5); if (q <= 0) continue; const x = X + (c - n / 2 + (r % 2 ? .5 : 0)) * b, y = Y - (r + 1) * h - (1 - q) ** 2 * 260 * u; shape(box(x, y, b - 3 * u, h - 3 * u, 8 * u), (turf ? ["#6a9a45", "#5f8d3c", "#75a64f"] : ["#b6b1a4", "#a8a396", "#c0bbae"])[(r * 2 + c) % 3], 8 * u); if (turf) { shape(box(x + 4 * u, y + h * .7, b - 11 * u, h * .3 - 7 * u, 4 * u), "#7e643f", 0); if (r === rows - 1) for (let i = 0; i < 6; i++) { const a = x + (i + .5) * b / 6; ink([[a, y + 4 * u], [a + (i % 3 - 1) * 9 * u, y - (20 + 7 * ((i * 5 + c) % 3)) * u]], 7 * u, "#5f8a3c", false); } } }
 }
 
 // --- places: sky, far, middle, ground. The camera moves the far things less ---
@@ -269,6 +359,7 @@ const PLACE = {
   wall: { far: "hills", mid: "battlement", ground: "#a59c92" }, hills: { far: "hills", ground: "#8aa564" }, camp: { far: "hills", mid: "tents", ground: "#a9905e" }, sea: { far: "sea", ground: "sea" }, shore: { far: "sea", ground: "#d9c08e" }, ice: { far: "ice", ground: "#e9eff2" }, farm: { far: "hills", mid: "farm", ground: "#9aaa5c" }, forest: { far: "forest", ground: "#6f8a52" },
   room: { far: "room", ground: "#9a7048", inside: 1 }, palace: { far: "palace", ground: "#d8cbb4", inside: 1 }, city: { far: "city", ground: "#b9ab94" }, venice: { far: "venice", ground: "#b9ab94" }, desert: { far: "dunes", ground: "#dcb878" }, mountains: { far: "ice", ground: "#8f9a74", warm: 1 }, blank: { far: "", ground: "" },
 };
+Object.assign(PLACE, { field: { far: "field", ground: "#d3b066" } });
 function ridge(y, amp, n, c, l, seed, dx) { const r = K.noise(seed), p = [[-W * .3, H]]; for (let i = 0; i <= n; i++) p.push([(-.25 + 1.5 * i / n) * W + dx, y + (r() - .5) * amp]); p.push([W * 1.3, H]); shape(poly(p), c, 0); ink(p.slice(1, -1), 5 * S, l, false); }
 function cloud(x, y, z, c) { g.fillStyle = c; for (const [a, b, r] of [[-62, 10, 38], [0, -10, 54], [64, 12, 40]]) { g.beginPath(); g.arc(x + a * z, y + b * z, r * z, 0, 7); g.fill(); } }
 function place(q, t, cx) {
@@ -281,6 +372,10 @@ function place(q, t, cx) {
   }
   const m = dark ? .5 : sky === "rain" ? .85 : 1, D = h => { const c = [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * m + (sky === "dusk" ? [30, 0, 10][(i - 1) / 2] : 0))); return `rgb(${c})`; };
   if (p.far === "hills") { ridge(G - 300 * z, 150 * z, 7, D("#a0b296"), D("#7f9378"), 11, P(.12)); ridge(G - 190 * z, 110 * z, 6, D("#84996f"), D("#66795a"), 4, P(.25)); }
+  if (p.far === "field") {                                                        // ripe wheat up to the sky, the wind goes over it
+    ridge(G - 214 * z, 46 * z, 9, D("#93a27c"), D("#75855f"), 6, P(.1)); for (const [x, h] of [[.1, 1], [.24, .7], [.66, .85], [.93, 1.1]]) { const X = x * W + P(.1), Y = G - 196 * z; ink([[X, Y], [X, Y - 62 * h * z]], 11 * z, D("#6b5a48"), false); shape(oval(X, Y - 84 * h * z, 56 * h * z, 32 * h * z), D("#7f9668"), 4 * S, D("#5c6f4a")); }
+    shape(box(-W * .3, G - 190 * z, W * 1.6, 200 * z, 0), D("#dcb653"), 5 * S, D("#a67e30")); for (let r = 0; r < 5; r++) { const y = G - (172 - r * 38) * z, a = new Path2D(), b = new Path2D(), n = 30 * z; for (let i = -6; i < W * 1.25 / n; i++) { const x = i * n + (r % 2) * n / 2 + P(.14 + r * .05) % n, w = 7 * z * Math.sin(t * 1.7 + i * .3 + r); a.moveTo(x, y + 34 * z); a.lineTo(x + w * .5, y + 6 * z); b.moveTo(x + w * .5, y + 6 * z); b.lineTo(x + w, y - 16 * z); } g.lineCap = "round"; g.strokeStyle = D("#a67e30"); g.lineWidth = 4 * S; g.stroke(a); g.lineWidth = 15 * z; g.stroke(b); g.strokeStyle = D("#eccb6c"); g.lineWidth = 9 * z; g.stroke(b); }
+  }
   if (p.far === "ice") { const w = p.warm; for (const [k, y, s] of [[.1, 470, 21], [.22, 330, 8]]) { const r = K.noise(s); for (let i = 0; i < 6; i++) { const x = (i / 5 * 1.3 - .15) * W + P(k), h = (y - 90 + 200 * r()) * z, b2 = (190 + 80 * r()) * z; shape(poly([[x - b2, G], [x, G - h], [x + b2, G]]), D(w ? "#8b8f86" : k < .2 ? "#9fb0bf" : "#b7c6d1"), 5 * S, D("#74848f")); shape(poly([[x - b2 * .3, G - h * .7], [x, G - h], [x + b2 * .3, G - h * .7], [x + b2 * .12, G - h * .62], [x, G - h * .72], [x - b2 * .14, G - h * .6]]), D("#f6fafc"), 0); } } }
   if (p.far === "dunes") { ridge(G - 210 * z, 120 * z, 5, D("#e6c88c"), D("#c4a266"), 9, P(.12)); ridge(G - 110 * z, 70 * z, 5, D("#e0bd7e"), D("#bb975a"), 3, P(.25)); }
   if (p.far === "forest") for (const [k, y, c, n, s] of [[.1, 60, "#7d9a78", 13, 3], [.24, 20, "#5f7f58", 10, 8]]) { const r = K.noise(s); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 1.3 - .15) * W + P(k), h = (360 + 200 * r()) * z; ink([[x, G], [x, G - h * .4]], 22 * z, D("#5d4636"), false); for (const q of [.3, .52, .74]) shape(poly([[x - 90 * z * (1.2 - q), G - h * q], [x, G - h * (q + .34)], [x + 90 * z * (1.2 - q), G - h * q]]), D(c), 5 * S, D("#3f5a3c")); } }
@@ -295,8 +390,8 @@ function place(q, t, cx) {
     g.save(); g.beginPath(); g.rect(-W * .3, G - 165 * z, W * 1.6, 140 * z); g.clip(); g.translate(P(.6) % (176 * z), 0); rows(-W * .4, W * 1.9, G - 140 * z, 4); g.restore();
     for (let i = 0; i < 7; i++) { const x = (i * .19 - .1) * W + P(.6), y = G - (50 + 90 * r()) * z; shape(curve([[x, y], [x + 30 * z, y - 16 * z], [x + 58 * z, y + 4 * z], [x + 26 * z, y + 15 * z]], true), D("#8fa275"), 0); }
   }
-  if (p.mid === "tents") for (const [x, k] of [[.08, .8], [.36, .62], [.92, .85]]) at(x * W + P(.4), G + 4 * S, 0, () => { g.scale(U() * k * 1.3, U() * k * 1.3); thing("tent", t); });
-  if (p.mid === "farm") { at(W * .8 + P(.4), G + 4 * S, 0, () => { g.scale(U() * .95, U() * .95); thing("house", t); }); for (let i = -1; i < 9; i++) { const x = i * 150 * z + P(.5); ink([[x, G], [x, G - 92 * z]], 14 * z, D("#6b4e36"), false); } ink([[-W * .2, G - 66 * z], [W * 1.2, G - 66 * z]], 11 * z, D("#6b4e36"), false); }
+  if (p.mid === "tents") for (const [x, k] of [[.08, .8], [.36, .62], [.92, .85]]) at(x * W + P(.4), G - 24 * z, 0, () => { g.scale(U() * k * 1.3, U() * k * 1.3); thing("tent", t); });
+  if (p.mid === "farm") { at(W * .8 + P(.4), G - 24 * z, 0, () => { g.scale(U() * .95, U() * .95); thing("house", t); }); for (let i = -1; i < 9; i++) { const x = i * 150 * z + P(.5); ink([[x, G], [x, G - 92 * z]], 14 * z, D("#6b4e36"), false); } ink([[-W * .2, G - 66 * z], [W * 1.2, G - 66 * z]], 11 * z, D("#6b4e36"), false); }
   if (p.ground === "sea") { shape(box(-W * .3, G - 4, W * 1.6, H, 0), D("#3f7690"), 0); for (let i = -1; i < 12; i++) { const x = i * 200 * z + Math.sin(t * 1.2) * 34 * z; ink([[x, G + 26 * z], [x + 50 * z, G + 10 * z], [x + 100 * z, G + 26 * z]], 6 * S, D("#9cc8d8")); } }
   else if (p.ground) { shape(box(-W * .3, G - 26 * z, W * 1.6, H, 0), D(p.ground), 6 * S, D("#5c5248")); if (p.mid === "battlement" || q.place === "city" || q.place === "venice") for (let r = 0; r < 9; r++) { const y = G - 26 * z + r * 62 * z; ink([[-W * .2, y], [W * 1.2, y]], 4 * S, D("#7d756c"), false); for (let i = -1; i < 9; i++) { const x = i * 290 * z + (r * 110 % 230) * z + P(1); ink([[x, y], [x - 12 * z, y + 62 * z]], 4 * S, D("#7d756c"), false); } } else { const r = K.noise(31); for (let i = 0; i < 26; i++) { const x = (r() * 1.4 - .2) * W + P(1) * .4, y = G + r() * (H - G) * .9; if (p.inside) ink([[x, y], [x + 90 * z, y]], 4 * S, D("#8b7a62"), false); else ink([[x, y], [x + 8 * z, y - 15 * z], [x + 18 * z, y]], 4 * S, D("#5c6a44")); } } }
 }
@@ -305,19 +400,83 @@ function weather(q, t) {
   if (sky === "snow") { const r = K.noise(9); g.fillStyle = "rgba(255,255,255,.9)"; for (let i = 0; i < 110; i++) { const x = r() * W, v = 90 + 120 * r(), y = (r() * H + t * v * S) % H; g.beginPath(); g.arc((x + 30 * S * Math.sin(t + i)) % W, y, (3 + 5 * r()) * S, 0, 7); g.fill(); } }
   if (sky === "mist" || q.mist) for (const [y, a, v] of [[.52, .34, 22], [.66, .42, -16], [.8, .36, 28]]) { const G = g.createLinearGradient(0, (y - .1) * H, 0, (y + .1) * H); G.addColorStop(0, "rgba(236,240,238,0)"); G.addColorStop(.5, `rgba(236,240,238,${a})`); G.addColorStop(1, "rgba(236,240,238,0)"); g.fillStyle = G; g.fillRect(0, (y - .1) * H + Math.sin(t * .5 + v) * 14 * S, W, .2 * H); }
 }
-function bubble(b, a, t) {
-  const o = K.vis(t, b.at, b.until); if (o <= 0) return; const size = tall ? 42 : 40, z = pop(t - b.at) || .01, max = (tall ? .52 : .3) * W, w = Math.min(max, K.wide(b.text, size, 700)) + 56 * S, rows = Math.ceil(K.wide(b.text, size, 700) * 1.08 / max), h = (rows * size * 1.18 + 44) * S;
-  const x = clamp(a.x + a.dir * 190 * a.u, w / 2 + 20 * S, W - w / 2 - 20 * S), y = clamp(a.y - h / 2 - 10 * S, h / 2 + (tall ? H * .16 : 24 * S), H * .7); g.save(); g.globalAlpha = o; g.translate(x, y); g.scale(z, z); const px = clamp((a.x + a.dir * 90 * a.u) - x, -w / 2 + 40 * S, w / 2 - 40 * S);
-  const q = box(-w / 2, -h / 2, w, h, 30 * S); q.moveTo(px - 20 * S, h / 2 - 3 * S); q.lineTo(px - 8 * a.dir * S, h / 2 + 44 * S); q.lineTo(px + 24 * S, h / 2 - 3 * S); shape(q, null, 14 * S); shape(q, "#fffdf6", 0); g.shadowColor = "transparent"; K.plain(b.text, 0, 0, size, "#16120e", max); g.restore();
+function bubble(b, a, t, c) {
+  const o = K.vis(t, b.at, b.until); if (o <= 0) return; const { size, max, w, h } = cloudOf(b.text), z = pop(t - b.at) || .01, [x, y] = talks(a, { w, h }, c), q = box(-w / 2, -h / 2, w, h, 30 * S), mx = a.x + a.dir * 90 * a.u - x, my = a.y + 330 * a.u - y; g.save(); g.globalAlpha = o; g.translate(x, y); g.scale(z, z);
+  if (my > h / 2 + 30 * S) { const px = clamp(mx, -w / 2 + 40 * S, w / 2 - 40 * S); q.moveTo(px - 20 * S, h / 2 - 3 * S); q.lineTo(px - 8 * a.dir * S, h / 2 + 44 * S); q.lineTo(px + 24 * S, h / 2 - 3 * S); }
+  else { const k = Math.sign(mx) || 1, py = clamp(my, -h / 2 + 34 * S, h / 2 - 34 * S); q.moveTo(k * (w / 2 - 3 * S), py - 18 * S); q.lineTo(k * (w / 2 + 40 * S), py + 10 * S); q.lineTo(k * (w / 2 - 3 * S), py + 20 * S); }
+  shape(q, null, 14 * S); shape(q, "#fffdf6", 0); g.shadowColor = "transparent"; K.plain(b.text, 0, 0, size, "#16120e", max); g.restore();
 }
 function mark(x, y, dx, dy, s, col, t, a, b) {                                   // a paper label with a line to the thing
   const o = K.vis(t, a, b); if (o <= 0) return; const size = tall ? 40 : 38, w = K.wide(s, size, 700) + 44 * S, h = 66 * S, X = clamp(x + dx * S, w / 2 + 16 * S, W - w / 2 - 16 * S), Y = clamp(y + dy * S, h / 2 + 16 * S, H * (tall ? .74 : .97) - h / 2), k = pop(t - a) || .01;
   g.save(); g.globalAlpha = o; ink([[x, y], [mix(x, X, clamp(k)), mix(y, Y, clamp(k))]], 7 * S, INK, false); shape(oval(x, y, 9 * S), col, 5 * S); g.translate(X, Y); g.scale(k, k); shape(box(-w / 2, -h / 2, w, h, 9 * S), "#fff8e6", 7 * S); K.plain(s, 0, 2 * S, size, "#1a140e", 0); g.restore();
 }
+// --- who stands where, without drawing it. The cameraman and the words need it before anything is drawn ---
+function spot(c, s, i, t) {                                                      // the middle of a person, the ground under him, and his size
+  const n = c.n || 1, back = n > 1 ? i % 3 : 0, k = U() * (c.size || 1) * (1 - back * .1) * (c.back ? .72 : 1), G = GY(); if (c.base) { const q = upon(c, i, t); return { k, X: q.X, y0: q.Y, o: q.o }; }
+  return { k, X: inside(s, (s.x + (n > 1 ? (i / (n - 1) - .5) * (c.spread || .5) : 0)) * W, k, t), y0: Math.max(G - 22 * S, G + (n > 1 ? 16 : 0) * S - back * 19 * S - (c.back ? 22 : 0) * S) - (c.y || 0) * H, o: 1 };
+}
+const waits = (c, s, X, k) => { const r = (FACE[c.who]?.[2] || 245) * k; return !c.base && s.go === "stand" && (X + r < 6 * S || X - r > W - 6 * S); };      // he stands outside, before he comes in
+const mid = c => Math.round(((c.n || 1) - 1) / 2);                               // a label of a crowd points at the one in its middle
+const FACE = { emu: [112, 850, 324, 970], goose: [96, 296, 258, 414], sheep: [100, 130, 214, 250] }, TRUNK = { emu: [-314, 0, 215, 720], goose: [-178, 0, 236, 330], sheep: [-176, 0, 176, 240] };      // measured from behind to the front, from the ground up
+const REACH = { out: 345, point: 368, carry: 322, wave: 290, aim: 486 }, BRIM = { straw: 290, bicorne: 302, slouch: 262 }, HELD = { spear: 268, torch: 268, fork: 292, rifle: 300, flag: 505 };      // how far a hand comes out in front, a hat at the back, and what he holds
+function folk(q, t, b) {
+  const all = []; for (const c of q.cast || []) { const s = state(c, t), n = c.n || 1, eats = c.acts.some(a => a.do === "peck" && t >= a.at && t < a.at + (a.for || .9)); if (s.o < .3) continue;
+    for (let i = 0; i < n; i++) { const { k, X, y0, o } = spot(c, s, i, t); if (o < .3 || waits(c, s, X, k)) continue; const man = !FACE[c.who], z = c.who === "goose" ? k * .92 : k, sy = man ? (b["p" + c.id + i] ||= looks(c, i)).sy : 1, wide = { shrug: 316, up: 276 }[s.arm] || 0;
+      const put = ([a, lo, e, hi]) => [X + (s.dir > 0 ? a : -e) * z, y0 - (hi * sy + s.y) * z, X + (s.dir > 0 ? e : -a) * z, y0 - (lo * sy + s.y) * z];
+      all.push({ c, i, s, u: z, face: put(FACE[c.who] ? eats && c.who === "emu" ? [240, 40, 520, 330] : FACE[c.who] : [-150, 485, 215, 800]), head: put(man ? [-(BRIM[(WEAR[c.wear] || {}).hat] || 252), 480, 194, (WEAR[c.wear] || {}).hat === "slouch" ? 1030 : 985] : FACE[c.who]), body: put(man ? [-Math.max(168, wide, s.arm === "aim" ? 0 : HELD[s.hold] || 0), 0, Math.max(200, wide, REACH[s.arm] || 0), 500] : TRUNK[c.who]), tip: tip(c.who, X, y0, z, s, sy), still: s.go === "stand" && !s.spin }); } }
+  return all;
+}
+const rows = (s, size, max) => Math.max(1, Math.ceil(K.wide(s, size, 700) * 1.08 / max));
+const roofs = sh => (sh.heads || []).map(h => ({ a: h.at, b: h.until ?? 1e9, y: tall ? H * .13 + (rows(h.text, 84, W * .88) * 47 + 14) * S : 134 * S }));      // how far down a title comes
+const cloudOf = s => { const size = tall ? 42 : 40, max = (tall ? .52 : .3) * W, n = rows(s, size, max); return { size, max, w: Math.min(max, K.wide(s, size, 700)) + 56 * S, h: (n * size * 1.18 + 44) * S }; };                           // the size of a bubble
+function framed(q, d, sh, b) {                                                   // the cameraman: whoever stands in the picture is whole at the sides, and his hat is under the title
+  if (b.cam) return b.cam; const keys = [], top = roofs(sh); let v = { x: .5, y: .5, w: 1 };
+  for (const [j, c] of (q.camera?.length ? q.camera : [{}]).entries()) { const w = clamp(c.w ?? v.w, .25, 1); v = { x: clamp(c.x ?? v.x, w / 2, 1 - w / 2), y: clamp(c.y ?? v.y, w / 2, 1 - w / 2), w }; keys.push({ ...v, at: j ? c.at : 0, for: j ? c.for || 1.2 : 0 }); }
+  keys.forEach((c, j) => {
+    const to = keys[j + 1]?.at ?? d, from = Math.min(c.at + c.for, Math.max(c.at, to - .5)), seen = new Map(), n = Math.max(2, Math.ceil((to - from) / .25)), sees = (a, e) => e > (c.x - c.w / 2) * W && a < (c.x + c.w / 2) * W; let life = 0;
+    for (let i = 0; i <= n; i++) { const t = mix(from, to, i / n), men = folk(q, t, b); if (men.some(f => !(f.still && (f.c.n || 1) < 5) && sees(f.body[0], f.body[2])) || (q.props || []).some(p => { const L = lay(p, t), r = L.half || 90 * L.u0; return L.o > .3 && sees(L.X - r, L.X + r); })) life = 1; for (const f of men) if (f.still && (f.c.n || 1) < 5) {                                              // of a big crowd one never sees all
+      const m = seen.get(f.c.id + f.i) || { id: f.c.id, l: 9, r: -9, top: 9, foot: 0, n: 0 }; m.l = Math.min(m.l, Math.min(f.head[0], f.body[0]) / W); m.r = Math.max(m.r, Math.max(f.head[2], f.body[2]) / W); m.top = Math.min(m.top, (f.head[1] + f.s.y * f.u) / H); m.foot = Math.max(m.foot, f.body[3] / H); m.n++; seen.set(f.c.id + f.i, m); } }
+    for (const p of q.props || []) if (p.load && DECK[p.what] && seen.has(p.load[0].id + "0") ) { const m = seen.get(p.load[0].id + "0"), L = lay(p, to); m.l = Math.min(m.l, (L.X - L.half) / W); m.r = Math.max(m.r, (L.X + L.half) / W); }      // who rides is shown with all of the truck
+    const all = [...seen.values()].filter(m => m.n > 1).map(m => ({ ...m, part: (Math.min(m.r, c.x + c.w / 2) - Math.max(m.l, c.x - c.w / 2)) / (m.r - m.l) })), part = (m, x, w) => (Math.min(m.r, x + w / 2) - Math.max(m.l, x - w / 2)) / (m.r - m.l); let mine = all.filter(m => m.part >= .35), rest = all.filter(m => m.part > 0 && m.part < .35);
+    if (!mine.length) { mine = rest.filter(m => m.part >= .12); rest = rest.filter(m => m.part < .12); }                                                           // a view between two people shows them both
+    if (!mine.length && !life) { mine = all; rest = []; }                                                                                                                         // a view of nothing at all shows who is there
+    if (!mine.length) { const lo = Math.max(0, ...rest.filter(m => m.l + m.r < 2 * c.x).map(m => m.r)), hi = Math.min(1, ...rest.filter(m => m.l + m.r > 2 * c.x).map(m => m.l)); if (rest.length && hi - lo > .25) { c.w = Math.min(c.w, hi - lo); c.x = clamp(c.x, lo + c.w / 2, hi - c.w / 2); } return; }
+    let roof = tall ? .1 : .035; for (const h of top) if (h.a < to && h.b > from) roof = Math.max(roof, h.y / H + .01); for (const x of q.bubbles || []) if (x.at < to && (x.until ?? 1e9) > from && mine.concat(rest).some(m => m.id === x.who)) roof = Math.max(roof, (tall ? .15 : .02) + (cloudOf(x.text).h + 40 * S) / H);
+    const G = GY() / H, floor = tall ? .775 : .94, stands = (G - c.y + c.w / 2) / c.w <= floor, most = tall ? 1.36 : 1.12, air = .02, x0 = c.x, w0 = c.w; let hat;
+    for (let again = 0; again < 5; again++) {
+      const L = Math.min(...mine.map(m => m.l)) - air, R = Math.max(...mine.map(m => m.r)) + air; hat = Math.min(...mine.map(m => m.top));
+      c.w = clamp(Math.max(w0, R - L, stands ? (G - hat) / (floor - roof) : 0), .25, most);                                                                         // a view that shows the ground goes on showing it
+      c.x = clamp(x0, Math.min(.5, c.w / 2), Math.max(.5, 1 - c.w / 2)); const lo = R - c.w / 2, hi = L + c.w / 2; if (lo > hi) c.x = (L + R) / 2; else { c.x = clamp(c.x, lo, hi); for (const m of rest) c.x = m.l + m.r > 2 * c.x ? Math.max(lo, Math.min(c.x, m.l - c.w / 2)) : Math.min(hi, Math.max(c.x, m.r + c.w / 2)); }
+      c.x = clamp(c.x, Math.min(.5, c.w / 2 - .18), Math.max(.5, 1 - c.w / 2 + .18));
+      const cut = all.filter(m => !mine.includes(m) && part(m, c.x, c.w) > .06); if (!cut.length || Math.max(R, ...cut.map(m => m.r + air)) - Math.min(L, ...cut.map(m => m.l - air)) > most) break; mine = mine.concat(cut); rest = rest.filter(m => !cut.includes(m));      // who cannot be left out comes in
+    }
+    if (c.w > 1) c.y = .5; c.y = Math.min(c.y, hat + c.w * (.5 - roof)); if (stands) c.y = Math.max(c.y, G - c.w * (floor - .5)); c.y = clamp(c.y, c.w / 2 - .18, 1 - c.w / 2 + .18);
+  });
+  return b.cam = keys;
+}
+const hits = (a, b, m = 0) => a[0] < b[2] + m && a[2] > b[0] - m && a[1] < b[3] + m && a[3] > b[1] - m;
+function spots(q, d, sh, b) {                                                    // every label and bubble gets a place where it covers no face, no title and no other words. What the writer wished stays, if it is free
+  if (b.spots) return b.spots; const out = b.spots = new Map(), T = [], top = roofs(sh), n = Math.max(4, Math.ceil(d / .2));
+  for (let i = 0; i <= n; i++) { const t = d * i / n, v = view(q, t, b.cam), P = ([a, e, c, f]) => [(a - v.x * W) / v.w + W / 2, (e - v.y * H) / v.w + H / 2, (c - v.x * W) / v.w + W / 2, (f - v.y * H) / v.w + H / 2];
+    T.push({ t, v, folk: folk(q, t, b).map(f => ({ id: f.c.id, i: f.i, c: f.c, tip: f.tip, face: P(f.face), head: P(f.head), body: P(f.body) })), where: Object.fromEntries((q.props || []).map(p => [p.id, lay(p, t)])), used: [], roof: Math.max(tall ? .12 * H : 0, ...top.filter(h => t >= h.a - .1 && t < h.b + .1).map(h => h.y)) }); }
+  const words_ = [...(q.bubbles || []).map(x => ({ x, bubble: 1, on: x.who, ...cloudOf(x.text) })), ...(q.labels || []).slice().sort((a, z) => a.at - z.at).map(x => ({ x, on: x.on, w: K.wide(x.text, tall ? 40 : 38, 700) + 44 * S, h: 66 * S }))];
+  for (const x of words_) {
+    x.T = T.filter(m => m.t >= x.x.at - .1 && m.t <= (x.x.until ?? d) + .1).map(m => { const f = typeof x.on === "string" && m.folk.find(f => f.id === x.on && f.i === mid(f.c)), L = !f && (typeof x.on === "string" ? m.where[x.on] : under(x.on[0] * W, x.on[1] * H, m.where)), p = f ? f.tip : L && !(L.o < .05) ? L : null; return p && { m, own: f, x: (p.x - m.v.x * W) / m.v.w + W / 2, y: (p.y - m.v.y * H) / m.v.w + H / 2, u: (p.u || U()) / m.v.w, dir: p.dir || 1 }; }).filter(p => p && p.x > -30 * S && p.x < W + 30 * S && p.y > -30 * S && p.y < H); if (!x.T.length) continue;
+    const wish = x.bubble ? null : [x.x.dx ?? 130, x.x.dy ?? -60], set = x.bubble ? talks : stands, first = set(x.T[0], x, wish), wx = (first[0] - x.T[0].x) / S, wy = (first[1] - x.T[0].y) / S;
+    const cost = (c, all) => { let sum = 0; for (const p of x.T) { const [X, Y] = set(p, x, c), B = [X - x.w / 2, Y - x.h / 2, X + x.w / 2, Y + x.h / 2]; let k = Y - x.h / 2 < p.m.roof ? 40 : 0; if (tall && Y + x.h / 2 > H * .735) k += 30;
+      for (const f of p.m.folk) { if (hits(B, f.face, 12 * S)) k += 100; else if (hits(B, f.head)) k += 30; if (hits(B, f.body)) k += 8; if (f !== p.own) for (let i = 1; i < 8; i++) { const a = mix(p.x, X, i / 8), e = mix(p.y, Y, i / 8); if (a > f.face[0] && a < f.face[2] && e > f.face[1] && e < f.face[3]) { k += 40; break; } } }
+      for (const e of p.m.used) if (hits(B, e, 10 * S)) k += 100; if (hits(B, [p.x, p.y, p.x, p.y], x.bubble ? 0 : 14 * S)) k += 25; sum += k + (all ? .02 * Math.hypot((X - p.x) / S - wx, (Y - p.y) / S - wy) + (x.bubble ? .06 : .012) * Math.hypot(X - p.x, Y - p.y) / S : 0); } return sum / x.T.length; };
+    let best = wish, least = cost(wish) < 1 ? 0 : cost(wish, 1); if (least) for (let dx = -460; dx <= 460; dx += 46) for (let dy = -560; dy <= 200; dy += 40) { const k = cost([dx, dy], 1); if (k < least - .01) { least = k; best = [dx, dy]; } }
+    out.set(x.x, best); for (const p of x.T) { const [X, Y] = set(p, x, best); p.m.used.push([X - x.w / 2, Y - x.h / 2, X + x.w / 2, Y + x.h / 2]); }
+  }
+  return out;
+}
+const stands = (p, x, [dx, dy]) => [clamp(p.x + dx * S, x.w / 2 + 16 * S, W - x.w / 2 - 16 * S), clamp(p.y + dy * S, x.h / 2 + 16 * S, H * (tall ? .74 : .97) - x.h / 2)];      // the middle of a label
+const talks = (p, x, c) => c ? [clamp(p.x + c[0] * S, x.w / 2 + 20 * S, W - x.w / 2 - 20 * S), clamp(p.y + c[1] * S, x.h / 2 + 24 * S, H * .7)] : [clamp(p.x + p.dir * 190 * p.u, x.w / 2 + 20 * S, W - x.w / 2 - 20 * S), clamp(p.y - x.h / 2 - 10 * S, x.h / 2 + (tall ? H * .16 : 24 * S), H * .7)];      // and of a bubble
 export const falls = left => Math.min(2.4, Math.max(.8, left - 1));                // when the spear falls, counted from the moment he lets go; film.py has the same line for the sound
 function left(h, t, x, dir, k, ran, rest, u, G) {                                // what he let go of. After an escape a spear stands there alone, starts to wobble, falls and bounces twice
   const F = ran ? falls(rest) : .3, q = k - F; g.save(); g.translate(x, G + 14 * S); g.scale(u * dir, u);
-  if (h === "spear" || h === "flag") {
+  if (h === "spear" || h === "flag" || h === "fork") {
     const room = z => (z > 0 ? W - x : x) / u + z * dir * 219, z = ran ? room(ran) > 1040 || room(ran) > room(-ran) ? ran : -ran : -dir, w = clamp((q + .9) / .9);
     const f = q < 0 ? 3 * Math.sin(k * 26) * Math.exp(-k * 6) + (ran ? 5 * w * w * Math.sin(q * 15) : 0) : q < .4 ? 88 * (q / .4) ** 2 : 88 - (q < .56 ? 9 * Math.sin((q - .4) / .16 * PI) : q < .68 ? 3.5 * Math.sin((q - .56) / .12 * PI) : 0);
     at(-219, 0, q < 0 ? f : f * z * dir, () => { g.translate(-150, -966); held(h, t); });
@@ -325,32 +484,33 @@ function left(h, t, x, dir, k, ran, rest, u, G) {                               
   g.restore();
 }
 const byTime = x => { for (const c of x || []) c.acts = (c.acts || []).slice().sort((a, b) => a.at - b.at); };
-function ready(q) { if (q._ok) return; const all = {}; for (const c of [...(q.cast || []), ...(q.props || [])]) { c.acts = []; all[c.id] = c; } for (const a of q.acts || []) all[a.who]?.acts.push(a); byTime(q.cast); byTime(q.props); Object.defineProperty(q, "_ok", { value: 1 }); }
-function view(q, t) {                                                            // the same words as for a photo: middle x, y and the part w that one sees
-  let v = { x: .5, y: .5, w: 1, ...(q.camera?.[0] || {}) }; for (const c of (q.camera || []).slice(1)) if (t >= c.at) { const k = io((t - c.at) / (c.for || 1.2)); v = { x: mix(v.x, c.x ?? v.x, k), y: mix(v.y, c.y ?? v.y, k), w: mix(v.w, c.w ?? v.w, k) }; }
-  const w = clamp(v.w, .25, 1); return { x: clamp(v.x, w / 2, 1 - w / 2), y: clamp(v.y, w / 2, 1 - w / 2), w };
+function ready(q) { if (q._ok) return; const all = {}; for (const c of [...(q.cast || []), ...(q.props || [])]) { c.acts = []; all[c.id] = c; } for (const c of Object.values(all)) if (c.on && all[c.on] && all[c.on] !== c && (!all[c.on].who || SHOTS[c.what])) { c.base = all[c.on]; (c.base.load ||= []).push(c); } for (const a of q.acts || []) all[a.who]?.acts.push(a); byTime(q.cast); byTime(q.props); Object.defineProperty(q, "_ok", { value: 1 }); }
+function view(q, t, cam) {                                                            // the same words as for a photo: middle x, y and the part w that one sees
+  let v = { x: .5, y: .5, w: 1, ...((cam || q.camera)?.[0] || {}) }; for (const c of (cam || q.camera || []).slice(1)) if (t >= c.at) { const k = io((t - c.at) / (c.for || 1.2)); v = { x: mix(v.x, c.x ?? v.x, k), y: mix(v.y, c.y ?? v.y, k), w: mix(v.w, c.w ?? v.w, k) }; }
+  if (cam) return v; const w = clamp(v.w, .25, 1); return { x: clamp(v.x, w / 2, 1 - w / 2), y: clamp(v.y, w / 2, 1 - w / 2), w };
 }
 export function stage(t, d, q, b, sh) {
-  begin(); ready(q); const v = view(q, t), where = {}, talk = q.talk === false ? "" : q.talk || (q.cast || []).find(c => c.who === "hero")?.id;
+  begin(); ready(q); const own = q.type === "stage", v = view(q, t, own && framed(q, d, sh, b)), at_ = own && spots(q, d, sh, b), where = {}, talk = q.talk === false ? "" : q.talk || (q.cast || []).find(c => c.who === "hero")?.id;
   const jolt = Math.max(0, ...(q.acts || []).filter(a => a.do === "honk" && t >= a.at || a.do === "drop" && t >= a.at + .45).map(a => Math.exp(-(t - a.at - (a.do === "drop" ? .45 : 0)) * 8))) * 9 * S * Math.sin(t * 88);
   g.save(); g.translate(W / 2 + jolt, H / 2); g.scale(1 / v.w, 1 / v.w); g.translate(-v.x * W, -v.y * H); place(q, t, v.x); const G = GY(), u = U();
-  for (const p of (q.props || []).filter(p => !p.front)) where[p.id] = prop(p, t);
   const row = (q.cast || []).map(c => [c, state(c, t)]).sort((a, z) => (a[0].back ? 0 : 1) - (z[0].back ? 0 : 1) || (a[0].who === "hero") - (z[0].who === "hero"));
-  for (const [c, s] of row) {
+  const one = ([c, s]) => {
     for (const [h, x, dir, a, ran] of s.drops) left(h, t, x * W, dir, t - a, ran, d - a, u, G);
-    const n = c.n || 1, z = c.size || 1; for (let i = n - 1; i >= 0; i--) {
-      const p = b["p" + c.id + i] ||= looks(c, i), back = n > 1 ? i % 3 : 0, X = (s.x + (n > 1 ? (i / (n - 1) - .5) * (c.spread || .5) : 0)) * W, k = u * z * (1 - back * .1) * (c.back ? .72 : 1), y0 = G - back * 26 * S - (c.back ? 54 * S : 0) - (c.y || 0) * H, si = n > 1 ? { ...s, ph: s.ph + i * 1.9 } : s;
-      if (s.o <= 0) continue; if (!c.y && s.y < 90) { g.fillStyle = "rgba(20,16,10,.2)"; g.beginPath(); g.ellipse(X, y0 + 2 * S, (c.who === "goose" ? 120 : 150) * k, 15 * k, 0, 0, 7); g.fill(); }
-      const w = c.who === "goose" ? goose(c, t, si, X, y0, k * .92) : c.who === "sheep" ? sheep(c, t, si, X, y0, k) : person(c, t, sh, c.id === talk && i === 0, p, si, X, y0, k); if (!i) where[c.id] = { ...w, o: s.o };
+    const n = c.n || 1; for (let i = n - 1; i >= 0; i--) {
+      const p = b["p" + c.id + i] ||= looks(c, i), { k, X, y0, o } = spot(c, s, i, t), si = { ...s, o: own && waits(c, s, X, k) ? 0 : s.o * o, ph: s.ph + (n > 1 ? i * 1.9 : 0) };      // who waits outside is not drawn: the camera may show a little more than the stage
+      if (si.o <= 0) continue; if (!c.y && !c.base && s.y < 90) { g.fillStyle = "rgba(20,16,10,.2)"; g.beginPath(); g.ellipse(X, y0 + 2 * S, (c.who === "goose" ? 120 : 150) * k, 15 * k, 0, 0, 7); g.fill(); }
+      const w = c.who === "goose" ? goose(c, t, si, X, y0, k * .92) : c.who === "sheep" ? sheep(c, t, si, X, y0, k) : c.who === "emu" ? emu(c, t, si, X, y0, k, p.seed + i * .37) : person(c, t, sh, c.id === talk && i === 0, p, si, X, y0, k); if (i === mid(c)) where[c.id] = { ...w, o: si.o };
     }
     if (s.go === "run") for (let i = 0; i < 6; i++) { const k = ((t * 2.4 + i / 6) % 1), x = s.x * W - s.dir * (40 + 150 * k) * S; g.globalAlpha = 1 - k; shape(oval(x, G - (8 + 40 * k + i % 3 * 12) * S, (8 + 20 * k) * S), "#ebe8e0", 3 * S, "#8a867c"); g.globalAlpha = 1; }
-  }
+  };
+  const inside_ = c => c.base && DECK[c.base.what]?.[4]; for (const p of (q.props || []).filter(p => !front(p))) { for (const r of row) if (r[0].base === p && inside_(r[0])) one(r); where[p.id] = prop(p, t); }
+  for (const r of row) if (!inside_(r[0]) || front(r[0].base)) one(r);
   for (const a of (q.acts || []).filter(a => a.do === "flee" && t >= a.at + SPOT && t < a.at + SPOT + .94)) { const c = q.cast.find(c => c.id === a.who), s = state(c, a.at), k = (t - a.at - SPOT) / .94; for (let i = 0; i < 7; i++) { g.globalAlpha = 1 - k * k; shape(oval((s.x - s.dir * i * .035 * (tall ? 1.6 : 1)) * W, G - (14 + i % 3 * 24 + 60 * k) * S, (22 + 7 * i) * (.4 + k) * S), "#ebe8e0", 4 * S, "#8a867c"); } g.globalAlpha = 1; }
-  for (const p of (q.props || []).filter(p => p.front)) where[p.id] = prop(p, t); g.restore();
+  for (const p of (q.props || []).filter(front)) where[p.id] = prop(p, t); g.restore();
   if (!PLACE[q.place]?.inside) weather(q, t); const X = p => ({ x: (p.x - v.x * W) / v.w + W / 2, y: (p.y - v.y * H) / v.w + H / 2, u: (p.u || u) / v.w, dir: p.dir || 1 });
   for (const a of (q.acts || []).filter(a => a.do === "honk" && t >= a.at && t < a.at + .8)) { const w = where[a.who]; if (!w) continue; const p = X(w), k = pop(t - a.at), size = (a.small ? 54 : tall ? 120 : 124); g.save(); g.globalAlpha = 1 - clamp((t - a.at - .6) / .2); g.translate(clamp(p.x - p.dir * 60 * p.u, W * (tall ? .24 : .12), W * (tall ? .76 : .88)), Math.max(H * (tall ? .2 : .13), a.small ? p.y - 96 * S : Math.min(p.y - 96 * S, p.y - (tall ? 610 : 340) * p.u))); g.rotate(-.12 * p.dir); g.scale(k, k); K.loud(a.small ? "honk." : "HONK!", size); g.restore(); }
-  for (const x of q.bubbles || []) if (where[x.who]?.o > 0) bubble(x, X(where[x.who]), t);
-  for (const l of q.labels || []) { const p = typeof l.on === "string" ? where[l.on] && X(where[l.on]) : X({ x: l.on[0] * W, y: l.on[1] * H }); if (p && p.x > -30 * S && p.x < W + 30 * S && p.y > -30 * S && p.y < H) mark(p.x, p.y, l.dx ?? 130, l.dy ?? -60, l.text, K.tone(l.tone), t, l.at, l.until); }
+  for (const x of q.bubbles || []) if (where[x.who]?.o > 0) bubble(x, X(where[x.who]), t, at_ && at_.get(x));
+  for (const l of q.labels || []) { const p = typeof l.on === "string" ? where[l.on]?.o > .05 && X(where[l.on]) : X(under(l.on[0] * W, l.on[1] * H, where)); if (p && p.x > -30 * S && p.x < W + 30 * S && p.y > -30 * S && p.y < H) mark(p.x, p.y, ...((at_ && at_.get(l)) || [l.dx ?? 130, l.dy ?? -60]), l.text, K.tone(l.tone), t, l.at, l.until); }
 }
 
 // --- the map: real coasts, drawn as on old paper ---
@@ -363,7 +523,7 @@ export function map(t, d, q, b, sh) {
   for (const a of q.areas || []) { const k = K.tw(t, a.at, a.for || .7); if (k <= 0) continue; g.save(); g.clip(land); g.globalAlpha = .62 * k * (1 - clamp((t - (a.until ?? 1e9)) / .6)); shape(poly(a.pts.map(P)), K.tone(a.tone, "wrong"), 0); g.restore(); shape(land, null, 6 * S, "#3b2f20"); }
   for (const l of q.lines || []) { if (t < l.at) continue; const p = l.pts.map(P), L = p.slice(1).map((a, i) => Math.hypot(a[0] - p[i][0], a[1] - p[i][1])), all = L.reduce((a, x) => a + x, 0); let left = all * io((t - l.at) / (l.for || 1.4)); const got = [p[0]]; L.forEach((x, i) => { if (left <= 0) return; const k = Math.min(1, left / x); got.push([mix(p[i][0], p[i + 1][0], k), mix(p[i][1], p[i + 1][1], k)]); left -= x; }); g.globalAlpha = 1 - clamp((t - (l.until ?? 1e9)) / .5); const col = K.tone(l.tone, "wrong");
     if (l.kind === "wall") { ink(got, 24 * S, INK, false); ink(got, 13 * S, l.turf ? "#8fb062" : "#d9d5c8", false); g.setLineDash([3 * S, 19 * S]); g.lineCap = "butt"; g.strokeStyle = INK; g.lineWidth = 24 * S; g.stroke(poly(got, false)); g.setLineDash([]); } else { ink(got, 15 * S, INK, false); ink(got, 8 * S, col, false); if (l.arrow !== false && got.length > 1) { const [a, z2] = got.slice(-2), an = Math.atan2(z2[1] - a[1], z2[0] - a[0]); at(z2[0], z2[1], an * 180 / PI, () => shape(poly([[26 * S, 0], [-20 * S, -24 * S], [-20 * S, 24 * S]]), col, 7 * S)); } } g.globalAlpha = 1; }
-  if (q.walker) { const w = q.walker, p = w.pts.map(P), k = clamp((t - w.at) / (w.for || 2)), n = p.length - 1, i = Math.min(n - 1, Math.floor(k * n)), a = p[i], e = p[i + 1] || a, u = k * n - i, x = mix(a[0], e[0], u), y = mix(a[1], e[1], u), dir = e[0] >= a[0] ? 1 : -1, s = state({ acts: [], face: w.face || "calm" }, t); if (k > 0 && k < 1) { s.go = "walk"; s.ph = t * 9; } s.dir = dir; const P0 = looks({ id: "w", who: "hero", wear: w.wear }); if (t >= (w.show ?? 0)) person({ acts: [] }, t, sh, q.talk !== false && !w.silent, P0, s, x, y, (w.size || .3) * S); }
+  if (q.walker) { const w = q.walker, p = w.pts.map(P), k = clamp((t - w.at) / (w.for || 2)), n = p.length - 1, i = Math.min(n - 1, Math.floor(k * n)), a = p[i], e = p[i + 1] || a, u = k * n - i, x = mix(a[0], e[0], u), y = mix(a[1], e[1], u), dir = e[0] >= a[0] ? 1 : -1, s = state({ acts: [], face: w.face || "calm" }, t); if (k > 0 && k < 1) { s.go = "walk"; s.ph = t * 9; } s.dir = dir; const P0 = looks({ id: "w", who: "hero", wear: w.wear }); const z = (w.size || .3) * S; if (t >= (w.show ?? 0)) person({ acts: [] }, t, sh, q.talk !== false && !w.silent, P0, s, clamp(x, 190 * z, W - 190 * z), clamp(y, Math.min(1060 * z, H - 20 * S), H - 20 * S), z); }
   for (const s of q.spots || []) { const [x, y] = P([s.lon, s.lat]), k = pop(t - s.at) * (1 - clamp((t - (s.until ?? 1e9)) / .3)); if (k <= 0) continue; at(x, y, 0, () => { shape(oval(0, 0, 13), K.tone(s.tone, "wrong"), 6); }, k * S); if (s.text) mark(x, y, s.dx ?? 90, s.dy ?? -50, s.text, K.tone(s.tone, "ink"), t, s.at, s.until); }
 }
 
@@ -381,6 +541,9 @@ export function ending(t, d, q, b, sh) {                                        
   if (q.next) { K.text("Next film", W * .56, H * .13, { size: 30, w: 500, color: "#ffe3a0", o: K.tw(t, 2), back: true }); K.text(q.next, W * .56, H * .22, { size: 46, w: 700, o: K.tw(t, 2.15), max: W * .4, back: true }); }
 }
 
+function driver(p, t, dir) {                                                      // his head in the window of the truck
+  const L = looks({ id: p.id + "d", who: "man", wear: p.driver }); g.save(); g.scale(dir * 1.3, 1.3); g.clip(poly([[20, -274], [90, -274], [112, -210], [20, -210]])); at(62, -196, 0, () => { g.translate(-369, -480); figure(L, { t, bust: 1, far: [58, 74, "relax", 0, 0], near: [122, 106, "relax", 0], f: FACES.calm, o: 0, wide: 1, bl: 0 }); }, .19); g.restore(); g.save(); g.scale(dir * 1.3, 1.3); shape(poly([[16, -278], [92, -278], [116, -206], [16, -206]]), null, 8); g.restore();
+}
 function burst(x, y) { g.fillStyle = "#f6c23e"; g.fillRect(0, 0, W, H); g.fillStyle = "#f9d061"; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(x, y); g.arc(x, y, W * 1.3, i * PI / 6, i * PI / 6 + PI / 12); g.fill(); } }
 function bust(x, y, k, face, wear, t) { const p = looks({ id: "me", who: "hero", wear }), f = FACES[face] || FACES.scream; at(x, y, 0, () => figure(p, { t, bust: 1, far: [58, 74, "relax", 0, 0], near: [122, 106, "relax", 0], f, o: f.open || 0, wide: 1, bl: 0 }), k); }
 export function thumb(sh) {                                                      // the picture before the click: his face and few words

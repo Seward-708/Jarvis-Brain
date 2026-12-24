@@ -3,7 +3,7 @@
 import datetime, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="growtest_")); S = T/"studio/memes"
-shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "__pycache__", ".film", ".hear", ".app-venv", "hubble-whole*"))
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", ".ownvoice", "ready-to-post", "config.local.json", "__pycache__", ".film", ".hear", ".app-venv", "hubble-whole*"))
 sys.path.insert(0, str(S)); os.chdir(S); os.environ.pop("MEME_CHANNEL", None)
 import channels, film, growth, meme
 res = []
@@ -77,6 +77,9 @@ try:
     t2 = growth.team([ch, {**C("history", V("h", "new")), "name": "H"}], {"open": True, "beat": at, "now": two[0], "all": two}, []); ok("both workers are on the page, and the waiting one has no made-up progress", [x["channel"] for x in t2["run"]] == ["space", "history"] and "all" in t2["run"][0] and "all" not in t2["run"][1] and not t2["line"][0]["id"] == "h", t2["run"])
     ok("each video is in one place only", [x["id"] for x in t["wait"]] == ["a", "c"] and [x["id"] for x in t["line"]] == ["d"] and len(t["diary"]) == 1, t)
     ok("every message of the makers finds its step", [growth.step(x) for x in ("Looking for true stories with good sources.", "collecting the facts with their sources.", "writing the script.", "comparing every sentence with the sources.", "drawing plan of chapter 2 of 6.", "looking at test pictures of every shot.", "Recording the voice: 90 pieces.", "Drawing 9000 pictures.", "Making the music and the sounds.", "Checking the finished film.", "The film is ready. It waits for you.")] == [0, 1, 2, 2, 3, 3, 4, 5, 6, 7, 8])
+    parts = [growth.inside({"what": w}) for w in ("writing the script.", "comparing every sentence with the sources.", "repairing 5 sentences, repair 1 of at most 5.", "comparing every sentence with the sources, check 2 of at most 6.", "comparing every sentence with the sources, check 6 of at most 6.")]; ok("the bar moves while the script is checked, and never reaches the end too early", parts[0] == 0 and all(0 < p < 1 for p in parts[1:]) and parts[1] < parts[2] < parts[3] < parts[4] and growth.inside({"what": "drawing plan of chapter 3 of 7."}) < growth.inside({"what": "looking at test pictures of every shot."}) < growth.inside({"what": "looking at test pictures of 2 repaired shots."}) < 1, parts)
+    linked = {**C("space"), "upload": {"ready": True, "to": {"youtube": "A"}}}; c = get([linked], "space"); ok("what the connected account proves does not have to be ticked", not {"yt", "connect"} & {x["id"] for x in c["todo"]} and {"yt", "connect"} <= set(c["done"]) and "tt" not in c["done"] and "yt" not in growth.state().get("space", {}).get("done", {}), c["done"])
+    t3 = growth.team([C("space", {**V("a", "new"), "stuck": True, "stuck_why": "2 pictures are still not clear enough."})|{"name": "A"}], {"open": True, "beat": at}, []); ok("the owner reads why the team could not make a video", t3["wait"][0]["why"].startswith("2 pictures"), t3["wait"])
     import company, meme; company.HOME.mkdir(parents=True, exist_ok=True)
     company.doing("Maker", "Drawing: 1 of 9 pieces.", "a"); b = company.state()["now"]["began"]; company.doing("Maker", "Drawing: 2 of 9 pieces.", "a"); company.doing("Maker", "Checking the finished film.", "a"); n = growth.brain.read(company.DIARY, [])
     ok("the diary keeps a counter in one line", [x["what"] for x in n] == ["Drawing: 2 of 9 pieces.", "Checking the finished film."] and company.state()["now"]["began"] >= b, n)
@@ -147,6 +150,22 @@ print("OUT "+json.dumps({"made": made, "queue": meme.ids(), "approved": [i for i
     if os.environ.get("KEEP_PICTURE"): shutil.copy(brands.art(i, "banner"), os.environ["KEEP_PICTURE"])
     meme_channel = meme.CHANNEL; meme.CHANNEL = i; pl = film.paint([{}]); meme.CHANNEL = "space"; ok("an own colour reaches the film, and the first channel stays as it was", pl[0].get("colors") == k["colors"] and film.paint([{}]) == [{}]); meme.CHANNEL = meme_channel
     growth.do("remove", {"kit": i}); ok("a channel that was only planned can be removed", all(x["id"] != i for x in brands.kits()))
+    # the owner deletes a channel, and takes it back
+    import app; app.LINE = T/"line.json"; ks = lambda: [k["id"] for k in growth.kits()]; press = lambda n, w="delete_channel", **q: (app.use(n), app.do(w, n, q))[1]
+    def why(n):
+        try: press(n, sure=True); return ""
+        except ValueError as e: return str(e)
+    hq = meme.channel_dir("history"); (hq/"work/ideas.json").parent.mkdir(exist_ok=True); (hq/"work/ideas.json").write_text('[{"caption": "keep me"}]'); growth.do("tick", {"kit": "history", "id": "yt"}); n0 = len(list((hq/"queue").glob("*.json"))); done0 = growth.state()["history"]["done"]
+    ok("loading the photos belongs to the drawing plan, so the bar never goes back", [growth.step(w) for w in ("drawing plan of chapter 9 of 9.", "Loaded picture map-1804.", "The picture site wants a pause. I ask again in 15 seconds.", "looking at test pictures of every shot.")] == [3]*4 and growth.inside({"what": "drawing plan of chapter 9 of 9."}) <= growth.inside({"what": "Loaded picture x."}) <= growth.inside({"what": "looking at test pictures of every shot."}))
+    ok("the question before a channel is deleted is closed until the button is pressed", "\n[hidden] { display: none !important; }" in (S/"app/growth.css").read_text() and 'className: "stack", hidden: true }, el("p", {}, `This takes' in (S/"app/growth.js").read_text())
+    ok("one press alone deletes nothing", fails(press, "history") and hq.exists() and "history" in ks())
+    (hq/"work/scotland").mkdir(exist_ok=True); growth.brain.write(hq/"work/scotland/publish.json", {"at": "2027-05-01T17:00:00-05:00", "sites": {"tiktok": {"state": "planned", "post": "P"}}}); ok("a channel with a video that still goes out is not deleted", "Stop the upload" in why("history") and hq.exists() and not (hq/"work/paused").exists()); (hq/"work/scotland/publish.json").unlink()
+    real_ = app.company.state; app.company.state = lambda: {**real_(), "all": [{"channel": "history", "video": "scotland"}]}; ok("nor one that the team works on right now", "right now" in why("history") and hq.exists() and "history" in ks()); app.company.state = real_
+    app.WAIT["make"].append({"id": "w1", "channel": "history", "label": "x", "about": "scotland", "cmd": ["story.py", "finish", "scotland"], "state": "waiting", "lane": "make", "tell": False, "again": 0}); r = press("history", sure=True); g = channels.deleted("history")
+    ok("deleted: gone from the plan, the list, the team and the line, and every file is kept", "history" not in ks() and "history" not in channels.names() and "history" not in channels.active() and not hq.exists() and not app.WAIT["make"] and len(g) == 1 and len(list((g[0]/"queue").glob("*.json"))) == n0 and "history" not in growth.state(), (ks(), g, r))
+    l_ = next(x for x in growth.data([])["later"] if x["id"] == "history"); ok("the page offers to bring it back, with its videos", l_["deleted"] == n0, l_)
+    growth.do("begin", {"kit": "history"}); ok("brought back: videos, ideas and ticks are there again", "history" in ks() and "history" in channels.names() and "keep me" in (hq/"work/ideas.json").read_text() and len(list((hq/"queue").glob("*.json"))) == n0 and growth.state()["history"]["done"] == done0 and channels.deleted("history") == [], growth.state().get("history"))
+    ok("the first channel with the cats is only paused, never deleted", "only be paused" in why("cats")); app.use("cats")
     d = growth.pack(T/"kit"); ok("the kit folder is complete", all({"profile_picture.png", "youtube_banner.jpg", "channel_texts_and_plan.txt"} == {f.name for f in x.iterdir()} for x in d.iterdir()) and len(list(d.iterdir())) == len(growth.kits()))
 finally:
     shutil.rmtree(T, ignore_errors=True)

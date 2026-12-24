@@ -5,11 +5,14 @@
   channels.py new NAME --title "..." --about "..." --look "..." --idea "..." [--language English]
   channels.py pause NAME      the night job skips it; nothing is deleted
   channels.py resume NAME
+
+The owner can delete a channel in the app. Its folder with all videos moves to channels/.deleted and comes back with "Start it", so a wrong press costs nothing.
 """
-import argparse, json, re, shutil, sys
+import argparse, datetime, json, re, shutil, sys
 import meme
 
 BASE = meme.HERE.parent/"channels"
+GONE = BASE/".deleted"
 
 
 def names():
@@ -54,6 +57,24 @@ def new(n, title, about, look, idea, language, kind="story"):
     print(f"Channel {n} is ready. Tonight Claude writes 5 ideas for it. Active channels: {len(active())}.")
     if len(active()) > 3:
         print("Note: more than 3 active channels means few videos for each. Think about pausing one.")
+
+
+def deleted(n):
+    """The folders of this channel that the owner deleted, the newest last. Two deleted on one day keep both."""
+    return sorted(f for f in GONE.glob(f"{n}_*") if (f/"channel.json").exists() and f.name.rsplit("_", 1)[0] == n)
+
+
+def delete(n):
+    if n == meme.CATS or n not in names(): raise ValueError("This channel can not be deleted.")
+    GONE.mkdir(exist_ok=True); to = GONE/f"{n}_{datetime.datetime.now():%Y%m%d-%H%M%S-%f}"
+    (BASE/n).rename(to); return to
+
+
+def back(n):
+    """Takes the newest deleted folder back. False when there is none."""
+    f = deleted(n)
+    if not f or (BASE/n).exists(): return False
+    f[-1].rename(BASE/n); return True
 
 
 def show():

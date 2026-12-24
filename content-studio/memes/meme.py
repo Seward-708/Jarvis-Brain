@@ -47,6 +47,10 @@ OUT_W, OUT_H = 1080, 1920
 BANNED = ("smartphone", "tiktok", "instagram", "vertical video", "youtube")
 
 
+class Later(RuntimeError):
+    """Nothing is wrong with the video. This Mac has no room for it right now."""
+
+
 def die(m):
     sys.exit(f"STOP: {m}")
 
@@ -341,6 +345,11 @@ def approve(i, words):
     (WORK/i/"approval.json").write_text(json.dumps(
         {"words": words, "when": datetime.datetime.now().astimezone().isoformat(), "fingerprint": fingerprint(i)}, indent=1))
     print("Approval saved. Any change to the video or its text cancels it.")
+
+
+def needs_owner(i, why=""):
+    """The team can not go on with this video alone. The owner reads why."""
+    (WORK/i).mkdir(parents=True, exist_ok=True); (WORK/i/"needs-you").write_text(" ".join(str(why).split())[:600])
 
 
 def approved(i):

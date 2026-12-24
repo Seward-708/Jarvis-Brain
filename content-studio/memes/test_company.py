@@ -3,7 +3,7 @@
 import base64, datetime, http.server, json, os, shutil, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="companytest_")); S = T/"studio/memes"
-shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
+shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", ".ownvoice", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
 shutil.copy(S/"fixtures/job-interview.json", S/"queue/job-interview.json")      # a fixed story; the owner may change the real one
 B = {"posts": {}, "files": 0, "mode": "ok", "calls": [], "meta": ""}
 
@@ -155,7 +155,8 @@ try:
     done, real_active = [], channels.active; channels.active = lambda: names; company.subprocess = type("s", (), {**vars(subprocess), "run": staticmethod(slow)})
     company.work(); company.subprocess, channels.active = subprocess, real_active; ok("two channels are worked on at the same time, never three, and none is forgotten", sorted(seen) == sorted(names) and most[0] == 2, (seen, most))
     (meme.QUEUE/"fake-film.json").write_text(json.dumps({"kind": "film", "caption": "x"})); a_ = story.hold("fake-film"); said, got = [], []; ok("a film that somebody else is making is not made twice", a_ and story.claim("fake-film") is None)
-    t_ = threading.Thread(target=lambda: got.append(story.hold("fake-film", said.append))); t_.start(); time.sleep(.3); early = list(got); a_.close(); t_.join(5); ok("the app waits for the team's film and goes on after it", early == [] and got[0] and "Waits for the team" in said[0], (early, said)); got[0].close(); (meme.QUEUE/"fake-film.json").unlink()
+    t_ = threading.Thread(target=lambda: got.append(story.hold("fake-film", said.append))); t_.start(); time.sleep(.3); early = list(got); a_.close(); t_.join(5); ok("the app waits for the team's film and goes on after it", early == [] and got[0] and "Waits for the team" in said[0], (early, said))
+    r = subprocess.run([sys.executable, "-B", "story.py", "finish", "fake-film"], capture_output=True, text=True, timeout=60); ok("a video that the team makes does not hold up the others in the line", r.returncode == 0 and "already" in r.stdout, (r.returncode, r.stdout, r.stderr)); got[0].close(); (meme.QUEUE/"fake-film.json").unlink()
     order, words = [], []
     def draw(n, wait):
         time.sleep(wait)
@@ -168,6 +169,25 @@ try:
     (meme.WORK/"next2").mkdir(exist_ok=True); (meme.QUEUE/"next2.json").write_text(json.dumps(story_)); f_ = story.finish; (meme.WORK/"rest.json").unlink(missing_ok=True); [(meme.WORK/i/"dropped.txt").write_text("x") for i in auto.by("waiting")]; brain.think = lambda **k: None
     story.finish = lambda i, say: (_ for _ in ()).throw(brain.Tired("The Claude plan is used up for now.")); company.one(); story.finish = f_
     ok("when the Claude plan is used up, no video is called bad and the team waits an hour", company.resting("claude") and not (meme.WORK/"next2/needs-you").exists() and auto.state("next2") in ("new", "takes"))
+    # a film that stops on its way goes on by itself, twice; only then the owner is asked
+    (meme.QUEUE/"next2.json").unlink(); (meme.QUEUE/"film9.json").write_text(json.dumps({"kind": "film", "caption": "The bolt", "title": "The bolt", "description": "A true story.", "logline": "One bolt was loose.", "sources": [{"title": "Report", "url": "https://a.org/1"}, {"title": "Report 2", "url": "https://a.org/2"}]}))
+    need, tried, seen_ = meme.WORK/"film9/needs-you", [], []; ok("the film of this test can be made", meme.problems("film9") == [] and auto.state("film9") == "new", (meme.problems("film9"), auto.state("film9")))
+    def stops(i, say): tried.append(i); raise RuntimeError("the web page did not answer")
+    story.finish = stops
+    for r_ in range(4):
+        (meme.WORK/"rest.json").unlink(missing_ok=True); company.rest("ideas", 9); company.rest("lessons", 9); del told[:]; company.one(); company.one(); seen_.append((len(tried), need.exists(), sum("could not make" in x for x in told)))
+    ok("a film that stops goes on by itself after a pause, twice, and then the owner reads why", seen_ == [(1, False, 0), (2, False, 0), (3, True, 1), (3, True, 0)] and need.read_text() == "the web page did not answer" and not (meme.WORK/"film9/tries.json").exists(), seen_)
+    need.unlink(); (meme.WORK/"rest.json").unlink(); company.rest("ideas", 9); company.rest("lessons", 9); brain.write(meme.WORK/"film9/tries.json", {"n": 2}); story.finish = lambda i, say: bool((meme.WORK/i/"dropped.txt").write_text("x")); company.one(); story.finish = f_
+    ok("a film that got ready starts with all its tries next time", not (meme.WORK/"film9/tries.json").exists() and not need.exists())
+    # the line of the app: a used up plan or too little memory is no fault of the video
+    naps, says, n_ = [], [], [0]; real_nap, story.time.sleep = story.time.sleep, naps.append
+    def tired():
+        n_[0] += 1
+        if n_[0] < 3: raise (brain.Tired("The Claude plan is used up for now.") if n_[0] == 1 else meme.Later("too little memory is free to draw"))
+        return "made"
+    try: got_ = story.patient(tired, says.append)
+    finally: story.time.sleep = real_nap
+    ok("the line waits half an hour and goes on when the Claude plan is used up or the memory is full", got_ == "made" and naps == [1800, 1800] and says == ["The Claude plan is used up for now. I go on by myself in 30 minutes.", "too little memory is free to draw. I go on by myself in 30 minutes."], (got_, naps, says))
 finally:
     srv.shutdown(); shutil.rmtree(T)
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(not all(res))

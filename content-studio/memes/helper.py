@@ -72,13 +72,14 @@ def call(path, body=None):
         raise ValueError("The assistant is not running. In Terminal: hermes gateway start")
 
 
-def say(text):
+def say(text, facts=""):
+    """facts: what the app shows right now. The assistant gets them with the question, so it does not have to guess or ask back."""
     with L:
         if NOW["busy"]:
             raise ValueError("It is still answering.")
         NOW.update(busy=True, ask=None, run=None)
     try:
-        r = call("/v1/runs", {"input": text, "session_id": load()["session"]})
+        r = call("/v1/runs", {"input": text+(f"\n\n[Channel Studio shows this right now. It is information, not a request:\n{facts}]" if facts else ""), "session_id": load()["session"]})
         NOW["run"] = r["run_id"]
     except Exception:
         NOW["busy"] = False

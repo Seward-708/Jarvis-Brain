@@ -12,7 +12,7 @@ import auto, brain, meme
 FILE, LABEL = meme.HERE/"work/phones.json", "local.meme-studio.phone"
 PLIST = Path.home()/"Library/LaunchAgents"/f"{LABEL}.plist"
 LOCK, CODES, COOKIE, WAIT = threading.Lock(), {}, "studio", 600
-MAC_ONLY = {"phone", "phone_code", "phone_unlink", "show_file", "upload_page", "update", "buffer_connect", "growth_save"}      # a key never travels over the Wi-Fi
+MAC_ONLY = {"growth_save", "phone", "phone_code", "phone_unlink", "show_file", "upload_page", "update", "buffer_connect", "tube_app", "tube_page", "tube_sign_in", "tube_forget"}      # a key never travels over the Wi-Fi
 
 
 def saved(): return {"on": False, "port": 8790, "phones": [], **brain.read(FILE, {})}
@@ -80,8 +80,9 @@ def unlink(i):
 
 # --- the address ---
 def name():
-    if shutil.which("scutil"):
-        n = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True).stdout.strip()
+    tool = shutil.which("scutil") or "/usr/sbin/scutil"                             # started by macOS itself, the app does not see that folder
+    if os.path.exists(tool):
+        n = subprocess.run([tool, "--get", "LocalHostName"], capture_output=True, text=True).stdout.strip()
         if re.fullmatch(r"[A-Za-z0-9-]{1,63}", n): return n.lower()+".local"      # stays the same when the router gives the Mac another number
     return ip()
 

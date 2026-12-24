@@ -62,7 +62,7 @@ STAGE = {"dropped": 0, "new": 1, "takes": 1, "waiting": 2, "approved": 3, "uploa
 
 
 def when(v):
-    a = (v.get("plan") or {}).get("at")
+    a = (v.get("plan") or {}).get("at") or (v.get("yt") or {}).get("at") or (v.get("ys") or {}).get("at")      # Buffer, or this Mac's own YouTube upload
     return datetime.datetime.fromisoformat(a).date() if a else None
 
 
@@ -150,6 +150,12 @@ def ideas_left(k, videos):
 
 def team_chooses():
     return brain.read(meme.HERE/"work/company-settings.json", {}).get("choose", "team") == "team"
+
+
+def proven(c):
+    """The steps of the setup that the connected accounts prove. Nobody has to tick them."""
+    up = (c or {}).get("upload") or {}; to = up.get("to") or {} if up.get("ready") else {}
+    return {i: now().date().isoformat() for i, yes in (("yt", "youtube" in to or up.get("film")), ("tt", "tiktok" in to), ("connect", bool(to) or up.get("film"))) if yes}
 
 
 def todo(k, s, moments, made, byhand=lambda x: False):
@@ -271,14 +277,14 @@ def data(chans, weeks=16):
         if c: c["plays"] = plays(k["id"], s)
         ms = [moment(k, s, d, x, f, h) for d, x, f, h in slots(k, s, v, upto) if x or d >= today]      # a date that went by empty is gone; nagging does not bring it back
         out.append({**{q: k[q] for q in ("id", "name", "handle", "line", "bio", "about", "category", "words", "tags", "format", "every", "time", "plan", "colors", "voice", "look", "idea", "sign")}, "mini": mini(k), "sound": k.get("sound", ""), "samples": brands.sounds(k["id"]), "first": k["ideas"], "mine": bool(k.get("mine")), "changed": k["id"] in brands.read(brands.OWN, {}) and not k.get("mine"), "art": round(max([f.stat().st_mtime for f in (brands.art(k["id"], "profile"), brands.art(k["id"], "banner")) if f] or [0])), "start": start(k, s), "made": bool(c), "paused": bool(c and c.get("paused")), "phase": phase(k, s),
-                    "moments": ms, "todo": todo(k, s, ms, bool(c), lambda x, up=(c or {}).get("upload") or {}: not up.get("ready") or not {"youtube", "tiktok"} <= set(up.get("to") or {}) or x["kind"] == "film" and not up.get("film")), "ideas": ideas_left(k, v), "advice": advice(k, s, c or {}, ms), "offers": offers(k, c or {}), "videos": scores(c or {})[0], "unmeasured": scores(c or {})[1], "pace": {g: pace(s.get(k["id"], {}).get("counts", []), g) for g in ("yt_subs", "tt_fans")},
-                    "reach": {g: reach(s.get(k["id"], {}).get("counts", []), g, full) for g, _, _, full in GOALS if g in ("yt_subs", "tt_fans")}, "done": s.get(k["id"], {}).get("done", {}), "counts": s.get(k["id"], {}).get("counts", []), "auto": {q: {x: a.get(x) for x in ("at", "why")} for q, a in s.get(k["id"], {}).get("auto", {}).items()}, "views": (c or {}).get("views") or [], "numbers": (c or {}).get("numbers") or []})
-    return {"today": today.isoformat(), "channels": out, "later": [{q: k[q] for q in ("id", "name", "line", "format", "every")} for k in brands.all_kits() if k.get("later")], "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "own": film.own_ready(), "choices": {"voice": brands.VOICES, "sign": brands.SIGNS, "every": {str(n): t for n, t in brands.EVERY.items()}, "mini": {str(n): t for n, t in brands.MINI.items()}}, "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
+                    "moments": ms, "todo": todo(k, {**s, k["id"]: {**s.get(k["id"], {}), "done": {**proven(c), **s.get(k["id"], {}).get("done", {})}}}, ms, bool(c), lambda x, up=(c or {}).get("upload") or {}: not ({"youtube", "tiktok"} | ({"film"} if x["kind"] == "film" else set())) <= set((up.get("to") or {}) if up.get("ready") else ()) | ({"film", "youtube"} if up.get("film") else set())), "ideas": ideas_left(k, v), "advice": advice(k, s, c or {}, ms), "offers": offers(k, c or {}), "videos": scores(c or {})[0], "unmeasured": scores(c or {})[1], "pace": {g: pace(s.get(k["id"], {}).get("counts", []), g) for g in ("yt_subs", "tt_fans")},
+                    "reach": {g: reach(s.get(k["id"], {}).get("counts", []), g, full) for g, _, _, full in GOALS if g in ("yt_subs", "tt_fans")}, "done": {**proven(c), **s.get(k["id"], {}).get("done", {})}, "counts": s.get(k["id"], {}).get("counts", []), "auto": {q: {x: a.get(x) for x in ("at", "why")} for q, a in s.get(k["id"], {}).get("auto", {}).items()}, "views": (c or {}).get("views") or [], "numbers": (c or {}).get("numbers") or []})
+    return {"today": today.isoformat(), "channels": out, "later": [{**{q: k[q] for q in ("id", "name", "line", "format", "every")}, "deleted": (lambda f: len(list((f[-1]/"queue").glob("*.json"))) if f else None)(channels.deleted(k["id"]))} for k in brands.all_kits() if k.get("later")], "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "own": film.own_ready(), "choices": {"voice": brands.VOICES, "sign": brands.SIGNS, "every": {str(n): t for n, t in brands.EVERY.items()}, "mini": {str(n): t for n, t in brands.MINI.items()}}, "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
 
 
 # --- the team, live ---
 STAGES = ("Idea", "Facts", "Script", "Drawing plan", "Voice", "Pictures", "Sound", "Last check", "Your answer")
-SAYS = ((8, "ready. It waits|joined"), (7, "finished film|whole video|good enough"), (6, "music|the short"), (5, "^Drawing[: ]|Loaded picture|making clip|checking clip"), (4, "voice"), (3, "drawing plan|test pictures|faults|shots"),
+SAYS = ((8, "ready. It waits|joined"), (7, "finished film|whole video|good enough"), (6, "music|the short"), (5, "^Drawing[: ]|making clip|checking clip"), (4, "voice"), (3, "drawing plan|test pictures|faults|shots|Loaded picture|picture site"),
         (2, "script|sentence|complete stor|full story|your story"), (1, "facts"), (0, "true stories|deas|moments|stories"))
 
 
@@ -294,14 +300,23 @@ def drawn(what, began):
     return {"percent": round(100*a/b), **({"left": round(spent/a*(b-a)/60)} if a >= 3 and spent > 60 else {})}
 
 
+def inside(x):
+    """How far a step is, as a part of 1, from what the makers say. The script is checked in rounds: without this the bar stands still for ten minutes."""
+    if x.get("percent") is not None: return x["percent"]/100
+    w = x["what"]
+    if m := re.search(r"check (\d+) of at most (\d+)", w): return .3+.7*(int(m[1])-1)/int(m[2])
+    if m := re.search(r"repair (\d+) of at most (\d+)", w): return .3+.7*(int(m[1])-.5)/(int(m[2])+1)      # between two checks, so the bar never goes back
+    if m := re.search(r"plan of chapter (\d+) of (\d+)", w): return .6*(int(m[1])-1)/int(m[2])
+    return next((p for r, p in (("comparing every", .3), ("repairing \\d+ sentences", .4), ("repaired shots|repairing \\d+ (shots|faults)", .8), ("pictures of every|Loaded picture|picture site", .6)) if re.search(r, w)), 0)
+
+
 def whole(x, times, form):
     """The bar for the complete video, from the facts to the last check. With finished videos of the same kind it knows the time; before that it counts steps."""
     s, mine_ = x["step"], times.get(f"{x['channel']}/{x['video']}", {}); s = mine_.get("at", 1) if s is None else s
     if not x["video"] or not 1 <= s <= 7: return {}
     here = max(0, now().timestamp()-x["said"]); spent = {n: mine_.get(str(n), 0) for n in range(1, 8)}; spent[s] += here; total = sum(spent.values())
     old = [v for k, v in times.items() if v.get("done") and bool(v.get("quick")) == bool(mine_.get("quick")) and k != f"{x['channel']}/{x['video']}" and form.get(k.split("/")[0]) == form.get(x["channel"])]
-    part = x["percent"]/100 if x.get("percent") is not None else None
-    if not old: return {"worked": round(total), "all": round(100*(s-1+(part or 0))/7), "basis": "steps"}
+    if not old: return {"worked": round(total), "all": round(100*(s-1+inside(x))/7), "basis": "steps"}
     usual = {n: statistics.median(v.get(str(n), 0) for v in old) for n in range(1, 8)}
     left = x["left"]*60 if x.get("left") is not None else max(usual[s]-spent[s], usual[s]*.08); left += sum(usual[n] for n in range(s+1, 8))
     return {"worked": round(total), "all": min(99, round(100*total/max(1, total+left))), "togo": round(left), "basis": len(old)}
@@ -335,9 +350,9 @@ def team(chans, co, jobs):
     for c in chans:
         for v in c["videos"]:
             if (c["id"], v["id"]) in busy or c.get("paused"): continue
-            x = {"channel": c["id"], "id": v["id"], "title": v.get("title") or v.get("caption") or v["id"], "upload": bool((c.get("upload") or {}).get("ready")), "due": v.get("due") or ""}
-            if v.get("stuck"): wait.append({**x, "kind": "stuck"})
-            elif v["state"] == "waiting" and not v.get("changed"): wait.append({**x, "kind": "video", **{k: v[k] for k in ("video", "poster", "short", "thumb") if v.get(k)}})
+            x = {"channel": c["id"], "id": v["id"], "title": v.get("title") or v.get("caption") or v["id"], "tube": bool((c.get("yt") or {}).get("ready")), "due": v.get("due") or ""}; x["upload"] = x["tube"] or bool((c.get("upload") or {}).get("ready"))
+            if v.get("stuck"): wait.append({**x, "kind": "stuck", "why": v.get("stuck_why") or ""})
+            elif v["state"] == "waiting" and not v.get("changed"): wait.append({**x, "kind": "video", **{k: v[k] for k in ("video", "poster", "short", "thumb", "still") if v.get(k)}})
             elif v["state"] in ("new", "takes", "waiting") and not v.get("problem"): line.append(x)
     mine_ = {k["id"]: k["name"] for k in kits()}; names = {c["id"]: mine_.get(c["id"], c["name"]) for c in chans}
     return {"open": bool(co.get("open")), "choose": co.get("choose") or "team", "late": bool(co.get("open")) and now().timestamp()-co.get("beat", 0) > 900, "steps": STAGES, "names": names, "run": run, "wait": wait, "line": line, "ideas": [{"channel": c["id"], "n": len(c.get("ideas") or [])} for c in chans if c.get("ideas") and not c.get("paused")],
@@ -364,8 +379,20 @@ def follow(k):
     brain.write(f, {**json.loads(f.read_text()), "kit": k["id"], "name": k["name"], "about": in_short(k), "look": k["look"], "idea": k["idea"], "format": k["format"], "tags": k["tags"]})
 
 
+def leave(i):
+    """The owner deletes a channel: it leaves the plan, and what we know about it moves into its folder."""
+    if any(k["id"] == i for k in kits()): brands.aside(i, True)      # says no when it is the last one
+    s = state()
+    if s.get(i): brain.write(meme.channel_dir(i)/"work/growth-before.json", s.pop(i)); brain.write(FILE, s)
+
+
 def do(what, q):
-    if what == "begin": i = str(q.get("kit")); brands.aside(i, False); return {}
+    if what == "begin":
+        i = str(q.get("kit")); brands.aside(i, False)
+        if channels.back(i):                       # it was deleted before: its videos, its numbers and its dates come back
+            f = meme.channel_dir(i)/"work/growth-before.json"; old = brain.read(f, {})
+            if old: s = state(); s[i] = {**old, **{k: v for k, v in s.get(i, {}).items() if k == "start"}}; brain.write(FILE, s); f.unlink()
+        return {}
     k, s = kit(str(q.get("kit"))), state(); m = mine(s, k["id"])
     if what == "tick":
         i = str(q["id"])

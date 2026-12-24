@@ -10,7 +10,7 @@ Researcher -> Writer -> Judge -> [owner: yes to the idea] -> Maker -> Checker ->
 """
 import concurrent.futures, contextlib, datetime, fcntl, json, os, plistlib, re, shutil, signal, subprocess, sys, time
 from pathlib import Path
-import auto, brain, channels, growth, helper, meme, publisher, story
+import auto, brain, channels, growth, helper, meme, publisher, story, youtube
 
 HOME, LABEL = meme.HERE/"work", "local.meme-studio.company"
 PLIST = Path.home()/"Library/LaunchAgents"/f"{LABEL}.plist"
@@ -96,6 +96,16 @@ def resting(name):
     return brain.read(meme.WORK/"rest.json", {}).get(name, 0) > time.time()
 
 
+TRIES = 3      # a film that stopped goes on by itself, twice. Every step is kept, so that costs little. Then the owner decides
+
+
+def again(i, why):
+    """True when the film goes on by itself later. It stopped on its way, nobody looked at it and called it bad."""
+    f = meme.WORK/i/"tries.json"; n = brain.read(f, {}).get("n", 0)+1
+    if meme.load(i).get("kind") != "film" or n >= TRIES: f.unlink(missing_ok=True); return False
+    brain.write(f, {"n": n, "why": str(why)[:300]}); rest(f"film {i}", .25); return True
+
+
 def may_make():
     return settings()["make"] == "always" or not 7 <= datetime.datetime.now().hour < 23
 
@@ -106,7 +116,7 @@ def half_done():
 
 
 def to_make():
-    return [i for i in half_done()+auto.by("takes")+auto.by("new") if meme.whole(meme.load(i)) and not meme.problems(i) and not (meme.WORK/i/"needs-you").exists()]
+    return [i for i in half_done()+auto.by("takes")+auto.by("new") if meme.whole(meme.load(i)) and not meme.problems(i) and not (meme.WORK/i/"needs-you").exists() and not resting(f"film {i}")]
 
 
 def most():
@@ -128,7 +138,7 @@ def planned():
         s = auto.state(i)
         if (meme.WORK/i/"needs-you").exists() and s in ("new", "takes"): bad += 1; continue
         if s in ("new", "takes", "waiting"): open_now += 1
-        vs.append({"id": i, "state": s, "plan": publisher.plan(i), "quick": meme.load(i).get("quick") is True})
+        vs.append({"id": i, "state": s, "plan": publisher.plan(i), "yt": youtube.plan(i), "ys": youtube.plan(youtube.short(i)), "quick": meme.load(i).get("quick") is True})
     if bad >= STUCK: return []                                  # twice in a row not good enough: the owner looks first, before more of the plan is spent
     return growth.missing(meme.CHANNEL, vs)[:max(0, most()-open_now)]
 
@@ -196,7 +206,7 @@ def one():
         helper.tell(f"New ideas wait for your yes on {channels.info(n)['name']}: "+"; ".join(new))
     if not resting("lessons"):
         lessons()
-    while may_make() and len(auto.by("waiting"))-len(half_done()) < most() and to_make():
+    while may_make() and not resting("make") and len(auto.by("waiting"))-len(half_done()) < most() and to_make():
         i, lock = grab()
         if not i: break
         try:
@@ -204,9 +214,14 @@ def one():
             doing("Maker", f"Making {i}", i)
             try:
                 good = story.finish(i, say)
+            except meme.Later as e:
+                rest("make", 0.5); print(f"{i}: later. {e}", flush=True); break
             except brain.Tired as e: rest("claude", 1); note("Writer", "The Claude plan is used up for now. It goes on by itself.", i); print(f"{i}: {e}", flush=True); return      # nothing is wrong with the video
             except (Exception, SystemExit) as e:
-                good = False; (meme.WORK/i/"needs-you").touch(); print(f"{i}: {e}", flush=True)
+                print(f"{i}: {e}", flush=True)
+                if again(i, e): note("Checker", f"It stopped: {' '.join(str(e).split())[:160]}. It goes on by itself in a quarter of an hour.", i); continue
+                good = False; meme.needs_owner(i, e)
+            (meme.WORK/i/"tries.json").unlink(missing_ok=True)
             note("Checker", "The video is ready. It waits for your answer." if good else "The video is not good enough. It needs you.", i)
             helper.tell(f"The video is ready: {meme.load(i)['caption']}. Yes or no?" if good else f"I could not make a good video of '{meme.load(i)['caption']}'. Try again, or throw it away.", *([i] if good else []))
         finally:
@@ -255,6 +270,14 @@ def tick():
     brain.write(HOME/"company-beat.json", {"at": time.time()})
     wake()
     publisher.run()
+    if youtube.APP.exists(): tube()
+
+
+def tube():
+    """YouTube in its own process: a long film must not hold up the team."""
+    HOME.mkdir(exist_ok=True); youtube.soon()
+    with open(HOME/"youtube.log", "a") as log:
+        subprocess.Popen([*(["/usr/bin/caffeinate", "-i"] if Path("/usr/bin/caffeinate").exists() else []), sys.executable, "youtube.py", "run"], cwd=meme.HERE, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
 
 
 def wake():

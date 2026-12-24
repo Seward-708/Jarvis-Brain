@@ -32,7 +32,7 @@
   },
   {
    "title": "NASA, 30 years since the first servicing mission",
-   "url": "https://science.nasa.gov/mission/hubble/observatory/missions-to-hubble/servicing-mission-1/"
+   "url": "https://science.nasa.gov/missions/hubble/hubble-celebrates-30th-anniversary-of-servicing-mission-1/"
   }
  ],
  "pictures": {
@@ -465,10 +465,14 @@
          0
         ],
         "text": "Shape it needed",
-        "at": "glass",
+        "at": "too flat",
         "tone": "right",
         "dx": -170,
-        "dy": -120
+        "dy": -120,
+        "tall": {
+         "dx": -60,
+         "dy": -330
+        }
        },
        {
         "on": {
@@ -499,7 +503,10 @@
          0
         ],
         "text": "2 microns",
-        "at": "two microns"
+        "at": "two microns",
+        "tall": {
+         "side": "left"
+        }
        }
       ],
       "camera": [
@@ -1174,7 +1181,10 @@
         "text": "Mirror",
         "at": "two small",
         "dx": 150,
-        "dy": -40
+        "dy": -40,
+        "tall": {
+         "dx": 50
+        }
        },
        {
         "on": [
@@ -1185,7 +1195,10 @@
         "text": "Mirror",
         "at": "small mirrors +0.3",
         "dx": 150,
-        "dy": -40
+        "dy": -40,
+        "tall": {
+         "dx": 50
+        }
        },
        {
         "on": {
@@ -1197,10 +1210,14 @@
          ]
         },
         "text": "Lens",
-        "at": "one lens",
+        "at": "and one lens",
         "tone": "right",
         "dx": 170,
-        "dy": 70
+        "dy": 70,
+        "tall": {
+         "dx": 50,
+         "dy": -110
+        }
        }
       ],
       "camera": [
@@ -1246,7 +1263,8 @@
         "for": 2.6
        }
       ]
-     }
+     },
+     "pause": 1.3
     },
     {
      "say": "The lens had to sit in exactly the right place.",
@@ -1879,7 +1897,16 @@
         "at": "right place",
         "tone": "right",
         "dx": 170,
-        "dy": 60
+        "dy": 60,
+        "tall": {
+         "on": [
+          -0.47,
+          0,
+          0.05
+         ],
+         "dx": -260,
+         "dy": -210
+        }
        }
       ],
       "camera": [
@@ -2129,7 +2156,11 @@
         "text": "Tip of the rod",
         "at": "tip of",
         "dx": 160,
-        "dy": -60
+        "dy": -60,
+        "tall": {
+         "dx": -60,
+         "dy": 120
+        }
        }
       ],
       "camera": [
@@ -2311,7 +2342,7 @@
         ],
         "profile": [
          [
-          0.56,
+          0.26,
           0.502
          ],
          [
@@ -2320,174 +2351,6 @@
          ],
          [
           1.5,
-          0.525
-         ],
-         [
-          0.56,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip0",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         160.0,
-         196.62
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.52,
-          0.502
-         ],
-         [
-          0.52,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip1",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         196.7,
-         233.28
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.55,
-          0.502
-         ],
-         [
-          0.55,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip2",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         233.3,
-         269.95
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.5800000000000001,
-          0.502
-         ],
-         [
-          0.5800000000000001,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip3",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         270.0,
-         306.62
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.52,
-          0.502
-         ],
-         [
-          0.52,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip4",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         306.7,
-         343.28
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.55,
-          0.502
-         ],
-         [
-          0.55,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip5",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         343.3,
-         379.95
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.5800000000000001,
-          0.502
-         ],
-         [
-          0.5800000000000001,
           0.525
          ],
          [
@@ -2597,7 +2460,7 @@
         "at": 0,
         "by": [
          0,
-         4.6,
+         9.5,
          0
         ],
         "for": 0.05,
@@ -2619,7 +2482,7 @@
         "at": "over",
         "by": [
          0,
-         -4.6,
+         -9.5,
          0
         ],
         "for": 1.7
@@ -2661,8 +2524,12 @@
         },
         "text": "Dark coating",
         "at": "coating",
-        "dx": 300,
-        "dy": 150
+        "dx": 190,
+        "dy": 150,
+        "tall": {
+         "dx": -40,
+         "dy": -260
+        }
        }
       ],
       "camera": [
@@ -2869,6 +2736,34 @@
         "in": "cap"
        },
        {
+        "id": "whole",
+        "shape": "lathe",
+        "mat": "black",
+        "sweep": [
+         159.8,
+         380.2
+        ],
+        "profile": [
+         [
+          0.257,
+          0.5
+         ],
+         [
+          0.565,
+          0.5
+         ],
+         [
+          0.565,
+          0.5262
+         ],
+         [
+          0.257,
+          0.5262
+         ]
+        ],
+        "in": "cap"
+       },
+       {
         "id": "chip0",
         "shape": "lathe",
         "mat": "black",
@@ -2882,11 +2777,11 @@
           0.502
          ],
          [
-          0.52,
+          0.56,
           0.502
          ],
          [
-          0.52,
+          0.56,
           0.525
          ],
          [
@@ -2910,11 +2805,11 @@
           0.502
          ],
          [
-          0.55,
+          0.56,
           0.502
          ],
          [
-          0.55,
+          0.56,
           0.525
          ],
          [
@@ -2938,11 +2833,11 @@
           0.502
          ],
          [
-          0.5800000000000001,
+          0.56,
           0.502
          ],
          [
-          0.5800000000000001,
+          0.56,
           0.525
          ],
          [
@@ -2966,11 +2861,11 @@
           0.502
          ],
          [
-          0.52,
+          0.56,
           0.502
          ],
          [
-          0.52,
+          0.56,
           0.525
          ],
          [
@@ -2994,11 +2889,11 @@
           0.502
          ],
          [
-          0.55,
+          0.56,
           0.502
          ],
          [
-          0.55,
+          0.56,
           0.525
          ],
          [
@@ -3022,11 +2917,11 @@
           0.502
          ],
          [
-          0.5800000000000001,
+          0.56,
           0.502
          ],
          [
-          0.5800000000000001,
+          0.56,
           0.525
          ],
          [
@@ -3131,6 +3026,13 @@
        }
       ],
       "moves": [
+       {
+        "part": "whole",
+        "at": "broken",
+        "for": 0.05,
+        "scale": 0.01,
+        "sound": "none"
+       },
        {
         "part": "chip0",
         "at": "broken +0.00",
@@ -3323,7 +3225,8 @@
         "for": 2.4
        }
       ]
-     }
+     },
+     "pause": 0.9
     },
     {
      "say": "So the light most likely bounced off the cap, instead of the rod.",
@@ -3596,12 +3499,23 @@
        {
         "part": "beam",
         "at": "most likely",
+        "for": 0.5,
+        "by": [
+         0,
+         0.78,
+         0
+        ]
+       },
+       {
+        "part": "beam",
+        "at": "most likely +0.5",
+        "for": 0.7,
         "by": [
          0.4,
-         0.53,
+         -0.25,
          0.12
         ],
-        "for": 1.3
+        "sound": "none"
        }
       ],
       "rays": [
@@ -3613,9 +3527,9 @@
           0.12
          ],
          [
-          0.75,
-          2.2,
-          0.5
+          1.45,
+          5.5,
+          1.26
          ]
         ],
         "at": "off the cap",
@@ -3631,9 +3545,9 @@
           0.12
          ],
          [
-          1.6,
-          1.7,
-          0.7
+          4.0,
+          4.0,
+          1.86
          ]
         ],
         "at": "off the cap +0.1",
@@ -3649,9 +3563,9 @@
           0.12
          ],
          [
-          -0.3,
-          2.1,
-          0.9
+          -1.7,
+          5.2,
+          2.46
          ]
         ],
         "at": "off the cap +0.2",
@@ -4294,9 +4208,9 @@
         "id": "tool",
         "shape": "group",
         "pos": [
-         0,
-         -3.05,
-         0
+         1.15,
+         -3.0,
+         0.3
         ]
        },
        {
@@ -4342,8 +4256,8 @@
         "part": "tool",
         "at": 0,
         "pos": [
-         1.45,
-         -3.12,
+         1.15,
+         -3.0,
          0.3
         ],
         "for": 0.05,
@@ -4353,7 +4267,7 @@
         "part": "tool",
         "at": "mirror was",
         "circle": {
-         "r": 0.75,
+         "r": 0.6,
          "turns": 2.4,
          "lift": 0.0
         },
@@ -4653,7 +4567,16 @@
         "until": "and the mirror",
         "tone": "right",
         "dx": 170,
-        "dy": -60
+        "dy": -60,
+        "tall": {
+         "on": [
+          -0.47,
+          0,
+          0.05
+         ],
+         "dx": -260,
+         "dy": -200
+        }
        },
        {
         "on": {
@@ -4665,23 +4588,44 @@
          ]
         },
         "text": "Where it went",
-        "at": "wrong place",
+        "at": "wrong place -0.4",
         "until": "and the mirror",
         "tone": "wrong",
         "dx": 180,
-        "dy": 80
+        "dy": 80,
+        "tall": {
+         "on": {
+          "part": "lens",
+          "off": [
+           -0.42,
+           -0.05,
+           0.05
+          ]
+         },
+         "dx": -260,
+         "dy": 190
+        }
        },
        {
         "on": [
-         2.75,
+         -1.9,
          -3.0,
-         -0.9
+         -2.19
         ],
         "text": "Shape it needed",
         "at": "to match",
         "tone": "right",
         "dx": 60,
-        "dy": -120
+        "dy": -120,
+        "tall": {
+         "on": [
+          -0.6,
+          -3.0,
+          -2.84
+         ],
+         "dx": -60,
+         "dy": -130
+        }
        }
       ],
       "camera": [
@@ -4729,7 +4673,7 @@
         "name": "Second test",
         "says": "Bent stripes: wrong shape",
         "bend": 0.95,
-        "bendAt": "saw the",
+        "bendAt": "two other -1.4",
         "tone": "wrong",
         "at": "two other",
         "aside": "dismissed"
@@ -4739,13 +4683,13 @@
         "says": "Straight stripes: looks perfect",
         "bend": 0,
         "tone": "right",
-        "at": 0.2
+        "at": -0.5
        },
        {
         "name": "Third test",
         "says": "Bent stripes: wrong shape",
         "bend": -0.95,
-        "bendAt": "saw the +0.2",
+        "bendAt": "two other -1.1",
         "tone": "wrong",
         "at": "two other +0.3",
         "aside": "dismissed +0.35"
@@ -4760,12 +4704,689 @@
    "mood": "tense",
    "shots": [
     {
-     "say": "April 24th, 1990. The shuttle Discovery lifts off, carrying the Hubble Space Telescope. A day later, astronauts release it into space.",
+     "say": "April 24th, 1990. The shuttle Discovery lifts off, carrying the Hubble Space Telescope.",
      "src": [
       4
      ],
+     "note": "Drawing, not to scale",
+     "heads": [
+      {
+       "text": "April 24, 1990",
+       "at": 0.2,
+       "until": "lifts off"
+      }
+     ],
+     "pause": 0.5,
      "show": {
       "type": "scene",
+      "floor": -3.0,
+      "parts": [
+       {
+        "id": "go",
+        "shape": "group",
+        "pos": [
+         0,
+         0.25,
+         0
+        ]
+       },
+       {
+        "id": "sh",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "scale": 1,
+        "in": "go"
+       },
+       {
+        "id": "fu",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.62,
+        "h": 4.4,
+        "in": "sh"
+       },
+       {
+        "id": "no",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.62,
+        "r2": 0.16,
+        "h": 1.2,
+        "pos": [
+         0,
+         2.8,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "ti",
+        "shape": "ball",
+        "mat": "black",
+        "r": 0.17,
+        "pos": [
+         0,
+         3.4,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "w1",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         3.7,
+         1.5,
+         0.1
+        ],
+        "pos": [
+         0,
+         -1.3,
+         -0.35
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "w2",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         2.2,
+         1.3,
+         0.1
+        ],
+        "pos": [
+         0,
+         -0.1,
+         -0.35
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "ta",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         0.1,
+         1.2,
+         1.3
+        ],
+        "pos": [
+         0,
+         -1.8,
+         1.0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "e1",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.3,
+        "r2": 0.2,
+        "h": 0.5,
+        "pos": [
+         -0.28,
+         -2.4,
+         0
+        ],
+        "copies": {
+         "n": 2,
+         "step": [
+          0.56,
+          0,
+          0
+         ]
+        },
+        "in": "sh"
+       },
+       {
+        "id": "tank",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.86,
+        "h": 4.9,
+        "pos": [
+         0,
+         0.35,
+         -1.45
+        ],
+        "in": "go"
+       },
+       {
+        "id": "tip",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.86,
+        "h": 1.3,
+        "pos": [
+         0,
+         3.45,
+         -1.45
+        ],
+        "r2": 0.08,
+        "in": "go"
+       },
+       {
+        "id": "bo",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.34,
+        "h": 4.7,
+        "pos": [
+         -1.25,
+         -0.05,
+         -1.45
+        ],
+        "copies": {
+         "n": 2,
+         "step": [
+          2.5,
+          0,
+          0
+         ]
+        },
+        "in": "go"
+       },
+       {
+        "id": "bt",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.34,
+        "h": 0.7,
+        "pos": [
+         -1.25,
+         2.65,
+         -1.45
+        ],
+        "r2": 0.05,
+        "copies": {
+         "n": 2,
+         "step": [
+          2.5,
+          0,
+          0
+         ]
+        },
+        "in": "go"
+       },
+       {
+        "id": "f1",
+        "shape": "cyl",
+        "mat": "light",
+        "r": 0.06,
+        "h": 0.3,
+        "pos": [
+         -1.25,
+         -2.5,
+         -1.45
+        ],
+        "r2": 0.3,
+        "fade": 0,
+        "copies": {
+         "n": 2,
+         "step": [
+          2.5,
+          0,
+          0
+         ]
+        },
+        "in": "go"
+       },
+       {
+        "id": "f2",
+        "shape": "cyl",
+        "mat": "light",
+        "r": 0.05,
+        "h": 0.2,
+        "pos": [
+         -0.28,
+         -2.6,
+         0
+        ],
+        "r2": 0.18,
+        "fade": 0,
+        "copies": {
+         "n": 2,
+         "step": [
+          0.56,
+          0,
+          0
+         ]
+        },
+        "in": "go"
+       },
+       {
+        "id": "pad",
+        "shape": "box",
+        "mat": "concrete",
+        "size": [
+         7,
+         0.5,
+         5
+        ],
+        "pos": [
+         0,
+         -2.75,
+         -0.6
+        ]
+       },
+       {
+        "id": "tw",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         0.9,
+         8.4,
+         0.9
+        ],
+        "pos": [
+         -3.0,
+         1.3,
+         -1.4
+        ]
+       },
+       {
+        "id": "ar1",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         1.0,
+         0.22,
+         0.5
+        ],
+        "pos": [
+         -2.1,
+         3.2,
+         -1.4
+        ]
+       },
+       {
+        "id": "ar2",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         1.0,
+         0.22,
+         0.5
+        ],
+        "pos": [
+         -2.1,
+         1.2,
+         -1.4
+        ]
+       },
+       {
+        "id": "mast",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.06,
+        "h": 2.4,
+        "pos": [
+         -3.0,
+         6.6,
+         -1.4
+        ]
+       },
+       {
+        "id": "s0",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.75,
+        "pos": [
+         1.3,
+         -2.3,
+         -0.9
+        ],
+        "scale": 0.01,
+        "fade": 0.7
+       },
+       {
+        "id": "s1",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.75,
+        "pos": [
+         0.9958749810776619,
+         -2.3,
+         -0.3215053467582579
+        ],
+        "scale": 0.01,
+        "fade": 0.7
+       },
+       {
+        "id": "s2",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.75,
+        "pos": [
+         0.2257953506714361,
+         -2.3,
+         -0.013679458691310153
+        ],
+        "scale": 0.01,
+        "fade": 0.7
+       },
+       {
+        "id": "s3",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.75,
+        "pos": [
+         -0.6499304571125225,
+         -2.3,
+         -0.12054934200399636
+        ],
+        "scale": 0.01,
+        "fade": 0.7
+       },
+       {
+        "id": "s4",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.75,
+        "pos": [
+         -1.221563784023328,
+         -2.3,
+         -0.592112219335242
+        ],
+        "scale": 0.01,
+        "fade": 0.7
+       },
+       {
+        "id": "s5",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.75,
+        "pos": [
+         -1.2216461741173061,
+         -2.3,
+         -1.2077310614674512
+        ],
+        "scale": 0.01,
+        "fade": 0.7
+       },
+       {
+        "id": "s6",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.75,
+        "pos": [
+         -0.650139078334627,
+         -2.3,
+         -1.6793672653046139
+        ],
+        "scale": 0.01,
+        "fade": 0.7
+       },
+       {
+        "id": "s7",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.75,
+        "pos": [
+         0.22555810898754602,
+         -2.3,
+         -1.7863494932829824
+        ],
+        "scale": 0.01,
+        "fade": 0.7
+       },
+       {
+        "id": "s8",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.75,
+        "pos": [
+         0.9957201206729107,
+         -2.3,
+         -1.4786224036975173
+        ],
+        "scale": 0.01,
+        "fade": 0.7
+       }
+      ],
+      "moves": [
+       {
+        "part": "f1",
+        "at": "lifts off -0.7",
+        "for": 0.5,
+        "fade": 0.95,
+        "sound": "none"
+       },
+       {
+        "part": "f2",
+        "at": "lifts off -0.7",
+        "for": 0.5,
+        "fade": 0.95,
+        "sound": "none"
+       },
+       {
+        "part": "f1",
+        "at": "lifts off +0.6",
+        "for": 2.6,
+        "h": 2.6,
+        "by": [
+         0,
+         -1.2,
+         0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "f2",
+        "at": "lifts off +0.6",
+        "for": 2.6,
+        "h": 1.2,
+        "by": [
+         0,
+         -0.5,
+         0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "go",
+        "at": "lifts off",
+        "for": 4.4,
+        "by": [
+         0,
+         10.5,
+         0
+        ],
+        "sound": "break"
+       },
+       {
+        "part": "s0",
+        "at": "lifts off +0.00",
+        "for": 3.2,
+        "scale": 2.1,
+        "by": [
+         2.6,
+         0.35,
+         0.0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "s1",
+        "at": "lifts off +0.12",
+        "for": 3.2,
+        "scale": 2.6,
+        "by": [
+         1.9917499621553238,
+         0.6,
+         1.221266490177011
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "s2",
+        "at": "lifts off +0.24",
+        "for": 3.2,
+        "scale": 3.1,
+        "by": [
+         0.4515907013428722,
+         0.35,
+         1.8711211427627896
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "s3",
+        "at": "lifts off +0.00",
+        "for": 3.2,
+        "scale": 2.1,
+        "by": [
+         -1.299860914225045,
+         0.6,
+         1.6455069446582298
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "s4",
+        "at": "lifts off +0.12",
+        "for": 3.2,
+        "scale": 2.6,
+        "by": [
+         -2.443127568046656,
+         0.35,
+         0.6499853147367113
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "s5",
+        "at": "lifts off +0.24",
+        "for": 3.2,
+        "scale": 3.1,
+        "by": [
+         -2.4432923482346123,
+         0.6,
+         -0.6496544630979524
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "s6",
+        "at": "lifts off +0.00",
+        "for": 3.2,
+        "scale": 2.1,
+        "by": [
+         -1.300278156669254,
+         0.35,
+         -1.6453308934208517
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "s7",
+        "at": "lifts off +0.12",
+        "for": 3.2,
+        "scale": 2.6,
+        "by": [
+         0.45111621797509205,
+         0.6,
+         -1.8711822635974074
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "s8",
+        "at": "lifts off +0.24",
+        "for": 3.2,
+        "scale": 3.1,
+        "by": [
+         1.9914402413458214,
+         0.35,
+         -1.2215361855836473
+        ],
+        "sound": "none"
+       }
+      ],
+      "labels": [
+       {
+        "on": {
+         "part": "sh",
+         "off": [
+          0.62,
+          0.4,
+          0.2
+         ]
+        },
+        "text": "Hubble is inside",
+        "at": "carrying",
+        "dx": 190,
+        "dy": -40,
+        "tone": "right"
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         -8.5,
+         1.6,
+         16.5
+        ],
+        "look": [
+         0,
+         0.6,
+         0
+        ],
+        "lens": 42
+       },
+       {
+        "eye": [
+         6.5,
+         -0.6,
+         15
+        ],
+        "look": [
+         0,
+         1.0,
+         0
+        ],
+        "at": 0,
+        "for": 3.6
+       },
+       {
+        "eye": [
+         5.5,
+         5.0,
+         19
+        ],
+        "look": [
+         0,
+         9.0,
+         0
+        ],
+        "at": "lifts off +0.2",
+        "for": 4.4
+       }
+      ]
+     }
+    },
+    {
+     "say": "A day later, astronauts release it into space.",
+     "src": [
+      4
+     ],
+     "note": "Drawing, not to scale",
+     "pause": 0.9,
+     "show": {
+      "type": "scene",
+      "stars": true,
       "parts": [
        {
         "id": "earth",
@@ -4791,14 +5412,196 @@
         "fade": 0.1
        },
        {
-        "id": "tel",
+        "id": "sh",
         "shape": "group",
         "pos": [
          0,
-         -2.6,
+         -2.3,
          0
         ],
-        "scale": 0.8
+        "turn": [
+         -90,
+         0,
+         90
+        ],
+        "scale": 1.15
+       },
+       {
+        "id": "fu",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.62,
+        "h": 4.4,
+        "in": "sh"
+       },
+       {
+        "id": "no",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.62,
+        "r2": 0.16,
+        "h": 1.2,
+        "pos": [
+         0,
+         2.8,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "ti",
+        "shape": "ball",
+        "mat": "black",
+        "r": 0.17,
+        "pos": [
+         0,
+         3.4,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "ba",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.7,
+         2.7,
+         0.2
+        ],
+        "pos": [
+         0,
+         0.2,
+         0.56
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "d1",
+        "shape": "box",
+        "mat": "silver",
+        "size": [
+         0.06,
+         2.7,
+         0.75
+        ],
+        "pos": [
+         -0.62,
+         0.2,
+         0.72
+        ],
+        "turn": [
+         0,
+         -35,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "d2",
+        "shape": "box",
+        "mat": "silver",
+        "size": [
+         0.06,
+         2.7,
+         0.75
+        ],
+        "pos": [
+         0.62,
+         0.2,
+         0.72
+        ],
+        "turn": [
+         0,
+         35,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "w1",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         3.7,
+         1.5,
+         0.1
+        ],
+        "pos": [
+         0,
+         -1.3,
+         -0.35
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "w2",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         2.2,
+         1.3,
+         0.1
+        ],
+        "pos": [
+         0,
+         -0.1,
+         -0.35
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "ta",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         0.1,
+         1.2,
+         1.3
+        ],
+        "pos": [
+         0,
+         -1.8,
+         1.0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "e1",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.3,
+        "r2": 0.2,
+        "h": 0.5,
+        "pos": [
+         -0.28,
+         -2.4,
+         0
+        ],
+        "copies": {
+         "n": 2,
+         "step": [
+          0.56,
+          0,
+          0
+         ]
+        },
+        "in": "sh"
+       },
+       {
+        "id": "tel",
+        "shape": "group",
+        "pos": [
+         -0.2,
+         -1.75,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "scale": 0.44
        },
        {
         "id": "tube",
@@ -4833,7 +5636,7 @@
         "shape": "cyl",
         "mat": "steel",
         "r": 1.33,
-        "hole": 1.2,
+        "hole": 1.17,
         "h": 0.1,
         "pos": [
          0,
@@ -4861,23 +5664,34 @@
         "in": "tel"
        },
        {
+        "id": "fold1",
+        "shape": "group",
+        "pos": [
+         -1.0,
+         0.5,
+         0
+        ],
+        "scale": 0.02,
+        "in": "tel"
+       },
+       {
         "id": "pole1",
         "shape": "tube",
         "mat": "steel",
         "r": 0.035,
         "pts": [
          [
-          -1.0,
-          0.5,
+          0,
+          0,
           0
          ],
          [
-          -1.9,
-          0.5,
+          -0.9,
+          0,
           0
          ]
         ],
-        "in": "tel"
+        "in": "fold1"
        },
        {
         "id": "wing1",
@@ -4889,11 +5703,11 @@
          0.05
         ],
         "pos": [
-         -2.45,
-         0.5,
+         -1.45,
+         0.0,
          0
         ],
-        "in": "tel"
+        "in": "fold1"
        },
        {
         "id": "cells1",
@@ -4905,8 +5719,8 @@
          0.07
         ],
         "pos": [
-         -2.45,
-         -1.25,
+         -1.45,
+         -1.75,
          0
         ],
         "copies": {
@@ -4917,6 +5731,17 @@
           0
          ]
         },
+        "in": "fold1"
+       },
+       {
+        "id": "fold2",
+        "shape": "group",
+        "pos": [
+         1.0,
+         0.5,
+         0
+        ],
+        "scale": 0.02,
         "in": "tel"
        },
        {
@@ -4926,17 +5751,17 @@
         "r": 0.035,
         "pts": [
          [
-          1.0,
-          0.5,
+          0,
+          0,
           0
          ],
          [
-          1.9,
-          0.5,
+          0.9,
+          0,
           0
          ]
         ],
-        "in": "tel"
+        "in": "fold2"
        },
        {
         "id": "wing2",
@@ -4948,11 +5773,11 @@
          0.05
         ],
         "pos": [
-         2.45,
-         0.5,
+         1.45,
+         0.0,
          0
         ],
-        "in": "tel"
+        "in": "fold2"
        },
        {
         "id": "cells2",
@@ -4964,8 +5789,8 @@
          0.07
         ],
         "pos": [
-         2.45,
-         -1.25,
+         1.45,
+         -1.75,
          0
         ],
         "copies": {
@@ -4976,93 +5801,48 @@
           0
          ]
         },
-        "in": "tel"
-       },
-       {
-        "id": "bay",
-        "shape": "lathe",
-        "mat": "white",
-        "sweep": [
-         180,
-         360
-        ],
-        "profile": [
-         [
-          1.7,
-          -3.4
-         ],
-         [
-          1.9,
-          -3.4
-         ],
-         [
-          1.9,
-          3.4
-         ],
-         [
-          1.7,
-          3.4
-         ]
-        ],
-        "turn": [
-         0,
-         0,
-         90
-        ],
-        "pos": [
-         0,
-         -3.2,
-         0
-        ],
-        "scale": 1.0,
-        "fade": 0
+        "in": "fold2"
        }
       ],
-      "camera": [
-       {
-        "eye": [
-         -6,
-         1.5,
-         11
-        ],
-        "look": [
-         0,
-         -1.6,
-         0
-        ],
-        "lens": 42
-       },
-       {
-        "at": "a day later",
-        "eye": [
-         4.5,
-         2.6,
-         10
-        ],
-        "look": [
-         0,
-         0.4,
-         0
-        ],
-        "for": 4
-       }
-      ],
-      "stars": true,
       "moves": [
        {
         "part": "tel",
-        "at": "a day later",
-        "for": 3.6,
+        "at": 0.3,
+        "for": 2.6,
         "pos": [
-         0,
-         0.6,
+         -0.2,
+         0.75,
          0
         ],
         "turn": [
          0,
-         40,
-         18
+         25,
+         20
         ]
+       },
+       {
+        "part": "fold1",
+        "at": "release",
+        "for": 1.2,
+        "scale": 1
+       },
+       {
+        "part": "fold2",
+        "at": "release",
+        "for": 1.2,
+        "scale": 1,
+        "sound": "none"
+       },
+       {
+        "part": "sh",
+        "at": "into space",
+        "for": 2.6,
+        "by": [
+         -0.8,
+         -0.7,
+         -1.5
+        ],
+        "sound": "none"
        }
       ],
       "labels": [
@@ -5070,19 +5850,48 @@
         "on": {
          "part": "tel",
          "off": [
-          1.3,
-          -1.4,
-          0.3
+          1.0,
+          1.6,
+          0.2
          ]
         },
         "text": "Hubble",
-        "at": "hubble",
+        "at": "release",
         "dx": 170,
-        "dy": 70
+        "dy": -60,
+        "tone": "right"
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         5.5,
+         2.2,
+         11.5
+        ],
+        "look": [
+         0,
+         -1.1,
+         0
+        ],
+        "lens": 42
+       },
+       {
+        "eye": [
+         -1.5,
+         1.6,
+         10.5
+        ],
+        "look": [
+         0,
+         -0.5,
+         0
+        ],
+        "at": 0.2,
+        "for": 5
        }
       ]
-     },
-     "note": "Drawing, not to scale"
+     }
     },
     {
      "say": "Up here, there is no air to make the stars twinkle. The view should be perfectly sharp.",
@@ -5163,7 +5972,7 @@
         "shape": "cyl",
         "mat": "steel",
         "r": 1.33,
-        "hole": 1.2,
+        "hole": 1.17,
         "h": 0.1,
         "pos": [
          0,
@@ -5435,34 +6244,146 @@
          0
         ],
         "in": "s"
+       },
+       {
+        "id": "tv",
+        "shape": "group",
+        "pos": [
+         3.7,
+         0.9,
+         0
+        ]
+       },
+       {
+        "id": "tvf",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         2.9,
+         2.9,
+         0.12
+        ],
+        "pos": [
+         0,
+         0,
+         -0.08
+        ],
+        "in": "tv"
+       },
+       {
+        "id": "tvs",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         2.7,
+         2.7,
+         0.06
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "tv"
+       },
+       {
+        "id": "b1",
+        "shape": "cyl",
+        "mat": "light",
+        "r": 1.05,
+        "h": 0.01,
+        "pos": [
+         0,
+         0,
+         0.05
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ],
+        "fade": 0,
+        "in": "tv"
+       },
+       {
+        "id": "b2",
+        "shape": "cyl",
+        "mat": "light",
+        "r": 0.62,
+        "h": 0.01,
+        "pos": [
+         0,
+         0,
+         0.065
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ],
+        "fade": 0,
+        "in": "tv"
+       },
+       {
+        "id": "b3",
+        "shape": "cyl",
+        "mat": "light",
+        "r": 0.26,
+        "h": 0.01,
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ],
+        "fade": 0,
+        "in": "tv"
        }
       ],
       "camera": [
        {
         "eye": [
-         -3.4,
-         2.4,
-         10.5
+         -3.0,
+         2.6,
+         13.5
         ],
         "look": [
-         0,
-         0.6,
+         1.2,
+         0.5,
          0
         ],
         "lens": 42
        },
        {
-        "at": "move the small",
         "eye": [
-         1.0,
-         2.3,
-         5.6
+         0.6,
+         1.8,
+         11.2
         ],
         "look": [
-         0,
          1.5,
+         0.5,
          0
         ],
+        "at": 0,
+        "for": 3.6
+       },
+       {
+        "eye": [
+         1.6,
+         1.9,
+         9.6
+        ],
+        "look": [
+         1.7,
+         0.6,
+         0
+        ],
+        "at": "move the small",
         "for": 2.2
        }
       ],
@@ -5526,34 +6447,153 @@
          0,
          0
         ]
+       },
+       {
+        "part": "b1",
+        "at": "first pictures",
+        "for": 0.9,
+        "fade": 0.16,
+        "sound": "none"
+       },
+       {
+        "part": "b2",
+        "at": "first pictures",
+        "for": 0.9,
+        "fade": 0.22,
+        "sound": "none"
+       },
+       {
+        "part": "b3",
+        "at": "first pictures",
+        "for": 0.9,
+        "fade": 0.5,
+        "sound": "none"
+       },
+       {
+        "part": "b1",
+        "at": "move the small",
+        "for": 0.9,
+        "r": 0.8,
+        "sound": "none"
+       },
+       {
+        "part": "b2",
+        "at": "move the small",
+        "for": 0.9,
+        "r": 0.72,
+        "sound": "none"
+       },
+       {
+        "part": "b3",
+        "at": "move the small",
+        "for": 0.9,
+        "r": 0.2,
+        "sound": "none"
+       },
+       {
+        "part": "b1",
+        "at": "tilt it",
+        "for": 0.9,
+        "r": 1.15,
+        "sound": "none"
+       },
+       {
+        "part": "b2",
+        "at": "tilt it",
+        "for": 0.9,
+        "r": 0.5,
+        "sound": "none"
+       },
+       {
+        "part": "b3",
+        "at": "tilt it",
+        "for": 0.9,
+        "r": 0.34,
+        "sound": "none"
+       },
+       {
+        "part": "b1",
+        "at": "sideways",
+        "for": 0.9,
+        "r": 0.9,
+        "sound": "none"
+       },
+       {
+        "part": "b2",
+        "at": "sideways",
+        "for": 0.9,
+        "r": 0.8,
+        "sound": "none"
+       },
+       {
+        "part": "b3",
+        "at": "sideways",
+        "for": 0.9,
+        "r": 0.24,
+        "sound": "none"
+       },
+       {
+        "part": "b1",
+        "at": "nothing",
+        "for": 0.9,
+        "r": 1.1,
+        "sound": "none"
+       },
+       {
+        "part": "b2",
+        "at": "nothing",
+        "for": 0.9,
+        "r": 0.64,
+        "sound": "none"
+       },
+       {
+        "part": "b3",
+        "at": "nothing",
+        "for": 0.9,
+        "r": 0.28,
+        "sound": "none"
        }
       ],
       "labels": [
        {
+        "on": [
+         5.15,
+         1.9,
+         0
+        ],
+        "text": "What Hubble sees",
+        "at": "first pictures",
+        "until": "engineers",
+        "dx": -60,
+        "dy": -190,
+        "tone": "wrong"
+       },
+       {
         "on": {
          "part": "s",
          "off": [
-          0.46,
+          -0.46,
           0.2,
           0
          ]
         },
         "text": "The small mirror",
         "at": "small mirror",
-        "dx": 170,
+        "until": "sideways",
+        "dx": -150,
         "dy": -60
        },
        {
         "on": [
-         2.0,
-         -1.2,
-         0.3
+         4.7,
+         0.9,
+         0.1
         ],
-        "text": "The main mirror",
-        "at": "pictures",
-        "until": "engineers",
-        "dx": 90,
-        "dy": 120
+        "text": "Never sharp",
+        "at": "nothing",
+        "dx": -60,
+        "dy": 270,
+        "tone": "wrong"
        }
       ]
      },
@@ -5581,10 +6621,16 @@
        },
        {
         "id": "star",
-        "shape": "ball",
+        "shape": "cyl",
         "mat": "light",
         "r": 0.13,
-        "scale": 0.01
+        "scale": 0.01,
+        "pos": [
+         0,
+         0.035,
+         0
+        ],
+        "h": 0.02
        },
        {
         "id": "ring",
@@ -5627,6 +6673,20 @@
          0
         ],
         "for": 3
+       },
+       {
+        "eye": [
+         -0.5,
+         2.3,
+         2.9
+        ],
+        "look": [
+         0,
+         0.05,
+         0
+        ],
+        "at": "seventy percent",
+        "for": 3.2
        }
       ],
       "moves": [
@@ -5639,7 +6699,7 @@
        },
        {
         "part": "ring",
-        "at": "this small",
+        "at": "seventy percent -0.4",
         "for": 0.6,
         "fade": 1
        }
@@ -5658,8 +6718,8 @@
           0
          ]
         ],
-        "at": "gathers",
-        "for": 1.5,
+        "at": "good telescope",
+        "for": 2.2,
         "r": 0.018,
         "until": "hubble was"
        },
@@ -5676,8 +6736,8 @@
           0
          ]
         ],
-        "at": "gathers",
-        "for": 1.5,
+        "at": "good telescope",
+        "for": 2.2,
         "r": 0.018,
         "until": "hubble was"
        },
@@ -5694,8 +6754,8 @@
           0
          ]
         ],
-        "at": "gathers",
-        "for": 1.5,
+        "at": "good telescope",
+        "for": 2.2,
         "r": 0.018,
         "until": "hubble was"
        },
@@ -5712,8 +6772,8 @@
           0
          ]
         ],
-        "at": "gathers",
-        "for": 1.5,
+        "at": "good telescope",
+        "for": 2.2,
         "r": 0.018,
         "until": "hubble was"
        },
@@ -5730,8 +6790,8 @@
           0
          ]
         ],
-        "at": "gathers",
-        "for": 1.5,
+        "at": "good telescope",
+        "for": 2.2,
         "r": 0.018,
         "until": "hubble was"
        },
@@ -5748,8 +6808,8 @@
           0
          ]
         ],
-        "at": "gathers",
-        "for": 1.5,
+        "at": "good telescope",
+        "for": 2.2,
         "r": 0.018,
         "until": "hubble was"
        }
@@ -5807,17 +6867,17 @@
         "id": "halo",
         "shape": "cyl",
         "mat": "light",
-        "r": 0.3,
+        "r": 0.13,
         "h": 0.01,
-        "fade": 0.55
+        "fade": 1
        },
        {
         "id": "halo2",
         "shape": "cyl",
         "mat": "light",
-        "r": 0.2,
+        "r": 0.13,
         "h": 0.012,
-        "fade": 0.5,
+        "fade": 1,
         "pos": [
          0,
          0.004,
@@ -5841,9 +6901,9 @@
       "camera": [
        {
         "eye": [
-         0.6,
-         3.0,
-         3.6
+         -0.5,
+         2.3,
+         2.9
         ],
         "look": [
          0,
@@ -5982,9 +7042,9 @@
       "camera": [
        {
         "eye": [
-         -2.6,
-         2.6,
-         11.5
+         -5.5,
+         3.6,
+         14.5
         ],
         "look": [
          0,
@@ -5994,7 +7054,20 @@
         "lens": 42
        },
        {
-        "at": "hubble has",
+        "eye": [
+         -2.0,
+         2.4,
+         11.5
+        ],
+        "look": [
+         0,
+         0.7,
+         0
+        ],
+        "at": 0,
+        "for": 3.8
+       },
+       {
         "eye": [
          0.8,
          1.0,
@@ -6005,21 +7078,22 @@
          0.5,
          0
         ],
+        "at": "hubble has",
         "for": 3
        },
        {
-        "at": "do not meet",
         "eye": [
-         0.6,
-         0.1,
-         5.2
+         0.35,
+         -0.2,
+         3.7
         ],
         "look": [
          0.1,
-         -0.55,
+         -0.62,
          0
         ],
-        "for": 2
+        "at": "do not meet",
+        "for": 1.6
        }
       ],
       "rays": [
@@ -6032,7 +7106,7 @@
          ],
          [
           -2.2,
-          -1.1798611111111112,
+          -1.18,
           0.02
          ],
          [
@@ -6042,12 +7116,12 @@
          ],
          [
           0,
-          -0.25,
+          -1.0,
           0.02
          ],
          [
-          0.28,
-          -1.0,
+          0.05,
+          -1.48,
           0.02
          ]
         ],
@@ -6065,7 +7139,7 @@
          ],
          [
           2.2,
-          -1.1798611111111112,
+          -1.18,
           0.02
          ],
          [
@@ -6075,12 +7149,12 @@
          ],
          [
           0,
-          -0.25,
+          -1.0,
           0.02
          ],
          [
-          -0.28,
-          -1.0,
+          -0.05,
+          -1.48,
           0.02
          ]
         ],
@@ -6098,22 +7172,22 @@
          ],
          [
           -1.0,
-          -1.5131944444444445,
+          -1.513,
           0.02
          ],
          [
-          -0.13636363636363635,
+          -0.1364,
           1.93,
           0.02
          ],
          [
           0,
-          -1.0,
+          -0.25,
           0.02
          ],
          [
-          0.1272727272727273,
-          -1.75,
+          0.047,
+          -1.0,
           0.02
          ]
         ],
@@ -6131,22 +7205,22 @@
          ],
          [
           1.0,
-          -1.5131944444444445,
+          -1.513,
           0.02
          ],
          [
-          0.13636363636363635,
+          0.1364,
           1.93,
           0.02
          ],
          [
           0,
-          -1.0,
+          -0.25,
           0.02
          ],
          [
-          -0.1272727272727273,
-          -1.75,
+          -0.047,
+          -1.0,
           0.02
          ]
         ],
@@ -6163,11 +7237,11 @@
          -0.25,
          0.05
         ],
-        "text": "Edge light meets here",
+        "text": "Middle light",
         "at": "do not meet",
-        "tone": "wrong",
-        "dx": 430,
-        "dy": -110
+        "tone": "right",
+        "dx": -200,
+        "dy": -90
        },
        {
         "on": [
@@ -6175,15 +7249,20 @@
          -1.0,
          0.05
         ],
-        "text": "Middle light meets here",
+        "text": "Edge light",
         "at": "do not meet +0.4",
-        "tone": "right",
-        "dx": 430,
-        "dy": 90
+        "tone": "wrong",
+        "dx": 200,
+        "dy": 60
        }
       ]
      },
      "heads": [
+      {
+       "text": "June 27, 1990",
+       "at": 0.2,
+       "until": "hubble has"
+      },
       {
        "text": "Spherical aberration",
        "at": "spherical",
@@ -6273,7 +7352,7 @@
         "shape": "cyl",
         "mat": "steel",
         "r": 1.33,
-        "hole": 1.2,
+        "hole": 1.17,
         "h": 0.1,
         "pos": [
          0,
@@ -6281,8 +7360,8 @@
          0
         ],
         "sweep": [
-         160,
-         380
+         158.5,
+         381.5
         ],
         "in": "tel"
        },
@@ -6455,9 +7534,9 @@
       "camera": [
        {
         "eye": [
-         0.8,
-         1.8,
-         5.4
+         2.6,
+         2.8,
+         9.0
         ],
         "look": [
          0,
@@ -6467,7 +7546,20 @@
         "lens": 42
        },
        {
-        "at": "and it is",
+        "eye": [
+         0.8,
+         1.8,
+         5.4
+        ],
+        "look": [
+         0,
+         0.1,
+         0
+        ],
+        "at": 0,
+        "for": 3.6
+       },
+       {
         "eye": [
          2.4,
          2.4,
@@ -6478,6 +7570,7 @@
          -0.4,
          0
         ],
+        "at": "and it is",
         "for": 2.4
        }
       ],
@@ -6544,9 +7637,9 @@
         "id": "tool",
         "shape": "group",
         "pos": [
-         0,
-         -3.05,
-         0
+         1.15,
+         -3.0,
+         0.3
         ]
        },
        {
@@ -6607,8 +7700,8 @@
         "sound": "none",
         "for": 0.05,
         "pos": [
-         1.45,
-         -3.12,
+         1.15,
+         -3.0,
          0.3
         ]
        },
@@ -6617,7 +7710,7 @@
         "at": "tested",
         "for": 3.5,
         "circle": {
-         "r": 0.75,
+         "r": 0.6,
          "turns": 1.6
         }
        }
@@ -6934,7 +8027,12 @@
        },
        {
         "id": "lens",
-        "shape": "group"
+        "shape": "group",
+        "pos": [
+         0,
+         -0.36,
+         0
+        ]
        },
        {
         "id": "glass",
@@ -7014,19 +8112,32 @@
       "camera": [
        {
         "eye": [
+         -12,
+         7,
+         24
+        ],
+        "look": [
+         0,
+         2.2,
+         0
+        ],
+        "lens": 42
+       },
+       {
+        "eye": [
          -5,
          4.2,
-         17
+         16.5
         ],
         "look": [
          0,
          1.9,
          0
         ],
-        "lens": 42
+        "at": 0,
+        "for": 4.6
        },
        {
-        "at": "the device",
         "eye": [
          1.6,
          3.0,
@@ -7037,14 +8148,15 @@
          1.9,
          0
         ],
+        "at": "the device",
         "for": 3.5
        }
       ],
       "moves": [
        {
         "part": "d1",
-        "at": "get lucky",
-        "for": 2.4,
+        "at": "and there",
+        "for": 2.8,
         "turn": [
          0,
          -82,
@@ -7053,8 +8165,8 @@
        },
        {
         "part": "d2",
-        "at": "get lucky",
-        "for": 2.4,
+        "at": "and there",
+        "for": 2.8,
         "turn": [
          0,
          82,
@@ -7077,7 +8189,14 @@
        }
       ]
      },
-     "note": "Drawing, based on NASA's 1990 failure report"
+     "note": "Drawing, based on NASA's 1990 failure report",
+     "heads": [
+      {
+       "text": "Danbury, Connecticut",
+       "at": "danbury",
+       "until": "and there they"
+      }
+     ]
     },
     {
      "say": "It is called a null corrector. It exists because Hubble's mirror is not a slice of a simple ball. Its curve changes a little, all the way out to the edge.",
@@ -7087,6 +8206,295 @@
      "show": {
       "type": "scene",
       "parts": [
+       {
+        "id": "top",
+        "shape": "lathe",
+        "mat": "steel",
+        "sweep": [
+         160,
+         380
+        ],
+        "profile": [
+         [
+          0.42,
+          3.95
+         ],
+         [
+          1.12,
+          3.78
+         ],
+         [
+          1.25,
+          3.76
+         ],
+         [
+          1.25,
+          4.3
+         ],
+         [
+          0.42,
+          4.3
+         ]
+        ]
+       },
+       {
+        "id": "topm",
+        "shape": "lathe",
+        "mat": "mirror",
+        "sweep": [
+         160,
+         380
+        ],
+        "profile": [
+         [
+          0.42,
+          3.938
+         ],
+         [
+          1.12,
+          3.768
+         ],
+         [
+          1.12,
+          3.777
+         ],
+         [
+          0.42,
+          3.947
+         ]
+        ]
+       },
+       {
+        "id": "low",
+        "shape": "lathe",
+        "mat": "steel",
+        "sweep": [
+         160,
+         380
+        ],
+        "profile": [
+         [
+          0.42,
+          0.95
+         ],
+         [
+          1.42,
+          0.95
+         ],
+         [
+          1.42,
+          1.47
+         ],
+         [
+          1.32,
+          1.46
+         ],
+         [
+          0.42,
+          1.22
+         ]
+        ]
+       },
+       {
+        "id": "lowm",
+        "shape": "lathe",
+        "mat": "mirror",
+        "sweep": [
+         160,
+         380
+        ],
+        "profile": [
+         [
+          0.42,
+          1.222
+         ],
+         [
+          1.32,
+          1.462
+         ],
+         [
+          1.32,
+          1.474
+         ],
+         [
+          0.42,
+          1.234
+         ]
+        ]
+       },
+       {
+        "id": "plate1",
+        "shape": "lathe",
+        "mat": "brass",
+        "sweep": [
+         160,
+         380
+        ],
+        "profile": [
+         [
+          0.3,
+          4.3
+         ],
+         [
+          1.72,
+          4.3
+         ],
+         [
+          1.72,
+          4.42
+         ],
+         [
+          0.3,
+          4.42
+         ]
+        ]
+       },
+       {
+        "id": "plate2",
+        "shape": "lathe",
+        "mat": "brass",
+        "sweep": [
+         160,
+         380
+        ],
+        "profile": [
+         [
+          0.42,
+          0.83
+         ],
+         [
+          1.72,
+          0.83
+         ],
+         [
+          1.72,
+          0.95
+         ],
+         [
+          0.42,
+          0.95
+         ]
+        ]
+       },
+       {
+        "id": "post0",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.055,
+        "h": 4.8,
+        "pos": [
+         -1.5648,
+         2.05,
+         -0.4193
+        ]
+       },
+       {
+        "id": "post1",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.055,
+        "h": 4.8,
+        "pos": [
+         -0.0,
+         2.05,
+         -1.62
+        ]
+       },
+       {
+        "id": "post2",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.055,
+        "h": 4.8,
+        "pos": [
+         1.5648,
+         2.05,
+         -0.4193
+        ]
+       },
+       {
+        "id": "lens",
+        "shape": "group",
+        "pos": [
+         0,
+         -0.36,
+         0
+        ]
+       },
+       {
+        "id": "glass",
+        "shape": "lens",
+        "mat": "glass",
+        "r": 0.32,
+        "thick": 0.16,
+        "in": "lens"
+       },
+       {
+        "id": "cell",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.42,
+        "hole": 0.31,
+        "h": 0.15,
+        "in": "lens"
+       },
+       {
+        "id": "arm0",
+        "shape": "tube",
+        "mat": "brass",
+        "r": 0.028,
+        "pts": [
+         [
+          -0.3864,
+          0,
+          -0.1035
+         ],
+         [
+          -1.5455,
+          0,
+          -0.4141
+         ]
+        ],
+        "in": "lens"
+       },
+       {
+        "id": "arm1",
+        "shape": "tube",
+        "mat": "brass",
+        "r": 0.028,
+        "pts": [
+         [
+          -0.0,
+          0,
+          -0.4
+         ],
+         [
+          -0.0,
+          0,
+          -1.6
+         ]
+        ],
+        "in": "lens"
+       },
+       {
+        "id": "arm2",
+        "shape": "tube",
+        "mat": "brass",
+        "r": 0.028,
+        "pts": [
+         [
+          0.3864,
+          0,
+          -0.1035
+         ],
+         [
+          1.5455,
+          0,
+          -0.4141
+         ]
+        ],
+        "in": "lens"
+       },
        {
         "id": "mirror",
         "shape": "dish",
@@ -7137,29 +8545,43 @@
       "camera": [
        {
         "eye": [
-         -3.5,
-         0.2,
-         8.2
+         -4.6,
+         3.4,
+         12.5
         ],
         "look": [
          0,
-         -3,
+         1.6,
          0
         ],
         "lens": 42
        },
        {
-        "at": "slice of",
+        "eye": [
+         -1.6,
+         2.6,
+         9.6
+        ],
+        "look": [
+         0,
+         1.9,
+         0
+        ],
+        "at": 0,
+        "for": 2.6
+       },
+       {
         "eye": [
          1.8,
-         -1.5,
-         7.2
+         -1.4,
+         7.4
         ],
         "look": [
          0,
          -3.05,
          0
         ],
+        "at": "it exists",
         "for": 3
        }
       ],
@@ -7198,16 +8620,16 @@
       "labels": [
        {
         "on": [
-         2.0,
-         -3.1,
-         0.9
+         1.9,
+         -2.99,
+         -1.6
         ],
         "text": "Slice of a ball",
-        "at": "simple ball",
+        "at": "slice of",
         "until": "its curve",
         "tone": "right",
-        "dx": 130,
-        "dy": -150
+        "dx": 170,
+        "dy": -120
        }
       ]
      },
@@ -7215,7 +8637,7 @@
       {
        "text": "Null corrector",
        "at": "null",
-       "until": "slice of"
+       "until": "because"
       }
      ],
      "note": "Drawing. The difference is hugely exaggerated"
@@ -7875,7 +9297,7 @@
        }
       ]
      },
-     "note": "Drawing, not to scale. Based on NASA's 1990 failure report"
+     "note": "Drawing: how it should work, not to scale"
     },
     {
      "say": "If the mirror matches, you see straight stripes. If it does not, the stripes curve.",
@@ -7890,13 +9312,13 @@
         "says": "Straight stripes",
         "bend": 0,
         "tone": "right",
-        "at": "matches"
+        "at": -0.5
        },
        {
         "name": "It does not match",
         "says": "Curved stripes",
         "bend": 0.95,
-        "bendAt": "stripes curve",
+        "bendAt": 1.5,
         "tone": "wrong",
         "at": "if it does"
        }
@@ -8120,7 +9542,12 @@
        },
        {
         "id": "lens",
-        "shape": "group"
+        "shape": "group",
+        "pos": [
+         0,
+         -0.36,
+         0
+        ]
        },
        {
         "id": "glass",
@@ -8214,9 +9641,9 @@
         "id": "tool",
         "shape": "group",
         "pos": [
-         0,
-         -3.05,
-         0
+         1.15,
+         -3.0,
+         0.3
         ]
        },
        {
@@ -8277,8 +9704,8 @@
         "sound": "none",
         "for": 0.05,
         "pos": [
-         1.45,
-         -3.12,
+         1.15,
+         -3.0,
          0.3
         ]
        },
@@ -8287,7 +9714,7 @@
         "at": "polish",
         "for": 4.6,
         "circle": {
-         "r": 0.75,
+         "r": 0.6,
          "turns": 2.1
         }
        }
@@ -8529,7 +9956,22 @@
        },
        {
         "id": "lens",
-        "shape": "group"
+        "shape": "group",
+        "pos": [
+         0,
+         -0.36,
+         0
+        ]
+       },
+       {
+        "id": "flip",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "lens"
        },
        {
         "id": "glass",
@@ -8537,7 +9979,7 @@
         "mat": "glass",
         "r": 0.32,
         "thick": 0.16,
-        "in": "lens"
+        "in": "flip"
        },
        {
         "id": "cell",
@@ -8546,7 +9988,7 @@
         "r": 0.42,
         "hole": 0.31,
         "h": 0.15,
-        "in": "lens"
+        "in": "flip"
        },
        {
         "id": "arm0",
@@ -8609,17 +10051,31 @@
         "id": "o",
         "shape": "group",
         "pos": [
-         0,
-         0,
-         -4.5
+         4.6,
+         0.2,
+         0.9
         ]
        },
        {
         "id": "ol",
         "shape": "lens",
         "mat": "orange",
+        "r": 0.4,
+        "thick": 0.42,
+        "in": "o"
+       },
+       {
+        "id": "oc",
+        "shape": "cyl",
+        "mat": "brass",
         "r": 0.42,
-        "thick": 0.16,
+        "h": 0.15,
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "hole": 0.31,
         "in": "o"
        },
        {
@@ -8640,58 +10096,58 @@
         ],
         "look": [
          0,
-         0.25,
+         0.05,
          0
         ],
         "lens": 42
        },
        {
-        "at": 0,
         "eye": [
          -0.6,
-         0.8,
-         3.4
-        ],
-        "look": [
-         0,
-         0,
-         0
-        ],
-        "for": 4.5
-       },
-       {
-        "at": "wrong glass",
-        "eye": [
-         1.8,
-         0.7,
+         0.6,
          3.6
         ],
         "look": [
          0,
-         0,
+         -0.25,
          0
         ],
-        "for": 3
+        "at": 0,
+        "for": 4.5
        },
        {
-        "at": "then they",
+        "eye": [
+         1.2,
+         0.5,
+         3.9
+        ],
+        "look": [
+         0.25,
+         -0.25,
+         0
+        ],
+        "at": "was it",
+        "for": 2.4
+       },
+       {
         "eye": [
          0.5,
          0.3,
-         3.1
+         3.3
         ],
         "look": [
          0,
-         -0.1,
+         -0.15,
          0
         ],
-        "for": 2.6
+        "at": "then they",
+        "for": 2.4
        }
       ],
       "moves": [
        {
-        "part": "lens",
-        "at": "backwards",
+        "part": "flip",
+        "at": "backwards -0.5",
         "for": 0.8,
         "turn": [
          180,
@@ -8700,8 +10156,8 @@
         ]
        },
        {
-        "part": "lens",
-        "at": "no",
+        "part": "flip",
+        "at": "backwards +0.75",
         "for": 0.7,
         "turn": [
          0,
@@ -8711,22 +10167,22 @@
        },
        {
         "part": "o",
-        "at": "wrong glass",
-        "for": 0.7,
+        "at": "was it",
+        "for": 0.8,
         "pos": [
-         0,
-         -0.55,
-         0.3
+         0.98,
+         -0.36,
+         0.35
         ]
        },
        {
         "part": "o",
-        "at": "wrong glass +1.1",
-        "for": 0.7,
+        "at": "glass no +0.75",
+        "for": 0.9,
         "pos": [
-         3.5,
-         -0.9,
-         2
+         4.6,
+         -0.2,
+         0.9
         ]
        },
        {
@@ -8734,31 +10190,56 @@
         "at": "then they",
         "for": 0.5,
         "fade": 1
-       },
-       {
-        "part": "lens",
-        "at": "lens sits",
-        "for": 1.0,
-        "by": [
-         0,
-         -0.36,
-         0
-        ]
        }
       ],
       "labels": [
        {
-        "on": [
-         0.47,
-         0,
-         0.05
-        ],
+        "on": {
+         "part": "o",
+         "off": [
+          0.3,
+          0.1,
+          0.1
+         ]
+        },
+        "text": "Other glass?",
+        "at": "was it",
+        "until": "glass no +0.9",
+        "tone": "gold",
+        "dx": 120,
+        "dy": -130
+       },
+       {
+        "on": {
+         "part": "lens",
+         "off": [
+          -0.42,
+          0,
+          0.05
+         ]
+        },
         "text": "Right way around",
-        "at": "no",
-        "until": "wrong glass",
+        "at": "backwards +0.6",
+        "until": "glass no -0.2",
         "tone": "right",
-        "dx": 170,
-        "dy": -70
+        "dx": -150,
+        "dy": 90
+       },
+       {
+        "on": {
+         "part": "lens",
+         "off": [
+          -0.42,
+          0,
+          0.05
+         ]
+        },
+        "text": "Right glass",
+        "at": "glass no +0.2",
+        "until": "lens sits",
+        "tone": "right",
+        "dx": -150,
+        "dy": 90
        },
        {
         "on": [
@@ -8766,12 +10247,11 @@
          0,
          0.05
         ],
-        "text": "Right glass",
-        "at": "wrong glass +1.2",
-        "until": "then they",
+        "text": "Where it belonged",
+        "at": "then they",
         "tone": "right",
-        "dx": 170,
-        "dy": -70
+        "dx": 150,
+        "dy": -90
        },
        {
         "on": {
@@ -8783,7 +10263,7 @@
          ]
         },
         "text": "Wrong place",
-        "at": "lens sits +0.6",
+        "at": "lens sits",
         "tone": "wrong",
         "dx": 170,
         "dy": 80
@@ -8791,7 +10271,7 @@
       ]
      },
      "note": "Drawing, not to scale. Based on NASA's 1990 failure report",
-     "pause": 0.8
+     "pause": 1.4
     },
     {
      "say": "It is one point three millimeters too far from the lower mirror.",
@@ -9009,7 +10489,12 @@
        },
        {
         "id": "lens",
-        "shape": "group"
+        "shape": "group",
+        "pos": [
+         0,
+         -0.36,
+         0
+        ]
        },
        {
         "id": "glass",
@@ -9102,38 +10587,27 @@
         ],
         "look": [
          0,
-         0.3,
+         0.1,
          0
         ],
         "lens": 42
        },
        {
-        "at": 0,
         "eye": [
-         0.8,
-         0.55,
-         3.7
+         0.7,
+         0.5,
+         3.6
         ],
         "look": [
          0,
-         -0.05,
+         -0.15,
          0
         ],
-        "for": 3
+        "at": 0,
+        "for": 3.4
        }
       ],
-      "moves": [
-       {
-        "part": "lens",
-        "at": "one point",
-        "for": 1.2,
-        "by": [
-         0,
-         -0.36,
-         0
-        ]
-       }
-      ],
+      "moves": [],
       "dims": [
        {
         "a": [
@@ -9147,7 +10621,7 @@
          0.1
         ],
         "text": "1.3 mm",
-        "at": "millimeters",
+        "at": "one point",
         "side": "left",
         "tone": "wrong"
        }
@@ -9160,7 +10634,7 @@
          0.05
         ],
         "text": "Where it belonged",
-        "at": "one point",
+        "at": 0.2,
         "tone": "right",
         "dx": 170,
         "dy": -70
@@ -9175,7 +10649,7 @@
          ]
         },
         "text": "Where it was",
-        "at": "too far",
+        "at": 0.6,
         "tone": "wrong",
         "dx": 180,
         "dy": 80
@@ -9197,16 +10671,17 @@
         "name": "Allowed",
         "value": 10,
         "label": "10 microns",
-        "at": "allowed",
-        "tone": "right"
+        "at": -0.5,
+        "tone": "right",
+        "for": 2.4
        },
        {
         "name": "Found",
         "value": 1300,
         "label": "1,300 microns",
-        "at": "this was",
+        "at": "microns +0.6",
         "tone": "wrong",
-        "for": 2.2
+        "for": 3.2
        }
       ]
      },
@@ -9772,6 +11247,21 @@
       "type": "scene",
       "parts": [
        {
+        "id": "l0",
+        "shape": "box",
+        "mat": "right",
+        "size": [
+         0.02,
+         3.2,
+         0.02
+        ],
+        "pos": [
+         -2.02,
+         0,
+         0.4
+        ]
+       },
+       {
         "id": "inv",
         "shape": "cyl",
         "mat": "steel",
@@ -9783,7 +11273,7 @@
          90
         ],
         "pos": [
-         0,
+         -6.5,
          0.7,
          0
         ]
@@ -9819,8 +11309,7 @@
          2.02,
          0,
          0.4
-        ],
-        "fade": 0
+        ]
        }
       ],
       "camera": [
@@ -9854,14 +11343,17 @@
       ],
       "moves": [
        {
-        "part": "cop",
-        "at": "an alloy",
-        "for": 0.6,
-        "fade": 1,
-        "sound": "none"
+        "part": "inv",
+        "at": -0.3,
+        "for": 1.7,
+        "pos": [
+         0,
+         0.7,
+         0
+        ]
        },
        {
-        "part": "l1",
+        "part": "cop",
         "at": "an alloy",
         "for": 0.6,
         "fade": 1,
@@ -10370,7 +11862,7 @@
         ],
         "profile": [
          [
-          0.56,
+          0.26,
           0.502
          ],
          [
@@ -10379,174 +11871,6 @@
          ],
          [
           1.5,
-          0.525
-         ],
-         [
-          0.56,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip0",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         160.0,
-         196.62
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.52,
-          0.502
-         ],
-         [
-          0.52,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip1",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         196.7,
-         233.28
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.55,
-          0.502
-         ],
-         [
-          0.55,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip2",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         233.3,
-         269.95
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.5800000000000001,
-          0.502
-         ],
-         [
-          0.5800000000000001,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip3",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         270.0,
-         306.62
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.52,
-          0.502
-         ],
-         [
-          0.52,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip4",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         306.7,
-         343.28
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.55,
-          0.502
-         ],
-         [
-          0.55,
-          0.525
-         ],
-         [
-          0.26,
-          0.525
-         ]
-        ],
-        "in": "cap"
-       },
-       {
-        "id": "chip5",
-        "shape": "lathe",
-        "mat": "black",
-        "sweep": [
-         343.3,
-         379.95
-        ],
-        "profile": [
-         [
-          0.26,
-          0.502
-         ],
-         [
-          0.5800000000000001,
-          0.502
-         ],
-         [
-          0.5800000000000001,
           0.525
          ],
          [
@@ -10928,9 +12252,9 @@
       "camera": [
        {
         "eye": [
-         -1.0,
-         2.9,
-         4.6
+         -2.8,
+         3.7,
+         6.6
         ],
         "look": [
          0,
@@ -10940,7 +12264,20 @@
         "lens": 42
        },
        {
-        "at": "shiny",
+        "eye": [
+         -0.9,
+         2.8,
+         4.2
+        ],
+        "look": [
+         0,
+         0.45,
+         0
+        ],
+        "at": 0,
+        "for": 3.4
+       },
+       {
         "eye": [
          0.4,
          2.2,
@@ -10951,10 +12288,10 @@
          0.45,
          0
         ],
+        "at": "shiny",
         "for": 2
        },
        {
-        "at": "above the",
         "eye": [
          -0.3,
          0.95,
@@ -10965,13 +12302,14 @@
          0.2,
          0
         ],
+        "at": "above the",
         "for": 1.8
        }
       ],
       "moves": [
        {
         "part": "gl",
-        "at": "shiny",
+        "at": "next to",
         "for": 0.6,
         "fade": 1
        }
@@ -11273,19 +12611,32 @@
       "camera": [
        {
         "eye": [
-         1.2,
-         2.4,
-         5
+         3.4,
+         3.4,
+         8.6
         ],
         "look": [
          0,
-         0.6,
+         1.2,
          0
         ],
         "lens": 42
        },
        {
-        "at": "easy to",
+        "eye": [
+         1.2,
+         2.2,
+         5.6
+        ],
+        "look": [
+         0,
+         0.7,
+         0
+        ],
+        "at": 0,
+        "for": 4.6
+       },
+       {
         "eye": [
          -0.6,
          1.7,
@@ -11296,19 +12647,52 @@
          0.5,
          0
         ],
+        "at": "easy to",
         "for": 3
        }
       ],
       "moves": [
        {
         "part": "beam",
+        "at": 0,
+        "for": 0.05,
+        "by": [
+         0,
+         2.4,
+         0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "beam",
+        "at": "investigators",
+        "for": 2.4,
+        "by": [
+         0,
+         -2.4,
+         0
+        ]
+       },
+       {
+        "part": "beam",
         "at": "easy to",
-        "for": 1.2,
+        "for": 0.5,
+        "by": [
+         0,
+         0.78,
+         0
+        ]
+       },
+       {
+        "part": "beam",
+        "at": "easy to +0.5",
+        "for": 0.7,
         "by": [
          0.4,
-         0.53,
+         -0.25,
          0.12
-        ]
+        ],
+        "sound": "none"
        }
       ],
       "rays": [
@@ -11364,7 +12748,14 @@
        }
       ]
      },
-     "note": "Drawing, not to scale. Based on NASA's 1990 failure report"
+     "note": "Drawing, not to scale. Based on NASA's 1990 failure report",
+     "heads": [
+      {
+       "text": "1990: the same test again",
+       "at": "in 1990",
+       "until": "the mistake"
+      }
+     ]
     },
     {
      "say": "And there was a moment that could have stopped it. When the team moved the lens to its new position, the screws ran out of travel. It did not fit.",
@@ -11468,9 +12859,9 @@
       "camera": [
        {
         "eye": [
-         -3.4,
-         2.8,
-         8.2
+         -6.5,
+         4.4,
+         12.5
         ],
         "look": [
          0,
@@ -11480,7 +12871,20 @@
         "lens": 42
        },
        {
-        "at": "screws",
+        "eye": [
+         -3.2,
+         2.7,
+         8.0
+        ],
+        "look": [
+         0,
+         0.6,
+         0
+        ],
+        "at": 0,
+        "for": 3.4
+       },
+       {
         "eye": [
          1.8,
          2.0,
@@ -11491,6 +12895,7 @@
          0.7,
          0
         ],
+        "at": "screws",
         "for": 2.6
        }
       ],
@@ -11638,11 +13043,11 @@
         "mat": "copper",
         "r": 0.34,
         "hole": 0.14,
-        "h": 0.62,
+        "h": 0.65,
         "pos": [
          -1.35,
-         0.915,
-         0.3
+         -5,
+         2.6
         ],
         "copies": {
          "n": 3,
@@ -11651,7 +13056,11 @@
           0,
           0
          ]
-        }
+        },
+        "sweep": [
+         -20,
+         200
+        ]
        }
       ],
       "camera": [
@@ -11687,36 +13096,34 @@
        {
         "part": "low",
         "at": 0,
-        "sound": "none",
         "for": 0.05,
         "by": [
          0,
-         -0.33,
+         -0.295,
          0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "spa",
+        "at": 0.35,
+        "for": 0.9,
+        "pos": [
+         -1.35,
+         0.9,
+         2.6
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "spa",
+        "at": 1.25,
+        "for": 0.6,
+        "pos": [
+         -1.35,
+         0.9,
+         0.3
         ]
-       },
-       {
-        "part": "spa",
-        "at": 0,
-        "sound": "none",
-        "for": 0.05,
-        "by": [
-         0,
-         0,
-         2.4
-        ],
-        "fade": 0
-       },
-       {
-        "part": "spa",
-        "at": "added",
-        "for": 1.3,
-        "by": [
-         0,
-         0,
-         -2.4
-        ],
-        "fade": 1
        }
       ],
       "labels": [
@@ -11727,7 +13134,7 @@
          0.4
         ],
         "text": "Spacers",
-        "at": "spacers",
+        "at": 1.7,
         "tone": "wrong",
         "dx": 130,
         "dy": 110
@@ -11742,7 +13149,7 @@
         ],
         "b": [
          -1.8,
-         0.54,
+         0.575,
          0.8
         ],
         "text": "Room",
@@ -11977,7 +13384,12 @@
        },
        {
         "id": "lens",
-        "shape": "group"
+        "shape": "group",
+        "pos": [
+         0,
+         -0.36,
+         0
+        ]
        },
        {
         "id": "glass",
@@ -12057,7 +13469,7 @@
         "id": "two",
         "shape": "group",
         "pos": [
-         0,
+         15,
          -1.9,
          0
         ]
@@ -12115,9 +13527,9 @@
       "camera": [
        {
         "eye": [
-         -3.5,
-         2.4,
-         14
+         -5.5,
+         3.6,
+         17
         ],
         "look": [
          0,
@@ -12127,7 +13539,20 @@
         "lens": 42
        },
        {
-        "at": "second device",
+        "eye": [
+         -3.0,
+         2.2,
+         13
+        ],
+        "look": [
+         0,
+         0.9,
+         0
+        ],
+        "at": 0,
+        "for": 3
+       },
+       {
         "eye": [
          1.6,
          0.4,
@@ -12138,32 +13563,20 @@
          -0.3,
          0
         ],
+        "at": "second device",
         "for": 3
        }
       ],
       "moves": [
        {
         "part": "two",
-        "at": 0,
-        "sound": "none",
-        "for": 0.05,
-        "by": [
-         5,
-         0,
-         0
-        ],
-        "fade": 0
-       },
-       {
-        "part": "two",
         "at": "second device",
-        "for": 1.8,
+        "for": 1.9,
         "by": [
-         -5,
+         -15,
          0,
          0
-        ],
-        "fade": 1
+        ]
        }
       ],
       "rays": [
@@ -12171,12 +13584,12 @@
         "pts": [
          [
           -0.094,
-          0.2,
+          -0.16,
           -0.0342
          ],
          [
           -0.1504,
-          0,
+          -0.36,
           -0.0547
          ],
          [
@@ -12199,12 +13612,12 @@
         "pts": [
          [
           -0.05,
-          0.2,
+          -0.16,
           -0.0866
          ],
          [
           -0.08,
-          0,
+          -0.36,
           -0.1386
          ],
          [
@@ -12227,12 +13640,12 @@
         "pts": [
          [
           0.05,
-          0.2,
+          -0.16,
           -0.0866
          ],
          [
           0.08,
-          0,
+          -0.36,
           -0.1386
          ],
          [
@@ -12255,12 +13668,12 @@
         "pts": [
          [
           0.094,
-          0.2,
+          -0.16,
           -0.0342
          ],
          [
           0.1504,
-          0,
+          -0.36,
           -0.0547
          ],
          [
@@ -12325,15 +13738,15 @@
         "says": "Straight stripes",
         "bend": 0,
         "tone": "right",
-        "at": 0.1
+        "at": -0.5
        },
        {
         "name": "What they saw",
         "says": "Curved, every time",
         "bend": 0.95,
-        "bendAt": 0.4,
+        "bendAt": -1.4,
         "tone": "wrong",
-        "at": 0.2,
+        "at": -0.5,
         "aside": "blamed"
        }
       ]
@@ -12364,7 +13777,12 @@
        },
        {
         "id": "L",
-        "shape": "group"
+        "shape": "group",
+        "pos": [
+         0,
+         6.5,
+         0
+        ]
        },
        {
         "id": "l1",
@@ -12437,8 +13855,21 @@
       "camera": [
        {
         "eye": [
-         -4,
-         1.5,
+         -6.5,
+         2.8,
+         14
+        ],
+        "look": [
+         0,
+         -0.6,
+         0
+        ],
+        "lens": 42
+       },
+       {
+        "eye": [
+         -3.2,
+         1.4,
          11
         ],
         "look": [
@@ -12446,10 +13877,10 @@
          -0.8,
          0
         ],
-        "lens": 42
+        "at": 0,
+        "for": 4.2
        },
        {
-        "at": "measured",
         "eye": [
          2.4,
          0.6,
@@ -12460,6 +13891,7 @@
          -1.0,
          0
         ],
+        "at": "measured",
         "for": 4
        }
       ],
@@ -12641,6 +14073,16 @@
       ],
       "moves": [
        {
+        "part": "L",
+        "at": "third test -0.3",
+        "for": 2.2,
+        "pos": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
         "part": "flaw",
         "at": "showed the",
         "for": 0.6,
@@ -12654,8 +14096,7 @@
          7,
          0.6,
          -2
-        ],
-        "fade": 1
+        ]
        }
       ],
       "labels": [
@@ -12696,26 +14137,23 @@
       1
      ],
      "show": {
-      "type": "list",
-      "title": "Did the test see the error?",
-      "items": [
+      "type": "stripes",
+      "disks": [
        {
-        "text": "The test they trusted",
-        "at": 0.3,
-        "mark": 0.9,
-        "ok": false
+        "name": "Second test",
+        "says": "It caught the error",
+        "bend": 0.95,
+        "bendAt": -1.4,
+        "tone": "wrong",
+        "at": -0.5
        },
        {
-        "text": "The second test",
-        "at": "accurate",
-        "mark": "both did",
-        "ok": true
-       },
-       {
-        "text": "The third test",
-        "at": "catch",
-        "mark": "both did +0.4",
-        "ok": true
+        "name": "Third test",
+        "says": "It caught the error",
+        "bend": -0.95,
+        "bendAt": -1.4,
+        "tone": "wrong",
+        "at": -0.5
        }
       ]
      },
@@ -12778,7 +14216,7 @@
         "shape": "cyl",
         "mat": "steel",
         "r": 1.33,
-        "hole": 1.2,
+        "hole": 1.17,
         "h": 0.1,
         "pos": [
          0,
@@ -12933,7 +14371,8 @@
          0.6,
          -1.98,
          0
-        ]
+        ],
+        "scale": 0.01
        },
        {
         "id": "cb",
@@ -12945,7 +14384,8 @@
          3.0,
          -1.98,
          0
-        ]
+        ],
+        "scale": 0.01
        }
       ],
       "camera": [
@@ -13024,36 +14464,51 @@
          1.28,
          0
         ]
+       },
+       {
+        "part": "ca",
+        "at": "would have",
+        "for": 0.12,
+        "scale": 1,
+        "sound": "none"
+       },
+       {
+        "part": "cb",
+        "at": "cost about",
+        "for": 0.12,
+        "scale": 1,
+        "sound": "none"
        }
       ],
       "labels": [
        {
         "on": [
-         1.35,
-         0.4,
-         0
+         1.2,
+         0.45,
+         0.3
         ],
         "text": "Cost of the optics",
-        "at": "would have +0.8",
+        "at": 7.9,
         "tone": "right",
         "dx": -60,
         "dy": -190
        },
        {
         "on": [
-         3.7,
-         0.4,
-         0
+         3.55,
+         0.45,
+         0.3
         ],
         "text": "Cost of one full test",
-        "at": "cost about +0.8",
+        "at": 8.35,
         "tone": "wrong",
         "dx": 40,
         "dy": -110
        }
       ]
      },
-     "note": "Drawing, not to scale. Comparison from NASA's 1990 report"
+     "note": "Drawing, not to scale. Comparison from NASA's 1990 report",
+     "pause": 1.2
     },
     {
      "say": "And there is one more detail. There was a second mirror. Kodak had polished a backup, and checked it with two different devices. The board had every reason to believe that it was right.",
@@ -13527,7 +14982,7 @@
          -0.4,
          0
         ],
-        "for": 1.6
+        "for": 1.4
        },
        {
         "at": "and a room",
@@ -13569,7 +15024,7 @@
        {
         "part": "ca",
         "at": "money",
-        "for": 1.8,
+        "for": 0.8,
         "h": 3.4,
         "by": [
          0,
@@ -13591,34 +15046,34 @@
       "labels": [
        {
         "on": [
-         -3.4,
-         0.6,
-         0
+         -3.5,
+         0.3,
+         0.3
         ],
-        "text": "Costs grew several times",
+        "text": "Costs grew",
         "at": "money +0.6",
-        "until": "late",
+        "until": "late +0.55",
         "tone": "wrong",
-        "dx": 120,
-        "dy": -60
+        "dx": 70,
+        "dy": -190
        },
        {
         "on": [
-         1.4,
-         0.1,
-         0
+         1.05,
+         0.65,
+         0.1
         ],
         "text": "Late",
-        "at": "late +0.3",
-        "until": "and a room",
+        "at": "late +0.6",
+        "until": "and a room +0.7",
         "tone": "wrong",
-        "dx": 130,
-        "dy": -70
+        "dx": 120,
+        "dy": -90
        },
        {
         "on": [
-         5.6,
-         0.4,
+         5.45,
+         0.5,
          0.5
         ],
         "text": "The test room",
@@ -13830,96 +15285,112 @@
         ],
         "profile": [
          [
-          0,
-          -1.0
+          0.35,
+          -0.9
          ],
          [
           3,
-          -1.0
+          -0.9
          ],
          [
           3.0,
-          0.732
+          0.18
          ],
          [
-          2.85,
-          0.492
+          2.8896,
+          0.1904
          ],
          [
-          2.7,
-          0.297
+          2.7792,
+          0.199
          ],
          [
-          2.55,
-          0.144
+          2.6688,
+          0.2058
          ],
          [
-          2.4,
-          0.026
+          2.5583,
+          0.2108
          ],
          [
-          2.25,
-          -0.061
+          2.4479,
+          0.214
          ],
          [
-          2.1,
-          -0.121
+          2.3375,
+          0.2154
          ],
          [
-          1.95,
-          -0.159
+          2.2271,
+          0.215
          ],
          [
-          1.8,
-          -0.179
+          2.1167,
+          0.2127
          ],
          [
-          1.65,
-          -0.184
+          2.0063,
+          0.2087
          ],
          [
-          1.5,
-          -0.177
+          1.8958,
+          0.2028
          ],
          [
-          1.35,
-          -0.162
+          1.7854,
+          0.1952
          ],
          [
-          1.2,
-          -0.141
+          1.675,
+          0.1857
          ],
          [
-          1.05,
-          -0.117
+          1.5646,
+          0.1744
          ],
          [
-          0.9,
-          -0.091
+          1.4542,
+          0.1613
          ],
          [
-          0.75,
-          -0.067
+          1.3438,
+          0.1464
          ],
          [
-          0.6,
-          -0.044
+          1.2333,
+          0.1297
          ],
          [
-          0.45,
-          -0.026
+          1.1229,
+          0.1112
          ],
          [
-          0.3,
-          -0.012
+          1.0125,
+          0.0911
          ],
          [
-          0.15,
-          -0.003
+          0.9021,
+          0.0723
          ],
          [
-          0.0,
-          0.0
+          0.7917,
+          0.0557
+         ],
+         [
+          0.6812,
+          0.0413
+         ],
+         [
+          0.5708,
+          0.029
+         ],
+         [
+          0.4604,
+          0.0188
+         ],
+         [
+          0.35,
+          0.0109
          ]
         ]
        },
@@ -13930,108 +15401,128 @@
         "r": 0.03,
         "pts": [
          [
-          0.0,
-          0.02,
+          0.35,
+          0.0309,
           0.03
          ],
          [
-          0.15,
-          0.017,
+          0.4604,
+          0.0388,
           0.03
          ],
          [
-          0.3,
-          0.008,
+          0.5708,
+          0.049,
           0.03
          ],
          [
-          0.45,
-          -0.006,
+          0.6812,
+          0.0613,
           0.03
          ],
          [
-          0.6,
-          -0.024,
+          0.7917,
+          0.0757,
           0.03
          ],
          [
-          0.75,
-          -0.047,
+          0.9021,
+          0.0923,
           0.03
          ],
          [
-          0.9,
-          -0.071,
+          1.0125,
+          0.1111,
           0.03
          ],
          [
-          1.05,
-          -0.097,
+          1.1229,
+          0.1312,
           0.03
          ],
          [
-          1.2,
-          -0.121,
+          1.2333,
+          0.1497,
           0.03
          ],
          [
-          1.35,
-          -0.142,
+          1.3438,
+          0.1664,
           0.03
          ],
          [
-          1.5,
-          -0.157,
+          1.4542,
+          0.1813,
           0.03
          ],
          [
-          1.65,
-          -0.164,
+          1.5646,
+          0.1944,
           0.03
          ],
          [
-          1.8,
-          -0.159,
+          1.675,
+          0.2057,
           0.03
          ],
          [
-          1.95,
-          -0.139,
+          1.7854,
+          0.2152,
           0.03
          ],
          [
-          2.1,
-          -0.101,
+          1.8958,
+          0.2228,
           0.03
          ],
          [
-          2.25,
-          -0.041,
+          2.0063,
+          0.2287,
           0.03
          ],
          [
-          2.4,
-          0.046,
+          2.1167,
+          0.2327,
           0.03
          ],
          [
-          2.55,
-          0.164,
+          2.2271,
+          0.235,
           0.03
          ],
          [
-          2.7,
-          0.317,
+          2.3375,
+          0.2354,
           0.03
          ],
          [
-          2.85,
-          0.512,
+          2.4479,
+          0.234,
+          0.03
+         ],
+         [
+          2.5583,
+          0.2308,
+          0.03
+         ],
+         [
+          2.6688,
+          0.2258,
+          0.03
+         ],
+         [
+          2.7792,
+          0.219,
+          0.03
+         ],
+         [
+          2.8896,
+          0.2104,
           0.03
          ],
          [
           3.0,
-          0.752,
+          0.2,
           0.03
          ]
         ]
@@ -14043,108 +15534,128 @@
         "r": 0.03,
         "pts": [
          [
-          -0.0,
-          0.02,
+          -0.35,
+          0.0309,
           0.03
          ],
          [
-          -0.15,
-          0.017,
+          -0.4604,
+          0.0388,
           0.03
          ],
          [
-          -0.3,
-          0.008,
+          -0.5708,
+          0.049,
           0.03
          ],
          [
-          -0.45,
-          -0.006,
+          -0.6812,
+          0.0613,
           0.03
          ],
          [
-          -0.6,
-          -0.024,
+          -0.7917,
+          0.0757,
           0.03
          ],
          [
-          -0.75,
-          -0.047,
+          -0.9021,
+          0.0923,
           0.03
          ],
          [
-          -0.9,
-          -0.071,
+          -1.0125,
+          0.1111,
           0.03
          ],
          [
-          -1.05,
-          -0.097,
+          -1.1229,
+          0.1312,
           0.03
          ],
          [
-          -1.2,
-          -0.121,
+          -1.2333,
+          0.1497,
           0.03
          ],
          [
-          -1.35,
-          -0.142,
+          -1.3438,
+          0.1664,
           0.03
          ],
          [
-          -1.5,
-          -0.157,
+          -1.4542,
+          0.1813,
           0.03
          ],
          [
-          -1.65,
-          -0.164,
+          -1.5646,
+          0.1944,
           0.03
          ],
          [
-          -1.8,
-          -0.159,
+          -1.675,
+          0.2057,
           0.03
          ],
          [
-          -1.95,
-          -0.139,
+          -1.7854,
+          0.2152,
           0.03
          ],
          [
-          -2.1,
-          -0.101,
+          -1.8958,
+          0.2228,
           0.03
          ],
          [
-          -2.25,
-          -0.041,
+          -2.0063,
+          0.2287,
           0.03
          ],
          [
-          -2.4,
-          0.046,
+          -2.1167,
+          0.2327,
           0.03
          ],
          [
-          -2.55,
-          0.164,
+          -2.2271,
+          0.235,
           0.03
          ],
          [
-          -2.7,
-          0.317,
+          -2.3375,
+          0.2354,
           0.03
          ],
          [
-          -2.85,
-          0.512,
+          -2.4479,
+          0.234,
+          0.03
+         ],
+         [
+          -2.5583,
+          0.2308,
+          0.03
+         ],
+         [
+          -2.6688,
+          0.2258,
+          0.03
+         ],
+         [
+          -2.7792,
+          0.219,
+          0.03
+         ],
+         [
+          -2.8896,
+          0.2104,
           0.03
          ],
          [
           -3.0,
-          0.752,
+          0.2,
           0.03
          ]
         ]
@@ -14168,96 +15679,112 @@
         ],
         "profile": [
          [
-          0.0,
-          0.04
+          0.35,
+          0.0509
          ],
          [
-          0.15,
-          0.037
+          0.4604,
+          0.0588
          ],
          [
-          0.3,
-          0.028
+          0.5708,
+          0.069
          ],
          [
-          0.45,
-          0.014
+          0.6812,
+          0.0813
          ],
          [
-          0.6,
-          -0.004
+          0.7917,
+          0.0957
          ],
          [
-          0.75,
-          -0.027
+          0.9021,
+          0.1123
          ],
          [
-          0.9,
-          -0.051
+          1.0125,
+          0.1311
          ],
          [
-          1.05,
-          -0.077
+          1.1229,
+          0.1512
          ],
          [
-          1.2,
-          -0.101
+          1.2333,
+          0.1697
          ],
          [
-          1.35,
-          -0.122
+          1.3438,
+          0.1864
          ],
          [
-          1.5,
-          -0.137
+          1.4542,
+          0.2013
          ],
          [
-          1.65,
-          -0.144
+          1.5646,
+          0.2144
          ],
          [
-          1.8,
-          -0.139
+          1.675,
+          0.2257
          ],
          [
-          1.95,
-          -0.119
+          1.7854,
+          0.2352
          ],
          [
-          2.1,
-          -0.081
+          1.8958,
+          0.2428
          ],
          [
-          2.25,
-          -0.021
+          2.0063,
+          0.2487
          ],
          [
-          2.4,
-          0.066
+          2.1167,
+          0.2527
          ],
          [
-          2.55,
-          0.184
+          2.2271,
+          0.255
          ],
          [
-          2.7,
-          0.337
+          2.3375,
+          0.2554
          ],
          [
-          2.85,
-          0.532
+          2.4479,
+          0.254
+         ],
+         [
+          2.5583,
+          0.2508
+         ],
+         [
+          2.6688,
+          0.2458
+         ],
+         [
+          2.7792,
+          0.239
+         ],
+         [
+          2.8896,
+          0.2304
          ],
          [
           3.0,
-          0.772
+          0.22
          ],
          [
           3,
-          1.0
+          0.8
          ],
          [
-          0,
-          1.0
+          0.35,
+          0.8
          ]
         ],
         "in": "op"
@@ -14269,108 +15796,128 @@
         "r": 0.03,
         "pts": [
          [
-          0.0,
-          0.06,
+          0.35,
+          0.0709,
           0.03
          ],
          [
-          0.15,
-          0.057,
+          0.4604,
+          0.0788,
           0.03
          ],
          [
-          0.3,
-          0.048,
+          0.5708,
+          0.089,
           0.03
          ],
          [
-          0.45,
-          0.034,
+          0.6812,
+          0.1013,
           0.03
          ],
          [
-          0.6,
-          0.016,
+          0.7917,
+          0.1157,
           0.03
          ],
          [
-          0.75,
-          -0.007,
+          0.9021,
+          0.1323,
           0.03
          ],
          [
-          0.9,
-          -0.031,
+          1.0125,
+          0.1511,
           0.03
          ],
          [
-          1.05,
-          -0.057,
+          1.1229,
+          0.1712,
           0.03
          ],
          [
-          1.2,
-          -0.081,
+          1.2333,
+          0.1897,
           0.03
          ],
          [
-          1.35,
-          -0.102,
+          1.3438,
+          0.2064,
           0.03
          ],
          [
-          1.5,
-          -0.117,
+          1.4542,
+          0.2213,
           0.03
          ],
          [
-          1.65,
-          -0.124,
+          1.5646,
+          0.2344,
           0.03
          ],
          [
-          1.8,
-          -0.119,
+          1.675,
+          0.2457,
           0.03
          ],
          [
-          1.95,
-          -0.099,
+          1.7854,
+          0.2552,
           0.03
          ],
          [
-          2.1,
-          -0.061,
+          1.8958,
+          0.2628,
           0.03
          ],
          [
-          2.25,
-          -0.001,
+          2.0063,
+          0.2687,
           0.03
          ],
          [
-          2.4,
-          0.086,
+          2.1167,
+          0.2727,
           0.03
          ],
          [
-          2.55,
-          0.204,
+          2.2271,
+          0.275,
           0.03
          ],
          [
-          2.7,
-          0.357,
+          2.3375,
+          0.2754,
           0.03
          ],
          [
-          2.85,
-          0.552,
+          2.4479,
+          0.274,
+          0.03
+         ],
+         [
+          2.5583,
+          0.2708,
+          0.03
+         ],
+         [
+          2.6688,
+          0.2658,
+          0.03
+         ],
+         [
+          2.7792,
+          0.259,
+          0.03
+         ],
+         [
+          2.8896,
+          0.2504,
           0.03
          ],
          [
           3.0,
-          0.792,
+          0.24,
           0.03
          ]
         ],
@@ -14383,112 +15930,398 @@
         "r": 0.03,
         "pts": [
          [
-          -0.0,
-          0.06,
+          -0.35,
+          0.0709,
           0.03
          ],
          [
-          -0.15,
-          0.057,
+          -0.4604,
+          0.0788,
           0.03
          ],
          [
-          -0.3,
-          0.048,
+          -0.5708,
+          0.089,
           0.03
          ],
          [
-          -0.45,
-          0.034,
+          -0.6812,
+          0.1013,
           0.03
          ],
          [
-          -0.6,
-          0.016,
+          -0.7917,
+          0.1157,
           0.03
          ],
          [
-          -0.75,
-          -0.007,
+          -0.9021,
+          0.1323,
           0.03
          ],
          [
-          -0.9,
-          -0.031,
+          -1.0125,
+          0.1511,
           0.03
          ],
          [
-          -1.05,
-          -0.057,
+          -1.1229,
+          0.1712,
           0.03
          ],
          [
-          -1.2,
-          -0.081,
+          -1.2333,
+          0.1897,
           0.03
          ],
          [
-          -1.35,
-          -0.102,
+          -1.3438,
+          0.2064,
           0.03
          ],
          [
-          -1.5,
-          -0.117,
+          -1.4542,
+          0.2213,
           0.03
          ],
          [
-          -1.65,
-          -0.124,
+          -1.5646,
+          0.2344,
           0.03
          ],
          [
-          -1.8,
-          -0.119,
+          -1.675,
+          0.2457,
           0.03
          ],
          [
-          -1.95,
-          -0.099,
+          -1.7854,
+          0.2552,
           0.03
          ],
          [
-          -2.1,
-          -0.061,
+          -1.8958,
+          0.2628,
           0.03
          ],
          [
-          -2.25,
-          -0.001,
+          -2.0063,
+          0.2687,
           0.03
          ],
          [
-          -2.4,
-          0.086,
+          -2.1167,
+          0.2727,
           0.03
          ],
          [
-          -2.55,
-          0.204,
+          -2.2271,
+          0.275,
           0.03
          ],
          [
-          -2.7,
-          0.357,
+          -2.3375,
+          0.2754,
           0.03
          ],
          [
-          -2.85,
-          0.552,
+          -2.4479,
+          0.274,
+          0.03
+         ],
+         [
+          -2.5583,
+          0.2708,
+          0.03
+         ],
+         [
+          -2.6688,
+          0.2658,
+          0.03
+         ],
+         [
+          -2.7792,
+          0.259,
+          0.03
+         ],
+         [
+          -2.8896,
+          0.2504,
           0.03
          ],
          [
           -3.0,
-          0.792,
+          0.24,
           0.03
          ]
         ],
         "in": "op"
+       },
+       {
+        "id": "need0",
+        "shape": "tube",
+        "mat": "right",
+        "r": 0.02,
+        "pts": [
+         [
+          0.35,
+          0.0309,
+          0.03
+         ],
+         [
+          0.4604,
+          0.0388,
+          0.03
+         ],
+         [
+          0.5708,
+          0.049,
+          0.03
+         ],
+         [
+          0.6812,
+          0.0613,
+          0.03
+         ],
+         [
+          0.7917,
+          0.0757,
+          0.03
+         ],
+         [
+          0.9021,
+          0.0923,
+          0.03
+         ],
+         [
+          1.0125,
+          0.1111,
+          0.03
+         ],
+         [
+          1.1229,
+          0.1321,
+          0.03
+         ],
+         [
+          1.2333,
+          0.1552,
+          0.03
+         ],
+         [
+          1.3438,
+          0.1805,
+          0.03
+         ],
+         [
+          1.4542,
+          0.208,
+          0.03
+         ],
+         [
+          1.5646,
+          0.2376,
+          0.03
+         ],
+         [
+          1.675,
+          0.2694,
+          0.03
+         ],
+         [
+          1.7854,
+          0.3034,
+          0.03
+         ],
+         [
+          1.8958,
+          0.3395,
+          0.03
+         ],
+         [
+          2.0063,
+          0.3778,
+          0.03
+         ],
+         [
+          2.1167,
+          0.4182,
+          0.03
+         ],
+         [
+          2.2271,
+          0.4609,
+          0.03
+         ],
+         [
+          2.3375,
+          0.5057,
+          0.03
+         ],
+         [
+          2.4479,
+          0.5526,
+          0.03
+         ],
+         [
+          2.5583,
+          0.6018,
+          0.03
+         ],
+         [
+          2.6688,
+          0.6531,
+          0.03
+         ],
+         [
+          2.7792,
+          0.7066,
+          0.03
+         ],
+         [
+          2.8896,
+          0.7622,
+          0.03
+         ],
+         [
+          3.0,
+          0.82,
+          0.03
+         ]
+        ]
+       },
+       {
+        "id": "need1",
+        "shape": "tube",
+        "mat": "right",
+        "r": 0.02,
+        "pts": [
+         [
+          -0.35,
+          0.0309,
+          0.03
+         ],
+         [
+          -0.4604,
+          0.0388,
+          0.03
+         ],
+         [
+          -0.5708,
+          0.049,
+          0.03
+         ],
+         [
+          -0.6812,
+          0.0613,
+          0.03
+         ],
+         [
+          -0.7917,
+          0.0757,
+          0.03
+         ],
+         [
+          -0.9021,
+          0.0923,
+          0.03
+         ],
+         [
+          -1.0125,
+          0.1111,
+          0.03
+         ],
+         [
+          -1.1229,
+          0.1321,
+          0.03
+         ],
+         [
+          -1.2333,
+          0.1552,
+          0.03
+         ],
+         [
+          -1.3438,
+          0.1805,
+          0.03
+         ],
+         [
+          -1.4542,
+          0.208,
+          0.03
+         ],
+         [
+          -1.5646,
+          0.2376,
+          0.03
+         ],
+         [
+          -1.675,
+          0.2694,
+          0.03
+         ],
+         [
+          -1.7854,
+          0.3034,
+          0.03
+         ],
+         [
+          -1.8958,
+          0.3395,
+          0.03
+         ],
+         [
+          -2.0063,
+          0.3778,
+          0.03
+         ],
+         [
+          -2.1167,
+          0.4182,
+          0.03
+         ],
+         [
+          -2.2271,
+          0.4609,
+          0.03
+         ],
+         [
+          -2.3375,
+          0.5057,
+          0.03
+         ],
+         [
+          -2.4479,
+          0.5526,
+          0.03
+         ],
+         [
+          -2.5583,
+          0.6018,
+          0.03
+         ],
+         [
+          -2.6688,
+          0.6531,
+          0.03
+         ],
+         [
+          -2.7792,
+          0.7066,
+          0.03
+         ],
+         [
+          -2.8896,
+          0.7622,
+          0.03
+         ],
+         [
+          -3.0,
+          0.82,
+          0.03
+         ]
+        ]
        }
       ],
       "camera": [
@@ -14554,41 +16387,68 @@
          -2.6,
          0
         ]
+       },
+       {
+        "part": "need0",
+        "at": "you can build -0.3",
+        "for": 0.6,
+        "fade": 0,
+        "sound": "none"
+       },
+       {
+        "part": "need1",
+        "at": "you can build -0.3",
+        "for": 0.6,
+        "fade": 0,
+        "sound": "none"
        }
       ],
       "labels": [
        {
         "on": [
-         2.4,
-         0.0,
+         2.93,
+         0.475,
          0.05
         ],
         "text": "The error",
-        "at": "wrong with",
-        "until": "exact opposite",
+        "at": "mirror was wrong",
+        "until": "you can build -0.3",
         "tone": "wrong",
-        "dx": 190,
-        "dy": 120
+        "dx": 110,
+        "dy": 130
        },
        {
         "on": {
          "part": "op",
          "off": [
           2.9,
-          0.7,
+          0.6,
           0.05
          ]
         },
         "text": "The exact opposite",
-        "at": "exact opposite",
+        "at": "the exact opposite +0.7",
         "tone": "right",
         "dx": 130,
         "dy": -110
+       },
+       {
+        "on": [
+         -2.7,
+         0.648,
+         0.05
+        ],
+        "text": "Shape it needed",
+        "at": "mirror was wrong +0.7",
+        "until": "if you know",
+        "tone": "right",
+        "dx": -90,
+        "dy": -150
        }
       ]
      },
      "note": "Drawing. The error is hugely exaggerated",
-     "pause": 1.1
+     "pause": 1.3
     },
     {
      "say": "A new main camera was already being made. Its designers put the correction inside it.",
@@ -14782,10 +16642,22 @@
         "tone": "gold",
         "dx": 60,
         "dy": -230
+       },
+       {
+        "on": [
+         1.85,
+         0.85,
+         0
+        ],
+        "text": "Light sensor",
+        "at": 6.2,
+        "dx": 70,
+        "dy": -120
        }
       ]
      },
-     "note": "Drawing, not to scale"
+     "note": "Drawing, not to scale",
+     "pause": 2.0
     },
     {
      "say": "But the other instruments needed help too. An engineer named James Crocker was in Germany, taking a shower, when he noticed the shower head. It slid on a rail, and it folded out on an arm.",
@@ -14798,10 +16670,10 @@
        {
         "id": "wall",
         "shape": "box",
-        "mat": "dark",
+        "mat": "water",
         "size": [
-         7,
-         7,
+         9,
+         8,
          0.1
         ],
         "pos": [
@@ -14811,15 +16683,91 @@
         ]
        },
        {
-        "id": "rail",
-        "shape": "cyl",
-        "mat": "steel",
-        "r": 0.06,
-        "h": 4.6,
+        "id": "ty",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         9,
+         0.025,
+         0.02
+        ],
         "pos": [
          0,
+         -3.6,
+         -0.64
+        ],
+        "copies": {
+         "n": 10,
+         "step": [
+          0,
+          0.8,
+          0
+         ]
+        }
+       },
+       {
+        "id": "tx",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.025,
+         8,
+         0.02
+        ],
+        "pos": [
+         -4,
          0,
+         -0.64
+        ],
+        "copies": {
+         "n": 11,
+         "step": [
+          0.8,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "rail",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 0.07,
+        "h": 5.0,
+        "pos": [
+         0,
+         0.2,
          0
+        ]
+       },
+       {
+        "id": "rt",
+        "shape": "box",
+        "mat": "silver",
+        "size": [
+         0.26,
+         0.2,
+         0.75
+        ],
+        "pos": [
+         0,
+         2.7,
+         -0.3
+        ]
+       },
+       {
+        "id": "rb",
+        "shape": "box",
+        "mat": "silver",
+        "size": [
+         0.26,
+         0.2,
+         0.75
+        ],
+        "pos": [
+         0,
+         -2.3,
+         -0.3
         ]
        },
        {
@@ -14827,7 +16775,7 @@
         "shape": "group",
         "pos": [
          0,
-         -0.6,
+         -0.4,
          0
         ]
        },
@@ -14836,38 +16784,79 @@
         "shape": "box",
         "mat": "steel",
         "size": [
-         0.3,
-         0.36,
-         0.3
+         0.34,
+         0.44,
+         0.34
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "s"
+       },
+       {
+        "id": "pin",
+        "shape": "cyl",
+        "mat": "steel",
+        "r": 0.09,
+        "h": 0.5,
+        "pos": [
+         0,
+         0,
+         0.4
+        ],
+        "turn": [
+         90,
+         0,
+         0
         ],
         "in": "s"
        },
        {
         "id": "arm",
         "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
         "turn": [
          0,
          0,
-         -80
+         6
         ],
         "in": "s"
        },
        {
         "id": "rod",
         "shape": "tube",
-        "mat": "steel",
-        "r": 0.05,
+        "mat": "silver",
+        "r": 0.07,
         "pts": [
          [
           0,
           0,
-          0.1
+          0.62
          ],
          [
-          1.3,
+          1.42,
           0,
-          0.1
+          0.62
          ]
+        ],
+        "in": "arm"
+       },
+       {
+        "id": "nk",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 0.12,
+        "h": 0.24,
+        "pos": [
+         1.42,
+         -0.05,
+         0.62
         ],
         "in": "arm"
        },
@@ -14875,54 +16864,190 @@
         "id": "hd",
         "shape": "cyl",
         "mat": "silver",
-        "r": 0.42,
-        "r2": 0.2,
-        "h": 0.24,
+        "r": 0.58,
+        "h": 0.2,
         "pos": [
          1.42,
-         -0.08,
-         0.1
+         -0.2,
+         0.62
+        ],
+        "r2": 0.2,
+        "in": "arm"
+       },
+       {
+        "id": "fc",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.5,
+        "h": 0.03,
+        "pos": [
+         1.42,
+         -0.31,
+         0.62
         ],
         "in": "arm"
        }
       ],
-      "camera": [
+      "rays": [
        {
-        "eye": [
-         -3.2,
-         1.2,
-         8.4
+        "in": "arm",
+        "pts": [
+         [
+          1.06,
+          -0.25,
+          0.62
+         ],
+         [
+          0.4299999999999999,
+          -3.6,
+          0.62
+         ]
         ],
-        "look": [
-         0.4,
-         0,
-         0
-        ],
-        "lens": 42
+        "at": "taking a",
+        "for": 0.9,
+        "until": "noticed",
+        "r": 0.012,
+        "tone": "right"
        },
        {
-        "at": "shower head",
-        "eye": [
-         2.2,
-         1.3,
-         7.0
+        "in": "arm",
+        "pts": [
+         [
+          1.22,
+          -0.25,
+          0.8200000000000001
+         ],
+         [
+          0.6699999999999999,
+          -3.6,
+          0.8999999999999999
+         ]
         ],
-        "look": [
-         0.5,
-         0.4,
-         0
+        "at": "taking a",
+        "for": 1.02,
+        "until": "noticed",
+        "r": 0.012,
+        "tone": "right"
+       },
+       {
+        "in": "arm",
+        "pts": [
+         [
+          1.42,
+          -0.25,
+          0.52
+         ],
+         [
+          0.97,
+          -3.6,
+          0.48
+         ]
         ],
-        "for": 3
+        "at": "taking a",
+        "for": 1.1400000000000001,
+        "until": "noticed",
+        "r": 0.012,
+        "tone": "right"
+       },
+       {
+        "in": "arm",
+        "pts": [
+         [
+          1.47,
+          -0.25,
+          0.9
+         ],
+         [
+          1.045,
+          -3.6,
+          1.012
+         ]
+        ],
+        "at": "taking a",
+        "for": 1.26,
+        "until": "noticed",
+        "r": 0.012,
+        "tone": "right"
+       },
+       {
+        "in": "arm",
+        "pts": [
+         [
+          1.6199999999999999,
+          -0.25,
+          0.74
+         ],
+         [
+          1.27,
+          -3.6,
+          0.788
+         ]
+        ],
+        "at": "taking a",
+        "for": 1.38,
+        "until": "noticed",
+        "r": 0.012,
+        "tone": "right"
+       },
+       {
+        "in": "arm",
+        "pts": [
+         [
+          1.7799999999999998,
+          -0.25,
+          0.62
+         ],
+         [
+          1.51,
+          -3.6,
+          0.62
+         ]
+        ],
+        "at": "taking a",
+        "for": 1.5,
+        "until": "noticed",
+        "r": 0.012,
+        "tone": "right"
+       },
+       {
+        "in": "arm",
+        "pts": [
+         [
+          1.3199999999999998,
+          -0.25,
+          0.37
+         ],
+         [
+          0.8200000000000001,
+          -3.6,
+          0.27
+         ]
+        ],
+        "at": "taking a",
+        "for": 1.62,
+        "until": "noticed",
+        "r": 0.012,
+        "tone": "right"
        }
       ],
       "moves": [
        {
+        "part": "arm",
+        "at": "noticed +0.3",
+        "for": 1.0,
+        "turn": [
+         0,
+         0,
+         -84
+        ]
+       },
+       {
         "part": "s",
         "at": "it slid",
-        "for": 1.3,
+        "for": 1.2,
         "by": [
          0,
-         1.8,
+         1.9,
          0
         ]
        },
@@ -14933,7 +17058,7 @@
         "turn": [
          0,
          0,
-         8
+         6
         ]
        }
       ],
@@ -14942,35 +17067,100 @@
         "on": {
          "part": "s",
          "off": [
-          0.1,
-          0.15,
+          -0.17,
+          0,
           0.1
          ]
         },
         "text": "Slides on a rail",
-        "at": "on a rail",
+        "at": "it slid",
         "tone": "right",
-        "dx": -170,
-        "dy": -60
+        "dx": -150,
+        "dy": -70
        },
        {
         "on": {
          "part": "arm",
          "off": [
           1.0,
-          0,
-          0.1
+          0.05,
+          0.62
          ]
         },
         "text": "Folds out",
-        "at": "folded out +0.4",
+        "at": "folded out",
         "tone": "right",
-        "dx": 130,
-        "dy": -130
+        "dx": 160,
+        "dy": -110
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         -5.0,
+         2.0,
+         12
+        ],
+        "look": [
+         0.4,
+         0,
+         0
+        ],
+        "lens": 42
+       },
+       {
+        "eye": [
+         -1.8,
+         0.7,
+         9.0
+        ],
+        "look": [
+         0.6,
+         0,
+         0
+        ],
+        "at": 0,
+        "for": 4.6
+       },
+       {
+        "eye": [
+         2.4,
+         0.9,
+         8.0
+        ],
+        "look": [
+         0.6,
+         -0.2,
+         0
+        ],
+        "at": "taking a",
+        "for": 3.4
+       },
+       {
+        "eye": [
+         1.6,
+         1.4,
+         8.0
+        ],
+        "look": [
+         0.5,
+         0.5,
+         0
+        ],
+        "at": "it slid",
+        "for": 2.6
        }
       ]
      },
-     "note": "Drawing"
+     "note": "Drawing",
+     "heads": [
+      {
+       "text": "James Crocker, engineer",
+       "at": "james",
+       "until": "when he"
+      }
+     ],
+     "pause": 1.1
     },
     {
      "say": "What if small mirrors could fold out in front of the instruments, just like that?",
@@ -15765,9 +17955,9 @@
       "camera": [
        {
         "eye": [
-         3.0,
-         0.8,
-         7.0
+         4.4,
+         1.4,
+         9.0
         ],
         "look": [
          0.6,
@@ -15777,119 +17967,156 @@
         "lens": 42
        },
        {
-        "at": "nickel",
         "eye": [
-         1.6,
-         0.5,
-         3.4
-        ],
-        "look": [
-         1.0,
-         0.1,
-         0
-        ],
-        "for": 2
-       },
-       {
-        "at": "swing",
-        "eye": [
-         -0.5,
-         1.0,
+         3.0,
+         0.8,
          7.2
         ],
         "look": [
-         0.7,
+         0.6,
+         0.1,
+         0.2
+        ],
+        "at": 0,
+        "for": 3.4
+       },
+       {
+        "eye": [
+         2.3,
+         1.1,
+         4.4
+        ],
+        "look": [
+         0.95,
+         0.6,
+         0.1
+        ],
+        "at": "about the size",
+        "for": 1.8
+       },
+       {
+        "eye": [
+         -0.5,
+         1.0,
+         7.4
+        ],
+        "look": [
+         0.8,
          0.1,
          0
         ],
-        "for": 2
+        "at": "swing",
+        "for": 1.8
        }
       ],
       "moves": [
        {
         "part": "h0",
-        "at": 0,
-        "sound": "none",
-        "for": 0.05,
+        "at": "five pairs +0.00",
+        "for": 1.2,
         "turn": [
          0,
          0,
-         70
+         52
         ]
        },
        {
         "part": "h1",
-        "at": 0,
-        "sound": "none",
-        "for": 0.05,
+        "at": "five pairs +0.12",
+        "for": 1.2,
         "turn": [
          0,
          0,
-         0
-        ]
+         52
+        ],
+        "sound": "none"
        },
        {
         "part": "h2",
-        "at": 0,
-        "sound": "none",
-        "for": 0.05,
+        "at": "five pairs +0.24",
+        "for": 1.2,
         "turn": [
          0,
          0,
-         70
-        ]
+         52
+        ],
+        "sound": "none"
        },
        {
         "part": "h3",
-        "at": 0,
-        "sound": "none",
-        "for": 0.05,
+        "at": "five pairs +0.36",
+        "for": 1.2,
         "turn": [
          0,
          0,
-         0
-        ]
+         52
+        ],
+        "sound": "none"
        },
        {
         "part": "h4",
-        "at": 0,
-        "sound": "none",
-        "for": 0.05,
+        "at": "five pairs +0.48",
+        "for": 1.2,
         "turn": [
          0,
          0,
-         70
-        ]
+         52
+        ],
+        "sound": "none"
        },
        {
         "part": "h0",
-        "at": "swing into",
-        "for": 1.0,
+        "at": "swing into +0.00",
+        "for": 0.9,
         "turn": [
          0,
          0,
          0
         ]
+       },
+       {
+        "part": "h1",
+        "at": "swing into +0.06",
+        "for": 0.9,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "sound": "none"
        },
        {
         "part": "h2",
-        "at": "swing into",
-        "for": 1.0,
+        "at": "swing into +0.12",
+        "for": 0.9,
         "turn": [
          0,
          0,
          0
-        ]
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "h3",
+        "at": "swing into +0.18",
+        "for": 0.9,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "sound": "none"
        },
        {
         "part": "h4",
-        "at": "swing into",
-        "for": 1.0,
+        "at": "swing into +0.24",
+        "for": 0.9,
         "turn": [
          0,
          0,
          0
-        ]
+        ],
+        "sound": "none"
        }
       ],
       "rays": [
@@ -16040,11 +18267,11 @@
          ]
         },
         "text": "Nickel-sized mirror",
-        "at": "nickel",
+        "at": "about the size",
         "until": "swing",
         "tone": "right",
-        "dx": 140,
-        "dy": -130
+        "dx": 170,
+        "dy": 60
        }
       ]
      },
@@ -16055,7 +18282,8 @@
        "until": "nickel"
       }
      ],
-     "note": "Drawing, not to scale. Simplified"
+     "note": "Drawing, not to scale. Simplified",
+     "pause": 1.0
     },
     {
      "say": "In December 1993, the shuttle Endeavour caught up with Hubble. Seven astronauts. Five spacewalks in five days. More than thirty five hours outside.",
@@ -16136,7 +18364,7 @@
         "shape": "cyl",
         "mat": "steel",
         "r": 1.33,
-        "hole": 1.2,
+        "hole": 1.17,
         "h": 0.1,
         "pos": [
          0,
@@ -16457,6 +18685,342 @@
          ]
         },
         "in": "sh"
+       },
+       {
+        "id": "u",
+        "shape": "group",
+        "pos": [
+         -11,
+         1.0,
+         2.2
+        ],
+        "turn": [
+         0,
+         30,
+         -20
+        ],
+        "scale": 1.0
+       },
+       {
+        "id": "ub",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         0.3,
+         0.42,
+         0.2
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "round": 0.3,
+        "in": "u"
+       },
+       {
+        "id": "up",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.3,
+         0.44,
+         0.14
+        ],
+        "pos": [
+         0,
+         0.02,
+         -0.17
+        ],
+        "in": "u"
+       },
+       {
+        "id": "uh",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.16,
+        "pos": [
+         0,
+         0.33,
+         0
+        ],
+        "in": "u"
+       },
+       {
+        "id": "uv",
+        "shape": "ball",
+        "mat": "gold",
+        "r": 0.125,
+        "pos": [
+         0,
+         0.33,
+         0.055
+        ],
+        "in": "u"
+       },
+       {
+        "id": "ua",
+        "shape": "tube",
+        "mat": "white",
+        "r": 0.055,
+        "pts": [
+         [
+          -0.18,
+          0.14,
+          0
+         ],
+         [
+          -0.32,
+          0.0,
+          0.14
+         ],
+         [
+          -0.2,
+          0.02,
+          0.34
+         ]
+        ],
+        "in": "u"
+       },
+       {
+        "id": "uc",
+        "shape": "tube",
+        "mat": "white",
+        "r": 0.055,
+        "pts": [
+         [
+          0.18,
+          0.14,
+          0
+         ],
+         [
+          0.34,
+          0.1,
+          0.12
+         ],
+         [
+          0.26,
+          0.2,
+          0.34
+         ]
+        ],
+        "in": "u"
+       },
+       {
+        "id": "ul",
+        "shape": "tube",
+        "mat": "white",
+        "r": 0.07,
+        "pts": [
+         [
+          -0.09,
+          -0.2,
+          0
+         ],
+         [
+          -0.11,
+          -0.42,
+          0.06
+         ],
+         [
+          -0.11,
+          -0.64,
+          -0.02
+         ]
+        ],
+        "in": "u"
+       },
+       {
+        "id": "um",
+        "shape": "tube",
+        "mat": "white",
+        "r": 0.07,
+        "pts": [
+         [
+          0.09,
+          -0.2,
+          0
+         ],
+         [
+          0.12,
+          -0.4,
+          0.1
+         ],
+         [
+          0.12,
+          -0.62,
+          0.04
+         ]
+        ],
+        "in": "u"
+       },
+       {
+        "id": "w",
+        "shape": "group",
+        "pos": [
+         3.4,
+         -5.0,
+         3.0
+        ],
+        "turn": [
+         0,
+         -30,
+         15
+        ],
+        "scale": 1.0
+       },
+       {
+        "id": "wb",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         0.3,
+         0.42,
+         0.2
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "round": 0.3,
+        "in": "w"
+       },
+       {
+        "id": "wp",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.3,
+         0.44,
+         0.14
+        ],
+        "pos": [
+         0,
+         0.02,
+         -0.17
+        ],
+        "in": "w"
+       },
+       {
+        "id": "wh",
+        "shape": "ball",
+        "mat": "white",
+        "r": 0.16,
+        "pos": [
+         0,
+         0.33,
+         0
+        ],
+        "in": "w"
+       },
+       {
+        "id": "wv",
+        "shape": "ball",
+        "mat": "gold",
+        "r": 0.125,
+        "pos": [
+         0,
+         0.33,
+         0.055
+        ],
+        "in": "w"
+       },
+       {
+        "id": "wa",
+        "shape": "tube",
+        "mat": "white",
+        "r": 0.055,
+        "pts": [
+         [
+          -0.18,
+          0.14,
+          0
+         ],
+         [
+          -0.32,
+          0.0,
+          0.14
+         ],
+         [
+          -0.2,
+          0.02,
+          0.34
+         ]
+        ],
+        "in": "w"
+       },
+       {
+        "id": "wc",
+        "shape": "tube",
+        "mat": "white",
+        "r": 0.055,
+        "pts": [
+         [
+          0.18,
+          0.14,
+          0
+         ],
+         [
+          0.34,
+          0.1,
+          0.12
+         ],
+         [
+          0.26,
+          0.2,
+          0.34
+         ]
+        ],
+        "in": "w"
+       },
+       {
+        "id": "wl",
+        "shape": "tube",
+        "mat": "white",
+        "r": 0.07,
+        "pts": [
+         [
+          -0.09,
+          -0.2,
+          0
+         ],
+         [
+          -0.11,
+          -0.42,
+          0.06
+         ],
+         [
+          -0.11,
+          -0.64,
+          -0.02
+         ]
+        ],
+        "in": "w"
+       },
+       {
+        "id": "wm",
+        "shape": "tube",
+        "mat": "white",
+        "r": 0.07,
+        "pts": [
+         [
+          0.09,
+          -0.2,
+          0
+         ],
+         [
+          0.12,
+          -0.4,
+          0.1
+         ],
+         [
+          0.12,
+          -0.62,
+          0.04
+         ]
+        ],
+        "in": "w"
        }
       ],
       "camera": [
@@ -16509,9 +19073,9 @@
         "at": 0.2,
         "for": 5.5,
         "pos": [
-         -1.7,
-         -1.5,
-         1.2
+         -2.5,
+         -1.8,
+         1.6
         ],
         "turn": [
          0,
@@ -16524,8 +19088,8 @@
         "at": "five spacewalks",
         "for": 6,
         "by": [
-         0.5,
-         0.35,
+         0.3,
+         0.2,
          0
         ]
        },
@@ -16543,6 +19107,60 @@
          60,
          10
         ]
+       },
+       {
+        "part": "u",
+        "at": "seven",
+        "for": 3.4,
+        "pos": [
+         -0.35,
+         1.75,
+         1.7
+        ],
+        "turn": [
+         0,
+         60,
+         -8
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "w",
+        "at": "seven +0.5",
+        "for": 3.4,
+        "pos": [
+         2.9,
+         0.2,
+         1.7
+        ],
+        "turn": [
+         0,
+         -50,
+         10
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "u",
+        "at": "more than",
+        "for": 4,
+        "by": [
+         0.15,
+         0.35,
+         0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "w",
+        "at": "more than",
+        "for": 4,
+        "by": [
+         -0.2,
+         0.25,
+         0
+        ],
+        "sound": "none"
        }
       ],
       "labels": [
@@ -16550,16 +19168,16 @@
         "on": {
          "part": "sh",
          "off": [
-          -0.6,
-          -0.6,
-          0.3
+          0,
+          3.3,
+          0
          ]
         },
         "text": "Endeavour",
         "at": "endeavour",
         "until": "seven",
-        "dx": -120,
-        "dy": -120
+        "dx": -150,
+        "dy": -130
        }
       ]
      },
@@ -16668,7 +19286,7 @@
         "shape": "cyl",
         "mat": "steel",
         "r": 1.33,
-        "hole": 1.2,
+        "hole": 1.17,
         "h": 0.1,
         "pos": [
          0,
@@ -16676,8 +19294,8 @@
          0
         ],
         "sweep": [
-         160,
-         380
+         158.5,
+         381.5
         ],
         "in": "tel"
        },
@@ -16818,36 +19436,489 @@
         "in": "tel"
        },
        {
-        "id": "cm",
-        "shape": "box",
-        "mat": "white",
-        "size": [
-         1.0,
-         0.5,
-         0.8
-        ],
+        "id": "mi",
+        "shape": "dish",
+        "mat": "mirror",
+        "r": 0.9,
+        "hole": 0.14,
+        "depth": 0.14,
+        "thick": 0.14,
         "pos": [
-         4.5,
-         -1.5,
-         1.4
+         0,
+         -0.72,
+         0
         ],
         "in": "tel"
        },
        {
         "id": "co",
+        "shape": "group",
+        "pos": [
+         -3.0,
+         -1.7,
+         2.3
+        ],
+        "scale": 0.36,
+        "in": "tel"
+       },
+       {
+        "id": "bench",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 0.5,
+        "h": 3.4,
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "co"
+       },
+       {
+        "id": "h0",
+        "shape": "group",
+        "pos": [
+         0.46,
+         -1.2,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar0",
         "shape": "box",
-        "mat": "gold",
+        "mat": "brass",
         "size": [
-         0.7,
          1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h0"
+       },
+       {
+        "id": "m10",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h0"
+       },
+       {
+        "id": "m20",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h0"
+       },
+       {
+        "id": "h1",
+        "shape": "group",
+        "pos": [
+         0.46,
+         -0.6,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar1",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h1"
+       },
+       {
+        "id": "m11",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h1"
+       },
+       {
+        "id": "m21",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h1"
+       },
+       {
+        "id": "h2",
+        "shape": "group",
+        "pos": [
+         0.46,
+         0.0,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar2",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h2"
+       },
+       {
+        "id": "m12",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h2"
+       },
+       {
+        "id": "m22",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h2"
+       },
+       {
+        "id": "h3",
+        "shape": "group",
+        "pos": [
+         0.46,
+         0.5999999999999999,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar3",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h3"
+       },
+       {
+        "id": "m13",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h3"
+       },
+       {
+        "id": "m23",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h3"
+       },
+       {
+        "id": "h4",
+        "shape": "group",
+        "pos": [
+         0.46,
+         1.2,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar4",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h4"
+       },
+       {
+        "id": "m14",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h4"
+       },
+       {
+        "id": "m24",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h4"
+       },
+       {
+        "id": "cm",
+        "shape": "group",
+        "pos": [
+         3.0,
+         -1.4,
+         2.3
+        ],
+        "scale": 0.2,
+        "in": "tel"
+       },
+       {
+        "id": "c_low",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         4.6,
+         0.14,
+         2.6
+        ],
+        "pos": [
+         0,
+         -1.0,
+         0
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_bk",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         4.6,
+         2,
+         0.12
+        ],
+        "pos": [
+         0,
+         0,
+         -1.3
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_lid",
+        "shape": "box",
+        "mat": "silver",
+        "size": [
+         4.6,
+         0.14,
+         2.6
+        ],
+        "pos": [
+         0,
+         1.05,
+         0
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_m1",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 0.5,
+        "h": 0.1,
+        "pos": [
+         1.6,
+         -0.1,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         70
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_cor",
+        "shape": "cyl",
+        "mat": "gold",
+        "r": 0.2,
+        "h": 0.08,
+        "pos": [
+         -0.9,
+         0.35,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -70
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_chip",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.1,
+         0.7,
          0.7
         ],
         "pos": [
-         -4.5,
-         -1.7,
-         1.4
+         1.9,
+         0.55,
+         0
         ],
-        "in": "tel"
+        "in": "cm"
        }
       ],
       "camera": [
@@ -16884,7 +19955,17 @@
        {
         "part": "cm",
         "at": "new camera",
-        "for": 1.4,
+        "for": 0.8,
+        "pos": [
+         0.45,
+         -1.4,
+         2.3
+        ]
+       },
+       {
+        "part": "cm",
+        "at": "new camera +0.8",
+        "for": 0.7,
         "pos": [
          0.45,
          -1.4,
@@ -16893,11 +19974,21 @@
        },
        {
         "part": "co",
-        "at": "costar",
-        "for": 1.4,
+        "at": 2.6,
+        "for": 0.8,
         "pos": [
-         -0.45,
-         -1.75,
+         -0.7,
+         -1.7,
+         2.3
+        ]
+       },
+       {
+        "part": "co",
+        "at": 3.4,
+        "for": 0.7,
+        "pos": [
+         -0.7,
+         -1.7,
          0.15
         ]
        },
@@ -16922,33 +20013,33 @@
         "on": {
          "part": "cm",
          "off": [
-          0.5,
-          0,
-          0.3
+          2.2,
+          -0.8,
+          1.2
          ]
         },
         "text": "New camera",
-        "at": "new camera",
-        "until": "they slid in costar",
+        "at": 1.7,
+        "until": 2.95,
         "tone": "right",
-        "dx": 130,
-        "dy": 100
+        "dx": 120,
+        "dy": 110
        },
        {
         "on": {
          "part": "co",
          "off": [
-          -0.35,
-          0,
+          -0.4,
+          -1.2,
           0.3
          ]
         },
         "text": "COSTAR",
-        "at": "costar",
-        "until": "let the",
+        "at": 3.05,
+        "until": 4.6,
         "tone": "gold",
-        "dx": -130,
-        "dy": 100
+        "dx": -110,
+        "dy": 110
        }
       ]
      },
@@ -17033,7 +20124,7 @@
         "id": "st",
         "shape": "ball",
         "mat": "light",
-        "r": 0.07,
+        "r": 0.1,
         "pos": [
          0,
          0.1,
@@ -17058,35 +20149,471 @@
          0
         ],
         "fade": 0
+       },
+       {
+        "id": "p1",
+        "shape": "group",
+        "pos": [
+         -11.5,
+         -1.45,
+         2.3
+        ]
+       },
+       {
+        "id": "p1e",
+        "shape": "ball",
+        "mat": "skin",
+        "r": 0.09,
+        "pos": [
+         -0.36,
+         0.92,
+         0.02
+        ],
+        "copies": {
+         "n": 2,
+         "step": [
+          0.72,
+          0,
+          0
+         ]
+        },
+        "in": "p1"
+       },
+       {
+        "id": "p1h",
+        "shape": "ball",
+        "mat": "skin",
+        "r": 0.34,
+        "pos": [
+         0,
+         0.92,
+         0
+        ],
+        "in": "p1"
+       },
+       {
+        "id": "p1r",
+        "shape": "ball",
+        "mat": "dark",
+        "r": 0.37,
+        "pos": [
+         0,
+         0.98,
+         0.07
+        ],
+        "in": "p1"
+       },
+       {
+        "id": "p1n",
+        "shape": "cyl",
+        "mat": "skin",
+        "r": 0.14,
+        "h": 0.3,
+        "pos": [
+         0,
+         0.55,
+         0
+        ],
+        "in": "p1"
+       },
+       {
+        "id": "p1b",
+        "shape": "lathe",
+        "mat": "cloth",
+        "profile": [
+         [
+          0,
+          -1.6
+         ],
+         [
+          0.62,
+          -1.6
+         ],
+         [
+          0.7,
+          0.05
+         ],
+         [
+          0.6,
+          0.3
+         ],
+         [
+          0.3,
+          0.46
+         ],
+         [
+          0,
+          0.5
+         ]
+        ],
+        "in": "p1"
+       },
+       {
+        "id": "p2",
+        "shape": "group",
+        "pos": [
+         11.5,
+         -1.45,
+         2.4
+        ]
+       },
+       {
+        "id": "p2e",
+        "shape": "ball",
+        "mat": "skin",
+        "r": 0.09,
+        "pos": [
+         -0.36,
+         0.92,
+         0.02
+        ],
+        "copies": {
+         "n": 2,
+         "step": [
+          0.72,
+          0,
+          0
+         ]
+        },
+        "in": "p2"
+       },
+       {
+        "id": "p2h",
+        "shape": "ball",
+        "mat": "skin",
+        "r": 0.34,
+        "pos": [
+         0,
+         0.92,
+         0
+        ],
+        "in": "p2"
+       },
+       {
+        "id": "p2r",
+        "shape": "ball",
+        "mat": "wood",
+        "r": 0.37,
+        "pos": [
+         0,
+         0.98,
+         0.07
+        ],
+        "in": "p2"
+       },
+       {
+        "id": "p2n",
+        "shape": "cyl",
+        "mat": "skin",
+        "r": 0.14,
+        "h": 0.3,
+        "pos": [
+         0,
+         0.55,
+         0
+        ],
+        "in": "p2"
+       },
+       {
+        "id": "p2b",
+        "shape": "lathe",
+        "mat": "grey",
+        "profile": [
+         [
+          0,
+          -1.6
+         ],
+         [
+          0.62,
+          -1.6
+         ],
+         [
+          0.7,
+          0.05
+         ],
+         [
+          0.6,
+          0.3
+         ],
+         [
+          0.3,
+          0.46
+         ],
+         [
+          0,
+          0.5
+         ]
+        ],
+        "in": "p2"
+       },
+       {
+        "id": "p3",
+        "shape": "group",
+        "pos": [
+         -12.6,
+         -1.45,
+         1.5
+        ]
+       },
+       {
+        "id": "p3e",
+        "shape": "ball",
+        "mat": "skin",
+        "r": 0.09,
+        "pos": [
+         -0.36,
+         0.92,
+         0.02
+        ],
+        "copies": {
+         "n": 2,
+         "step": [
+          0.72,
+          0,
+          0
+         ]
+        },
+        "in": "p3"
+       },
+       {
+        "id": "p3h",
+        "shape": "ball",
+        "mat": "skin",
+        "r": 0.34,
+        "pos": [
+         0,
+         0.92,
+         0
+        ],
+        "in": "p3"
+       },
+       {
+        "id": "p3r",
+        "shape": "ball",
+        "mat": "grey",
+        "r": 0.37,
+        "pos": [
+         0,
+         0.98,
+         0.07
+        ],
+        "in": "p3"
+       },
+       {
+        "id": "p3n",
+        "shape": "cyl",
+        "mat": "skin",
+        "r": 0.14,
+        "h": 0.3,
+        "pos": [
+         0,
+         0.55,
+         0
+        ],
+        "in": "p3"
+       },
+       {
+        "id": "p3b",
+        "shape": "lathe",
+        "mat": "orange",
+        "profile": [
+         [
+          0,
+          -1.6
+         ],
+         [
+          0.62,
+          -1.6
+         ],
+         [
+          0.7,
+          0.05
+         ],
+         [
+          0.6,
+          0.3
+         ],
+         [
+          0.3,
+          0.46
+         ],
+         [
+          0,
+          0.5
+         ]
+        ],
+        "in": "p3"
+       },
+       {
+        "id": "p4",
+        "shape": "group",
+        "pos": [
+         12.6,
+         -1.45,
+         1.5
+        ]
+       },
+       {
+        "id": "p4e",
+        "shape": "ball",
+        "mat": "skin",
+        "r": 0.09,
+        "pos": [
+         -0.36,
+         0.92,
+         0.02
+        ],
+        "copies": {
+         "n": 2,
+         "step": [
+          0.72,
+          0,
+          0
+         ]
+        },
+        "in": "p4"
+       },
+       {
+        "id": "p4h",
+        "shape": "ball",
+        "mat": "skin",
+        "r": 0.34,
+        "pos": [
+         0,
+         0.92,
+         0
+        ],
+        "in": "p4"
+       },
+       {
+        "id": "p4r",
+        "shape": "ball",
+        "mat": "dark",
+        "r": 0.37,
+        "pos": [
+         0,
+         0.98,
+         0.07
+        ],
+        "in": "p4"
+       },
+       {
+        "id": "p4n",
+        "shape": "cyl",
+        "mat": "skin",
+        "r": 0.14,
+        "h": 0.3,
+        "pos": [
+         0,
+         0.55,
+         0
+        ],
+        "in": "p4"
+       },
+       {
+        "id": "p4b",
+        "shape": "lathe",
+        "mat": "white",
+        "profile": [
+         [
+          0,
+          -1.6
+         ],
+         [
+          0.62,
+          -1.6
+         ],
+         [
+          0.7,
+          0.05
+         ],
+         [
+          0.6,
+          0.3
+         ],
+         [
+          0.3,
+          0.46
+         ],
+         [
+          0,
+          0.5
+         ]
+        ],
+        "in": "p4"
+       },
+       {
+        "id": "scan",
+        "shape": "box",
+        "mat": "right",
+        "size": [
+         2.36,
+         0.018,
+         0.02
+        ],
+        "pos": [
+         0,
+         0.92,
+         0.27
+        ],
+        "fade": 0
        }
       ],
       "camera": [
        {
         "eye": [
-         -3.6,
-         1.6,
-         8.4
+         -6.0,
+         2.8,
+         13
+        ],
+        "look": [
+         0,
+         -0.3,
+         0
+        ],
+        "lens": 42
+       },
+       {
+        "eye": [
+         -2.4,
+         1.4,
+         9.4
         ],
         "look": [
          0,
          -0.2,
          0
         ],
-        "lens": 42
+        "at": 0,
+        "for": 4.6
        },
        {
-        "at": "astronomers",
         "eye": [
-         0.5,
-         0.5,
-         3.6
+         0.6,
+         1.1,
+         8.8
         ],
         "look": [
          0,
-         0.08,
+         -0.25,
          0
         ],
-        "for": 5
+        "at": "astronomers",
+        "for": 3.4
+       },
+       {
+        "eye": [
+         0.2,
+         0.9,
+         7.2
+        ],
+        "look": [
+         0,
+         -0.2,
+         0
+        ],
+        "at": "the first",
+        "for": 2.6
        }
       ],
       "moves": [
@@ -17103,6 +20630,75 @@
         "for": 0.8,
         "fade": 1,
         "sound": "none"
+       },
+       {
+        "part": "p1",
+        "at": "astronomers +0",
+        "for": 1.7,
+        "by": [
+         9.9,
+         0,
+         0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "p2",
+        "at": "astronomers +0.15",
+        "for": 1.7,
+        "by": [
+         -9.85,
+         0,
+         0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "p3",
+        "at": "astronomers +0.35",
+        "for": 1.7,
+        "by": [
+         9.9,
+         0,
+         0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "p4",
+        "at": "astronomers +0.5",
+        "for": 1.7,
+        "by": [
+         -9.8,
+         0,
+         0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "scan",
+        "at": "crowd",
+        "for": 0.4,
+        "fade": 0.8,
+        "sound": "none"
+       },
+       {
+        "part": "scan",
+        "at": "crowd +0.2",
+        "for": 2.2,
+        "by": [
+         0,
+         -1.62,
+         0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "scan",
+        "at": "the first",
+        "for": 0.2,
+        "fade": 0,
+        "sound": "none"
        }
       ],
       "light": [
@@ -17112,7 +20708,14 @@
       ]
      },
      "note": "Drawing",
-     "pause": 0.8
+     "pause": 0.8,
+     "heads": [
+      {
+       "text": "December 18, 1993",
+       "at": "december",
+       "until": "astronomers"
+      }
+     ]
     },
     {
      "say": "It is a star. Just a star. One sharp point of light.",
@@ -17168,10 +20771,16 @@
        },
        {
         "id": "star",
-        "shape": "ball",
+        "shape": "cyl",
         "mat": "light",
         "r": 0.13,
-        "scale": 0.01
+        "scale": 0.01,
+        "pos": [
+         0,
+         0.035,
+         0
+        ],
+        "h": 0.02
        }
       ],
       "camera": [
@@ -17206,21 +20815,21 @@
       "moves": [
        {
         "part": "halo",
-        "at": "just a",
-        "for": 1.6,
-        "r": 0.3,
-        "fade": 0.5
+        "at": 0.25,
+        "for": 1.5,
+        "r": 0.2,
+        "fade": 0
        },
        {
         "part": "big",
-        "at": "just a",
-        "for": 1.6,
+        "at": 0.25,
+        "for": 1.5,
         "r": 0.46,
         "fade": 0
        },
        {
         "part": "star",
-        "at": "one sharp",
+        "at": 0.9,
         "for": 0.6,
         "scale": 1
        }
@@ -17260,7 +20869,7 @@
      "heads": [
       {
        "text": "Before",
-       "at": "before",
+       "at": "before -1.4",
        "until": "and after",
        "tone": "wrong"
       },
@@ -17353,7 +20962,7 @@
         "shape": "cyl",
         "mat": "steel",
         "r": 1.33,
-        "hole": 1.2,
+        "hole": 1.17,
         "h": 0.1,
         "pos": [
          0,
@@ -17361,8 +20970,8 @@
          0
         ],
         "sweep": [
-         160,
-         380
+         158.5,
+         381.5
         ],
         "in": "tel"
        },
@@ -17503,22 +21112,6 @@
         "in": "tel"
        },
        {
-        "id": "co",
-        "shape": "box",
-        "mat": "gold",
-        "size": [
-         0.7,
-         1.0,
-         0.7
-        ],
-        "pos": [
-         -0.45,
-         -1.75,
-         0.15
-        ],
-        "in": "tel"
-       },
-       {
         "id": "mi",
         "shape": "dish",
         "mat": "mirror",
@@ -17546,6 +21139,476 @@
         ],
         "fade": 0,
         "in": "tel"
+       },
+       {
+        "id": "co",
+        "shape": "group",
+        "pos": [
+         -0.7,
+         -1.7,
+         0.15
+        ],
+        "scale": 0.36,
+        "in": "tel"
+       },
+       {
+        "id": "bench",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 0.5,
+        "h": 3.4,
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "co"
+       },
+       {
+        "id": "h0",
+        "shape": "group",
+        "pos": [
+         0.46,
+         -1.2,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar0",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h0"
+       },
+       {
+        "id": "m10",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h0"
+       },
+       {
+        "id": "m20",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h0"
+       },
+       {
+        "id": "h1",
+        "shape": "group",
+        "pos": [
+         0.46,
+         -0.6,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar1",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h1"
+       },
+       {
+        "id": "m11",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h1"
+       },
+       {
+        "id": "m21",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h1"
+       },
+       {
+        "id": "h2",
+        "shape": "group",
+        "pos": [
+         0.46,
+         0.0,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar2",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h2"
+       },
+       {
+        "id": "m12",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h2"
+       },
+       {
+        "id": "m22",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h2"
+       },
+       {
+        "id": "h3",
+        "shape": "group",
+        "pos": [
+         0.46,
+         0.5999999999999999,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar3",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h3"
+       },
+       {
+        "id": "m13",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h3"
+       },
+       {
+        "id": "m23",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h3"
+       },
+       {
+        "id": "h4",
+        "shape": "group",
+        "pos": [
+         0.46,
+         1.2,
+         0.1
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "co"
+       },
+       {
+        "id": "ar4",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         1.0,
+         0.07,
+         0.12
+        ],
+        "pos": [
+         0.5,
+         0,
+         0
+        ],
+        "in": "h4"
+       },
+       {
+        "id": "m14",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.15,
+        "h": 0.04,
+        "pos": [
+         1.0,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         35
+        ],
+        "in": "h4"
+       },
+       {
+        "id": "m24",
+        "shape": "cyl",
+        "mat": "mirror",
+        "r": 0.11,
+        "h": 0.04,
+        "pos": [
+         0.66,
+         0.08,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ],
+        "in": "h4"
+       },
+       {
+        "id": "cm",
+        "shape": "group",
+        "pos": [
+         0.45,
+         -1.4,
+         0.15
+        ],
+        "scale": 0.2,
+        "in": "tel"
+       },
+       {
+        "id": "c_low",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         4.6,
+         0.14,
+         2.6
+        ],
+        "pos": [
+         0,
+         -1.0,
+         0
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_bk",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         4.6,
+         2,
+         0.12
+        ],
+        "pos": [
+         0,
+         0,
+         -1.3
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_lid",
+        "shape": "box",
+        "mat": "silver",
+        "size": [
+         4.6,
+         0.14,
+         2.6
+        ],
+        "pos": [
+         0,
+         1.05,
+         0
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_m1",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 0.5,
+        "h": 0.1,
+        "pos": [
+         1.6,
+         -0.1,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         70
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_cor",
+        "shape": "cyl",
+        "mat": "gold",
+        "r": 0.2,
+        "h": 0.08,
+        "pos": [
+         -0.9,
+         0.35,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -70
+        ],
+        "in": "cm"
+       },
+       {
+        "id": "c_chip",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.1,
+         0.7,
+         0.7
+        ],
+        "pos": [
+         1.9,
+         0.55,
+         0
+        ],
+        "in": "cm"
        }
       ],
       "camera": [
@@ -17561,6 +21624,20 @@
          0
         ],
         "lens": 42
+       },
+       {
+        "eye": [
+         1.2,
+         1.4,
+         8.6
+        ],
+        "look": [
+         0.1,
+         -0.4,
+         0
+        ],
+        "at": "by then",
+        "for": 3.6
        },
        {
         "at": "the mirror",
@@ -17580,13 +21657,78 @@
       "stars": true,
       "moves": [
        {
+        "part": "h0",
+        "at": 1.6,
+        "for": 0.7,
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "h1",
+        "at": 1.6,
+        "for": 0.7,
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "h2",
+        "at": 1.6,
+        "for": 0.7,
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "h3",
+        "at": 1.6,
+        "for": 0.7,
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "h4",
+        "at": 1.6,
+        "for": 0.7,
+        "turn": [
+         0,
+         0,
+         52
+        ],
+        "sound": "none"
+       },
+       {
         "part": "co",
-        "at": "brought costar",
-        "for": 2.4,
-        "by": [
-         -5.5,
-         -1.2,
-         3
+        "at": 2.5,
+        "for": 0.8,
+        "pos": [
+         -0.7,
+         -1.7,
+         2.4
+        ]
+       },
+       {
+        "part": "co",
+        "at": 3.3,
+        "for": 1.7,
+        "pos": [
+         -7,
+         -2.6,
+         4
         ]
        },
        {
@@ -17601,17 +21743,17 @@
         "on": {
          "part": "co",
          "off": [
-          -0.35,
-          0,
+          -0.4,
+          0.9,
           0.3
          ]
         },
         "text": "COSTAR",
-        "at": "costar",
-        "until": "by then",
+        "at": 1.0,
+        "until": 3.3,
         "tone": "gold",
-        "dx": -110,
-        "dy": -110
+        "dx": -150,
+        "dy": -60
        },
        {
         "on": {
@@ -17627,6 +21769,22 @@
         "tone": "wrong",
         "dx": 150,
         "dy": -90
+       },
+       {
+        "on": {
+         "part": "cm",
+         "off": [
+          2.2,
+          -0.8,
+          1.2
+         ]
+        },
+        "text": "Correction built in",
+        "at": "every instrument",
+        "until": "the mirror",
+        "tone": "right",
+        "dx": 150,
+        "dy": 110
        }
       ]
      },
@@ -17653,7 +21811,7 @@
         "says": "Wrong",
         "bend": 0,
         "tone": "right",
-        "at": "careless"
+        "at": -0.5
        },
        {
         "name": "Third test",
@@ -17771,11 +21929,11 @@
         "mat": "copper",
         "r": 0.34,
         "hole": 0.14,
-        "h": 0.62,
+        "h": 0.65,
         "pos": [
          -1.35,
-         0.915,
-         0.3
+         -5,
+         2.6
         ],
         "copies": {
          "n": 3,
@@ -17784,7 +21942,11 @@
           0,
           0
          ]
-        }
+        },
+        "sweep": [
+         -20,
+         200
+        ]
        }
       ],
       "camera": [
@@ -17834,47 +21996,55 @@
        {
         "part": "low",
         "at": 0,
-        "sound": "none",
         "for": 0.05,
         "by": [
          0,
-         -0.33,
+         -0.295,
          0
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "spa",
+        "at": 1.75,
+        "for": 0.9,
+        "pos": [
+         -1.35,
+         0.9,
+         2.6
+        ],
+        "sound": "none"
+       },
+       {
+        "part": "spa",
+        "at": 2.65,
+        "for": 0.6,
+        "pos": [
+         -1.35,
+         0.9,
+         0.3
         ]
        },
        {
         "part": "spa",
-        "at": 0,
-        "sound": "none",
-        "for": 0.05,
-        "by": [
-         0,
-         0,
-         2.0
-        ],
-        "fade": 0
+        "at": 3.3,
+        "for": 0.5,
+        "pos": [
+         -1.35,
+         0.9,
+         2.6
+        ]
        },
        {
         "part": "spa",
-        "at": "add a",
-        "for": 1.1,
-        "by": [
-         0,
-         0,
-         -2.0
+        "at": 3.8,
+        "for": 0.9,
+        "pos": [
+         -1.35,
+         -5,
+         2.6
         ],
-        "fade": 1
-       },
-       {
-        "part": "spa",
-        "at": "or you",
-        "for": 1.1,
-        "by": [
-         0,
-         0,
-         2.0
-        ],
-        "fade": 0
+        "sound": "none"
        }
       ]
      },
@@ -18028,7 +22198,7 @@
         "for": 0.05,
         "by": [
          0,
-         -4,
+         -4.4,
          0
         ]
        },
@@ -18038,7 +22208,7 @@
         "for": 3.4,
         "by": [
          0,
-         4,
+         4.4,
          0
         ]
        }
@@ -18058,10 +22228,29 @@
   }
  ],
  "thumb": {
-  "shot": 1,
+  "shot": 12,
   "words": "1.3 mm off",
   "tone": "wrong",
-  "at": 4.5
+  "at": 2.6,
+  "camera": [
+   {
+    "eye": [
+     -0.2,
+     0.75,
+     3.7
+    ],
+    "look": [
+     -0.75,
+     -0.12,
+     0
+    ],
+    "lens": 42
+   }
+  ],
+  "hide": [
+   "post0",
+   "arm0"
+  ]
  },
  "short": {
   "shots": [
@@ -18069,6 +22258,6 @@
    13
   ],
   "title": "Hubble was blurry because of a 1.3 mm mistake",
-  "description": "A chip of missing coating fooled a beam of light. The full story is on the channel. #space #hubble #engineering"
+  "description": "A chip of missing coating fooled a beam of light. The full story is on the channel. Pictures: NASA, STScI. #space #hubble #engineering"
  }
 }

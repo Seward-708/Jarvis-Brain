@@ -28,6 +28,10 @@ class Refused(ValueError):
     """Buffer answered and said no: nothing was sent."""
 
 
+class Unclear(Refused):
+    """Something stands in Buffer at that time, and I can not tell whether it is ours."""
+
+
 class Unsure(ValueError):
     """No clear answer: it may or may not have arrived."""
 
@@ -38,11 +42,11 @@ def use(n):
 
 
 @contextlib.contextmanager
-def alone():
+def alone(wait=True):
     f = meme.HERE/"work/publish.lock"
     f.parent.mkdir(exist_ok=True)
     with open(f, "w") as h:
-        fcntl.flock(h, fcntl.LOCK_EX)
+        fcntl.flock(h, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
         yield
 
 
@@ -61,7 +65,7 @@ def http(url, body, key, **headers):
     except urllib.error.HTTPError as e:
         t = e.read().decode(errors="replace").replace(key, "[key]")[:300]
         if e.code in (401, 403):
-            raise Refused("Buffer does not accept the key. Connect again on the Company page.")
+            raise Refused("Buffer does not accept the key. Connect again in Settings, Uploads and the team.")
         if e.code == 429:                              # the free plan has a limit per day: be quiet for a while, then go on by itself
             wait = e.headers.get("Retry-After") or ""
             KEYS.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -150,7 +154,7 @@ def save(i, p):
 
 def next_time():
     """The next free time of this channel. The current channel must be chosen with use()."""
-    taken = {plan(i).get("at") and when(plan(i)["at"]) for i in meme.ids()}
+    taken = {when(p["at"]) for i in meme.ids() for p in (plan(i), *(brain.read(meme.WORK/i/x, {}) for x in ("youtube.json", "youtube-short.json"))) if p.get("at")}
     for d in range(200):
         for t in times(meme.CHANNEL):
             day = now()+datetime.timedelta(days=d)
@@ -176,15 +180,32 @@ def time_of(text):
     return at.isoformat()
 
 
-def schedule(i, at):
-    """Called only with the owner's yes. The upload itself runs right after, in the background."""
+def has(i, site):
+    """Is this video at Buffer for this place, or may it be? A crash or a lost answer counts as yes."""
+    s = plan(i).get("sites", {}).get(site) or {}
+    return bool(s) and s["state"] != "stopped"
+
+
+def own(i):
+    """Its upright video goes to YouTube with the owner's own sign-in (youtube.py)."""
+    return (meme.WORK/i/"youtube-short.json").exists()
+
+
+def open_(i, skip=()):
+    """The places that Buffer can still take for this video."""
+    out = meme.posted(i)
+    return {s: c for s, c in targets(meme.CHANNEL).items() if s not in out and s not in skip and not (s == "youtube" and own(i))} if ready(meme.CHANNEL) else {}
+
+
+def schedule(i, at, skip=()):
+    """Called only with the owner's yes. The upload itself runs right after, in the background. skip: places that go another way."""
     if not meme.approved(i) or not (meme.READY/i).exists():
         raise ValueError("Not approved, or it changed after your yes.")
     if not ready(meme.CHANNEL):
         raise ValueError("Uploads are not connected yet.")
     if any(s.get("post") or s["state"] != "new" for s in plan(i).get("sites", {}).values()):
         raise ValueError("It is already planned. Stop that upload first.")
-    out = meme.posted(i); sites = {s: {"state": "new", "channel": c} for s, c in targets(meme.CHANNEL).items() if s not in out}
+    sites = {s: {"state": "new", "channel": c} for s, c in open_(i, skip).items()}
     if not sites:
         raise ValueError("It is already out everywhere Buffer can post for this channel.")
     save(i, {"at": at, "print": meme.fingerprint(i), "sites": sites})
@@ -223,16 +244,26 @@ def look_for(s, org, at, text):
     found = [e["node"] for e in d["posts"]["edges"]]
     same = next((x["id"] for x in found if (x["text"] or "").strip() == text), None)
     if found and not same:
-        raise Refused("I lost the answer, and Buffer has a post at that time that I do not recognise. Look in Buffer. Press Try again only if this video is not there.")
+        raise Unclear("I lost the answer, and Buffer has a post at that time that I do not recognise. Look in Buffer. Press Try again only if this video is not there.")
     return same
 
 
 def send(i, say):
     p = plan(i)
+    if own(i) and p["sites"].get("youtube", {}).get("state") == "new":      # it goes up with the own sign-in: never twice
+        p["sites"].pop("youtube")
+        if not p["sites"]: (meme.WORK/i/"publish.json").unlink(missing_ok=True); return
+        save(i, p)
     if not any(s["state"] in ("new", "sending") or s["state"] == "planned" and when(p["at"]) > now() for s in p["sites"].values()):
         return
     if meme.fingerprint(i) != p["print"] or not meme.approved(i):
-        stop(i); say(f"{i} changed after your yes, so I stopped its upload."); return
+        try: stop(i)
+        except ValueError as e:
+            if not p.get("told_stop"):
+                if plan(i): save(i, {**plan(i), "told_stop": True})
+                say(f"{i}: {e}")
+            return
+        say(f"{i} {'changed after your yes' if (meme.WORK/i/'approval.json').exists() else 'has no yes any more'}, so I stopped its upload."); return
     orgs = {a["id"]: a["org"] for a in brain.read(ACCOUNTS, [])}
     for site, s in p["sites"].items():
         if s["state"] not in ("new", "sending"):
@@ -243,7 +274,7 @@ def send(i, say):
                 raise Refused("That account is no longer connected.")
             text = body(i, {**s, "site": site}, p["at"], "")["text"]
             if s["state"] == "sending":
-                if time.time()-s.get("tried", 0) < 120:
+                if time.time()-s.get("tried", 0) < 900:
                     continue                            # a slow answer may still arrive there: look a little later
                 s["post"] = look_for(s, org, s.get("at") or p["at"], text)
                 s["state"] = "planned" if s["post"] else "new"; save(i, p)
@@ -262,7 +293,7 @@ def send(i, say):
                 s.update(state="planned", post=r["post"]["id"])
             s.pop("why", None)
         except Refused as e:
-            s.update(state="error", why=str(e)); say(f"{LABEL[site]} did not take {i}: {e}")
+            s.update(state="error", why=str(e), unclear=isinstance(e, Unclear)); say(f"{LABEL[site]} did not take {i}: {e}")
         except Unsure as e:
             s["why"] = str(e)                              # the state stays; the next round looks again
         save(i, p)
@@ -293,7 +324,8 @@ def check(i, say):
         s["read"] = time.time()
         if r["status"] == "sent":
             if s["state"] != "out":
-                meme.mark_posted(i, site)
+                if (meme.READY/i).exists(): meme.mark_posted(i, site)
+                else: brain.write(meme.WORK/i/"posted.json", {**meme.posted(i), site: str(datetime.date.today())})      # its yes was taken back too late
                 say(f"{i} is out on {LABEL[site]}. {r.get('externalLink') or ''}".strip())
             s.update(state="out", link=r.get("externalLink"), read=time.time(), stats={x["type"]: x["value"] for x in r.get("metrics") or []})
             s.pop("why", None)
@@ -305,23 +337,36 @@ def stop(i):
     """Takes a planned upload back, on both places. What is already public must be deleted by the owner on the site itself."""
     p, left = plan(i), []
     orgs = {a["id"]: a["org"] for a in brain.read(ACCOUNTS, [])}
+    bad, look = [], []
     for site, s in p.get("sites", {}).items():
-        if s["state"] == "sending":
-            s["post"] = look_for(s, orgs.get(s["channel"]), s.get("at") or p["at"], body(i, {**s, "site": site}, p["at"], "")["text"])
-        if s["state"] == "out":
-            left.append(LABEL[site]); continue
-        if s.get("post") and s["state"] != "error":
-            r = gql(ASK, {"i": {"id": s["post"]}})["post"]
-            if r["status"] in ("sent", "sending"):
-                left.append(LABEL[site]); continue
-            r = gql("mutation($i: DeletePostInput!) { deletePost(input: $i) { __typename ... on VoidMutationError { message } } }", {"i": {"id": s["post"]}})["deletePost"]
-            if r["__typename"] != "DeletePostSuccess":
-                raise ValueError(f"Buffer did not stop it: {r.get('message')}")
-        s.update(state="stopped", post=None)
-        save(i, p)
+        if s.get("unclear") and s["state"] == "error": look.append(LABEL[site])
+        try: stop_one(i, p, site, s, orgs, left)
+        except (ValueError, OSError, KeyError, TypeError) as e:      # one place that does not answer never keeps the other one planned
+            s["why"] = f"NOT stopped yet: {e}" if isinstance(e, ValueError) else "NOT stopped yet."; save(i, p); bad.append(f"{LABEL[site]} is NOT stopped yet, and it can still go out at its time. {e} To be sure, delete it in Buffer.")
+    if bad: raise ValueError(" ".join(bad)+(f" It is already out on {' and '.join(left)}." if left else ""))
     if left:
         raise ValueError(f"It is already out on {' and '.join(left)}. Delete it there yourself if you do not want it.")
     (meme.WORK/i/"publish.json").unlink(missing_ok=True)
+    if look: raise ValueError(f"Stopped here. But in Buffer there is a post for {' and '.join(look)} at that time that I do not recognise. Look in Buffer, and delete it there if it is this video.")
+
+
+def stop_one(i, p, site, s, orgs, left):
+        if s["state"] == "stopped": return
+        if s["state"] == "sending":
+            try: s["post"] = look_for(s, orgs.get(s["channel"]), s.get("at") or p["at"], body(i, {**s, "site": site}, p["at"], "")["text"])
+            except Unclear: s["post"] = None; s["unclear"] = True; raise Unsure("Buffer has a post at that time that I do not recognise.")
+            if not s["post"] and time.time()-s.get("tried", 0) < 900: raise Unsure("Its answer was lost, and Buffer does not show the post yet. I look again in a quarter of an hour.")
+        if s["state"] == "out":
+            left.append(LABEL[site]); return
+        if s.get("post") and s["state"] != "error":
+            r = gql(ASK, {"i": {"id": s["post"]}})["post"]
+            if r["status"] in ("sent", "sending"):
+                left.append(LABEL[site]); return
+            r = gql("mutation($i: DeletePostInput!) { deletePost(input: $i) { __typename ... on VoidMutationError { message } } }", {"i": {"id": s["post"]}})["deletePost"]
+            if r["__typename"] != "DeletePostSuccess":
+                raise ValueError(f"Buffer did not stop it: {r.get('message')}")
+        s.update(state="stopped", post=None); s.pop("why", None)
+        save(i, p)
 
 
 def again(i):

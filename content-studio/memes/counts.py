@@ -91,6 +91,7 @@ def match(got, videos, site):
     """Which of our videos is this? By its link, else by its words."""
     low = lambda t: re.sub(r"\W+", " ", str(t or "").lower()).strip()
     for v in videos:
+        if got["id"] in str((v.get({"film": "yt", "youtube": "ys"}.get(site, "")) or {}).get("link") or ""): return v["id"]      # it went up with the owner's own sign-in
         if got["id"] in str((((v.get("plan") or {}).get("sites") or {}).get(site) or {}).get("link") or ""): return v["id"]
     t = low(got["text"])
     for v in videos:

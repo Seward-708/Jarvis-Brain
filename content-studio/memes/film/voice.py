@@ -16,5 +16,5 @@ if __name__ == "__main__":
         y = level(y)
         size = [max(1.0, len(re.sub(r"[ˈˌː ]", "", k.tokenizer.phonemize(re.sub(r"[^\w'’.%-]", "", w) or "a", lang)))+.6) for w in x["text"].split()]
         sf.write(x["out"], y, SR)
-        Path(x["out"]).with_suffix(".json").write_text(json.dumps({"dur": len(y)/SR, "words": times(x["text"], y, size)}, ensure_ascii=False))
+        part = Path(x["out"]).with_suffix(".part"); part.write_text(json.dumps({"dur": len(y)/SR, "words": times(x["text"], y, size)}, ensure_ascii=False)); part.replace(part.with_suffix(".json"))      # complete or not there
         print("voice", x["out"], flush=True)

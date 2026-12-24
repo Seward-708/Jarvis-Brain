@@ -89,7 +89,7 @@ def chosen(i):
 
 
 def choose(i, n, seed):
-    (meme.WORK/i/"needs-you").unlink(missing_ok=True)
+    (meme.WORK/i/"needs-you").unlink(missing_ok=True); (meme.WORK/i/"tries.json").unlink(missing_ok=True)
     c = chosen(i)
     c.pop(str(n), None) if seed is None else c.update({str(n): seed})
     f = meme.WORK/i/"scenes.json"
@@ -360,6 +360,14 @@ def idea(thought, say=print):
     return i
 
 
+def patient(work, say, pause=1800):
+    """A used up Claude plan or too little memory is no fault of the video. The line waits and goes on, it does not lose one video after the other."""
+    import brain
+    while True:
+        try: return work()
+        except (brain.Tired, meme.Later) as e: say(f"{str(e).rstrip('.')}. I go on by myself in {pause//60} minutes."); time.sleep(pause)
+
+
 def finish(i, say=print):
     """Does nothing when someone else on the team finished exactly this video while we waited for the Mac."""
     if meme.load(i).get("kind") == "film":
@@ -398,7 +406,7 @@ def until_good(i, say=print, rounds=3):
             break
         say(f"Scene {n} is too hard to show. Writing it in a simpler way.")
         brain.change("story", i, f"Only scene {n} must change. The video model failed {len(bad)} times on it. What went wrong: {' / '.join(bad)[:900]}. Show the same moment with a simpler, bigger, slower action, or show its result. Keep the joke and leave the other scenes alone.", say, note=False, only=n)
-    (meme.WORK/i/"needs-you").touch()
+    meme.needs_owner(i, "; ".join(bad))
     say("I could not make this one well enough.")
     return False
 
@@ -480,10 +488,13 @@ if __name__ == "__main__":
         try:
             if o.cmd == "better":
                 import brain
-                brain.change("story", o.id, o.wish, out)
-            i = idea(" ".join(o.thought.split()), out) if o.cmd == "idea" else o.id
-            lock = hold(i, out)
-            sys.exit(0 if finish(i, out) else 3)
+                patient(lambda: brain.change("story", o.id, o.wish, out), out)
+            i = patient(lambda: idea(" ".join(o.thought.split()), out), out) if o.cmd == "idea" else o.id
+            if o.cmd == "finish" and meme.load(i).get("kind") == "film":      # the others in the line do not have to wait for a video that is being made anyway
+                lock = claim(i)
+                if not lock: out("The team is making this video already."); sys.exit(0)
+            else: lock = hold(i, out)
+            sys.exit(0 if patient(lambda: finish(i, out), out) else 3)
         except (RuntimeError, subprocess.TimeoutExpired) as e:
             meme.die(str(e))
     m = meme.load(o.id)

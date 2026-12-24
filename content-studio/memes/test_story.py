@@ -38,7 +38,9 @@ else:
 class Story(unittest.TestCase):
     def setUp(self):
         self.t = Path(tempfile.mkdtemp()); self.m = self.t/"studio/memes"
-        shutil.copytree(HERE, self.m, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
+        shutil.copytree(HERE, self.m, ignore=shutil.ignore_patterns("work", "brain", ".ownvoice", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
+        for f in (self.m/"queue").glob("*.json"):              # only in this copy: the owner's own videos must not change the test
+            if f.stem not in {"bank-account", "boss-walks-by", "friday-459", "job-interview", "last-day", "meeting", "quick-question"}: f.unlink()
         for n, code in (("ltx", LTX), ("claude", CLAUDE)):
             (self.t/n).write_text(code); (self.t/n).chmod(0o755)
         (self.m/"config.local.json").write_text(json.dumps({"ltx": str(self.t/"ltx"), "reviewer": str(self.t/"claude"), "model": "/m"}))

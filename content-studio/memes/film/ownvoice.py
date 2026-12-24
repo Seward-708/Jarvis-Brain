@@ -28,5 +28,5 @@ if __name__ == "__main__":
         z = resample_poly(y, 1, sr//SR) if sr != SR else y                       # the times are found in a smaller copy, the film gets the full sound
         size = [max(1.0, len(re.sub(r"[^a-z]", "", w.lower()))*.8+3.2*len(re.sub(r"\D", "", w))+1) for w in x["text"].split()]
         sf.write(x["out"], y, sr)
-        Path(x["out"]).with_suffix(".json").write_text(json.dumps({"dur": len(y)/sr, "words": times(x["text"], z, size)}, ensure_ascii=False))
+        part = Path(x["out"]).with_suffix(".part"); part.write_text(json.dumps({"dur": len(y)/sr, "words": times(x["text"], z, size)}, ensure_ascii=False)); part.replace(part.with_suffix(".json"))      # complete or not there
         print("voice", x["out"], flush=True)

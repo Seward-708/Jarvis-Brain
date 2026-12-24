@@ -14,7 +14,7 @@
 A film is queue/ID.json with "kind": "film". film/WRITE.md says how it is written. Add --channel NAME for another channel.
 It never approves or posts anything.
 """
-import argparse, collections, copy, hashlib, http.server, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
+import argparse, collections, contextlib, copy, hashlib, http.server, itertools, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 from pathlib import Path
 import brands, meme
 
@@ -22,12 +22,19 @@ KIT, VENV, FPS, BIG, TALL = meme.HERE/"film", meme.HERE/".film", 30, (1920, 1080
 VOICE_FILES = {"kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5", "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"}
 VOICE_FROM = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 PHOTO_HOSTS = ("images-assets.nasa.gov", "images-api.nasa.gov", "science.nasa.gov", "www.nasa.gov", "assets.science.nasa.gov", "upload.wikimedia.org", "ntrs.nasa.gov")
+BUSY = (429, 500, 502, 503, 504)      # a site says: not now
 CUES = ("at", "until", "cut", "lit", "mark", "aside", "bendAt", "textAt")
-SHAPES = {"group": (), "box": ("size",), "ball": ("r",), "cyl": ("r", "h"), "ring": ("r", "w"), "lathe": ("profile",), "dish": ("r", "depth", "thick"), "lens": ("r", "thick"), "tube": ("pts", "r"), "spring": ("r", "h", "w", "turns")}
-MATS = "steel brass silver mirror gold copper black dark white grey glass orange concrete rock wood water earth moon skin cloth paper right wrong light".split()
+SHAPES = {"group": (), "box": ("size",), "ball": ("r",), "cyl": ("r", "h"), "ring": ("r", "w"), "lathe": ("profile",), "dish": ("r", "depth", "thick"), "lens": ("r", "thick"), "tube": ("pts", "r"), "spring": ("r", "h", "w", "turns"), "strip": ("size",), "bag": ("size",), "person": (), "hand": ()}
+_LOOKS = {"wear": ("shirt", "suit", "coat", "worker", "crew", "astronaut"), "skin": ("light", "tan", "brown", "dark")}
+FOLK = {"person": {**_LOOKS, "pose": ("stand", "sit", "kneel", "float"), "hair": ("short", "bob", "bald"), "tone": ("dark", "brown", "grey", "blond", "red"), "hat": ("none",)},      # the same names as in people.js
+        "hand": {**_LOOKS, "pose": ("flat", "grip", "point", "push"), "side": ("left", "right")}}
+SIDES = ("left", "right", "bottom", "top", "back", "front")      # a box can be open at any of them
+AIMS = {"left", "right", "look"}      # places for the hands and the eyes of a person
+MATS = "steel brass silver mirror gold copper black dark white grey glass orange concrete rock wood water earth moon skin cloth linen paper plastic right wrong light".split()
 NEEDS = {"scene": ("parts", "camera"), "photo": ("img",), "share": ("n", "whole", "big", "small", "cut", "lit"), "stripes": ("disks",), "sizes": ("title", "items"), "graph": ("title", "x", "y", "lines"),
          "time": ("title", "from", "to", "events"), "list": ("title", "items"), "number": ("value", "text", "at"), "quote": ("text", "who"), "stage": ("place", "cast"), "map": ("view",)}
-MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag"}
+MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "twist", "rise", "suck", "crumple", "swing", *AIMS}
+BENDS = {"twist", "rise"}      # only a strip can do that
 
 
 TOON = ("cartoon.js", "cartoon/parts.json", "cartoon/land.json")      # the cartoon stage
@@ -37,8 +44,10 @@ TOON = ("cartoon.js", "cartoon/parts.json", "cartoon/land.json")      # the cart
 STAGE = {"place": "wall hills camp sea shore ice farm forest room palace city venice desert mountains blank".split(), "sky": "day rain dusk night snow mist".split(), "who": "hero man woman goose sheep".split(),
          "wear": "roman tunic viking clerk venetian builder peasant soldier emperor king chief scholar sailor modern".split(), "face": "calm proud happy scared scream shocked sad angry sneaky tired thinking".split(),
          "arm": "rest heart out up hip think shrug point carry cover salute wave".split(), "hold": "spear torch flag".split(),
-         "what": "crate barrel sack scroll letter fire tent socks pants coins coin stone pebble block shield sword shovel bucket crown quill bread chest table throne sign tree ship cart house bell bone cat tulip vase wall".split(),
+         "what": "crate barrel sack scroll letter fire tent socks pants coins coin stone pebble block grave shield sword shovel bucket crown quill bread chest table throne sign tree ship cart house bell bone cat tulip vase wall".split(),
          "do": "walk run sneak flee jump hop shake faint stand leave enter honk peck chase".split(), "prop_do": "drop pop move fall build fade rise shake".split()}
+for k, v in {"place": "field", "who": "emu", "wear": "digger farmer", "arm": "aim", "hold": "rifle fork", "do": "ride",               # Australia in 1932, and other stories from 1900 to 1945
+             "what": "wheat bush post fence gun truck train newspaper suitcase medal feather pond puff bang"}.items(): STAGE[k] += v.split()
 
 
 def is_film(m):
@@ -85,8 +94,10 @@ def check(m):
     if sum("slip" in s for _, s in shots(m)) > 1: bad.append("the picture may slip only once in a film, at the moment of the mistake")
     row, was = 0, ""
     for n, (_, s) in enumerate(shots(m), 1):
-        try: bad += [f"shot {n}: {b}" for b in check_shot(m, s, len(src))]
-        except (TypeError, KeyError, ValueError, AttributeError, IndexError) as e: bad.append(f"shot {n} is not written correctly ({type(e).__name__}: {e})")
+        for x in [s]+([stand(copy.deepcopy(s))] if '"tall"' in json.dumps(s) else []):      # the upright version has values of its own, and they must be right too
+            try: new = [f"shot {n}: {b}" for b in check_shot(m, x, len(src))]
+            except (TypeError, KeyError, ValueError, AttributeError, IndexError) as e: new = [f"shot {n} is not written correctly ({type(e).__name__}: {e})"]
+            bad += [b for b in new if b not in bad]
         kind = s.get("show", {}).get("type") if isinstance(s.get("show"), dict) else ""
         row = row+1 if kind == was and kind not in ("scene", "stage") else 1; was = kind
         if row == 4: bad.append(f"shots {n-3} to {n} are all '{kind}'; change the kind of picture")
@@ -119,21 +130,59 @@ def check_shot(m, s, n_src):
     if q["type"] == "stage": bad += check_stage(q)
     if q["type"] == "map": bad += check_map(q)
     if q["type"] == "scene":
-        seen = set()
+        seen, strips, groups = set(), set(), {p.get("id") for p in q["parts"] if p.get("shape") == "group"}
         for p in q["parts"]:
             if p.get("shape") not in SHAPES: bad.append(f"part {p.get('id')} has an unknown shape {p.get('shape')}"); continue
             bad += [f"part {p.get('id')} needs {k}" for k in SHAPES[p["shape"]] if k not in p]
-            if p["shape"] != "group" and p.get("mat") not in MATS: bad.append(f"part {p.get('id')} has an unknown material {p.get('mat')}")
+            if p["shape"] in FOLK:
+                bad += [f"{k} of {p.get('id')} must be one of: {', '.join(v)}" for k, v in FOLK[p["shape"]].items() if p.get(k) is not None and p[k] not in v]
+                if p.get("copies"): bad.append(f"{p.get('id')} can not have copies: write every one as a part of its own")
+            elif p["shape"] != "group" and p.get("mat") not in MATS: bad.append(f"part {p.get('id')} has an unknown material {p.get('mat')}")
             if not p.get("id") or p["id"] in seen: bad.append(f"part names must be there and different: {p.get('id')}")
             if p.get("in") and p["in"] not in seen: bad.append(f"part {p['id']} is in {p['in']}, which must come before it")
+            if p["shape"] == "strip" and (not isinstance(p.get("size"), list) or len(p["size"]) != 3): bad.append(f"strip {p.get('id')} needs size [length, thickness, width]")
+            if p["shape"] in ("box", "bag") and (not isinstance(p.get("size"), list) or len(p["size"]) != 3): bad.append(f"{p['shape']} {p.get('id')} needs size [x, y, z]"); continue
+            if p["shape"] == "box" and p.get("hole"): bad += holed(p)
+            if "crumple" in p and (p["shape"] != "ball" or not isinstance(p["crumple"], (int, float)) or not 0 <= p["crumple"] <= 1): bad.append(f"crumple of {p.get('id')} is a number from 0 to 1, and only a ball can be crumpled")
+            if "band" in p and (p["shape"] != "bag" or not isinstance(p["band"], list) or len(p["band"]) != 2 or not all(isinstance(v, (int, float)) for v in p["band"]) or not -p["size"][1]/2 <= p["band"][0] < p["band"][1] <= p["size"][1]*.4): bad.append(f"band of {p.get('id')} is a strip of a bag: [from, to], both measured from its middle, below its top")
+            if p.get("open"):
+                gone = p["open"] if isinstance(p["open"], list) else [p["open"]]
+                if p["shape"] == "bag" and p.get("band"):
+                    if len(set(gone)) > 3 or not set(gone) <= {"front", "back", "left", "right"}: bad.append(f"open of {p.get('id')} leaves out sides of the tape: front, back, left, right")
+                elif p["shape"] != "box" or p.get("hole") or len(set(gone)) > 5 or not set(gone) <= set(SIDES): bad.append(f"open of {p.get('id')} takes away sides of a box without a hole: {', '.join(SIDES)}")
+            if p.get("with") and p["with"] not in strips: bad.append(f"part {p['id']} goes with {p['with']}, which must be a strip that comes before it")
+            if p["shape"] == "tube":
+                for x in p.get("pts") or []:
+                    if isinstance(x, dict) and (x.get("on") not in seen or x["on"] in strips and "x" not in x or not all(isinstance(x.get(k, 0), (int, float)) for k in "xyz")): bad.append(f"a point of {p['id']} hangs on {x.get('on')}: that must be a part that comes before it in the list, with x, y and z as numbers, and on a strip the point needs x")
+            if p["shape"] == "strip": strips.add(p.get("id"))
             seen.add(p.get("id"))
+        bad += flicker(q["parts"]); folk = {p["id"] for p in q["parts"] if p.get("shape") == "person" and p.get("id")}
+        for x in [p for p in q["parts"] if p.get("id") in folk]+[v for v in q.get("moves") or [] if AIMS & set(v)]:
+            who = x.get("part") or x.get("id")
+            if who not in folk: bad.append(f"{who} is no person: only a person has left, right and look"); continue
+            bad += [f"{k} of {who} needs a place: [x,y,z] or a part of this scene" for k in AIMS & set(x) if not (place_ok(x[k], seen) or x[k] == "down" and "part" in x and k != "look")]
         for v in q.get("moves") or []:
+            of = next((p for p in q["parts"] if p.get("id") == v.get("part")), {})
+            if "crumple" in v and (of.get("shape") != "ball" or not isinstance(v["crumple"], (int, float)) or not 0 <= v["crumple"] <= 1): bad.append(f"crumple of {v.get('part')} is a number from 0 to 1, and only a ball can be crumpled")
+            if "suck" in v and of.get("shape") != "bag": bad.append(f"{v.get('part')} can not be sucked in, only a bag can")
+            if "hole" in v and of.get("shape") == "box": bad += holed({**of, "hole": v["hole"]}) if type(v["hole"]) is type(of.get("hole")) or not isinstance(v["hole"], list) and not isinstance(of.get("hole"), list) else [f"the hole of {of['id']} stays round, or stays square: write it in the part and in the move in the same way"]
+            if v.get("part") in groups and "fade" in v: bad.append(f"{v['part']} is a group and can not fade: fade its parts, or let it come in from outside the picture")
+            if v.get("part") in seen-strips and BENDS & (set(v) | set(v.get("swing") or {})): bad.append(f"{v['part']} can not twist or ripple, only a strip can")
+            if v.get("swing") is not None and (not isinstance(v["swing"], dict) or not {"twist", "rise", "turn", "by"} & set(v["swing"])): bad.append(f"a swing needs twist, rise, turn or by: {json.dumps(v)[:90]}")
+            on = next((p["with"] for p in q["parts"] if p.get("id") == v.get("part") and p.get("with")), None)
+            if on and any(w.get("part") == on and w.get("at") == v.get("at") and MOVES & set(w) & set(v) for w in q["moves"]): bad.append(f"{v['part']} goes with {on} and moves along by itself: take its own move away")
             if v.get("part") not in seen or "at" not in v or not MOVES & set(v): bad.append(f"a move needs a known part, a time and a change: {json.dumps(v)[:90]}")
         for x in (q.get("labels") or []): bad += [] if place_ok(x.get("on"), seen) and x.get("text") and "at" in x else [f"a label needs on, text and at: {json.dumps(x)[:90]}"]
         for x in (q.get("dims") or []): bad += [] if place_ok(x.get("a"), seen) and place_ok(x.get("b"), seen) and x.get("text") and "at" in x else [f"a measure needs a, b, text and at: {json.dumps(x)[:90]}"]
         for x in (q.get("rays") or []): bad += [] if isinstance(x.get("pts"), list) and len(x["pts"]) > 1 and all(len(p) == 3 for p in x["pts"]) and "at" in x and x.get("in", None) in seen | {None} else [f"a ray needs pts and at: {json.dumps(x)[:90]}"]
         if not all(len(c.get("eye", [])) == 3 and len(c.get("look", [])) == 3 for c in q["camera"]) or any("at" not in c for c in q["camera"][1:]): bad.append("the camera needs eye and look, and later places need at")
         if not (q.get("moves") or q.get("rays") or len(q["camera"]) > 1): bad.append("nothing happens in this scene: move a part, send light, or move the camera to something")
+    if q["type"] == "scene" and q.get("photo") is not None:
+        p = q["photo"]
+        if not isinstance(p, dict) or p.get("img") not in (m.get("pictures") or {}): bad.append(f"picture {p.get('img') if isinstance(p, dict) else p} is not in the list of pictures")
+        elif "at" not in p: bad.append("a photo over a drawing needs the word at which it comes: at")
+        elif any("at" not in x or "x" not in x or "y" not in x for x in [*(p.get("marks") or []), *(p.get("moves") or [])]): bad.append("marks and moves of a photo need at, x and y")
+        if "slip" in s: bad.append("the picture can not slip in a shot in which a photo goes over the drawing")
     if q["type"] == "photo":
         for k in ("img", "then"):
             if q.get(k) and q[k] not in (m.get("pictures") or {}): bad.append(f"picture {q[k]} is not in the list of pictures")
@@ -142,6 +191,29 @@ def check_shot(m, s, n_src):
     for k, need in (("items", ("at",)), ("events", ("at", "when", "label", "text")), ("disks", ("at", "bend", "name", "says")), ("lines", ("at", "pts", "name"))):
         for x in q.get(k) or [] if q["type"] in ("sizes", "list", "time", "stripes", "graph") else []:
             bad += [f"one of the {k} has no {z}" for z in need if z not in x]
+    return bad
+
+
+def holed(p):
+    """What is wrong with the hole of a box."""
+    s, h, t = p["size"], p["hole"], p.get("through")
+    if t not in (None, "x", "y", "z"): return [f"through of {p.get('id')} must be x, y or z"]
+    side = "xyz".index(t) if t else s.index(min(s)); room = [a for k, a in enumerate(s) if k != side]; h = h if isinstance(h, list) else [2*h, 2*h]
+    return [] if len(h) == 2 and all(0 <= a < b*.98 for a, b in zip(h, room)) else [f"the hole of {p.get('id')} must be smaller than the box: a radius, or [width, height] in the order x, y, z without the side it goes through"]
+
+
+def flicker(parts):
+    """Two round parts that share a surface fight for the same pixels, and the picture sizzles."""
+    c = [p for p in parts if p.get("shape") == "cyl" and not p.get("turn") and "r2" not in p and {"r", "h"} <= set(p)]
+    bad = []
+    for k, a in enumerate(c):
+        for b in c[k+1:]:
+            pa, pb = a.get("pos") or [0, 0, 0], b.get("pos") or [0, 0, 0]
+            if a.get("in") != b.get("in") or pa[0] != pb[0] or pa[2] != pb[2] or a.get("copies") or b.get("copies"): continue
+            if min(pa[1]+a["h"]/2, pb[1]+b["h"]/2)-max(pa[1]-a["h"]/2, pb[1]-b["h"]/2) < .01: continue
+            ha, hb = a.get("hole") or 0, b.get("hole") or 0
+            if min(a["r"], b["r"])-max(ha, hb) < 1e-4: continue                       # one stands free inside the other
+            if ha and ha == hb or a["r"] == b["r"] or a.get("sweep") and a.get("sweep") == b.get("sweep"): bad.append(f"{a.get('id')} and {b.get('id')} share a surface and will flicker: make the hole, the size or the cut a little different")
     return bad
 
 
@@ -158,6 +230,8 @@ def check_stage(q):
             for k in keys:
                 if c.get(k) and c[k] not in STAGE[k]: bad.append(f"{c.get('id')}: {k} must be one of: {', '.join(STAGE[k])}")
             if not -.6 <= c.get("x", .5) <= 1.6: bad.append(f"{c.get('id')} stands outside: x goes from 0 (left) to 1 (right)")
+            if "on" in c and (ids.get(c["on"]) != "props" and not (c.get("what") in ("bang", "puff") and c["on"] in ids) and c["on"] not in [p.get("id") for p in q.get("props") or [] if kind == "cast"] or c["on"] == c.get("id")): bad.append(f"{c.get('id')}: on needs the id of a thing that comes before it in props, such as the truck, the train or a table")
+            if c.get("driver") and (c["driver"] not in STAGE["wear"] or c.get("what") != "truck"): bad.append(f"{c.get('id')}: only a truck has a driver, and he wears one of: {', '.join(STAGE['wear'])}")
             if c.get("carry") and c["carry"] not in STAGE["what"]: bad.append(f"{c['id']} cannot carry {c['carry']}")
     for a in q.get("acts") or []:
         if a.get("who") not in ids or "at" not in a: bad.append(f"an act needs a known who and at: {json.dumps(a)[:90]}"); continue
@@ -165,7 +239,7 @@ def check_stage(q):
         do = STAGE["do" if ids[a["who"]] == "cast" else "prop_do"]
         if a.get("do") and a["do"] not in do: bad.append(f"{a['who']} cannot {a['do']}; it can: {', '.join(do)}")
         if a.get("do") == "chase" and ids[a["who"]] == "cast" and next(c for c in q["cast"] if c.get("id") == a["who"]).get("who") != "goose": bad.append(f"{a['who']} cannot chase; only the goose does")
-        if a.get("do") in ("walk", "run", "sneak", "move") and "to" not in a and "y" not in a: bad.append(f"{a['who']}: {a['do']} needs to")
+        if a.get("do") in ("walk", "run", "sneak", "ride", "move") and "to" not in a and "y" not in a: bad.append(f"{a['who']}: {a['do']} needs to")
         for k in ("face", "arm"):
             if a.get(k) and a[k] not in STAGE[k]: bad.append(f"{a['who']}: {k} must be one of: {', '.join(STAGE[k])}")
     for x in (q.get("labels") or []): bad += [] if (x.get("on") in ids if isinstance(x.get("on"), str) else isinstance(x.get("on"), list) and len(x["on"]) == 2) and x.get("text") and "at" in x else [f"a label needs on, text and at: {json.dumps(x)[:90]}"]
@@ -222,7 +296,32 @@ def voice(i, m, say=print):
         say(f"Recording the voice: {len(todo)} pieces.")
         r = subprocess.run([py(), str(KIT/"voice.py"), str(models()), v, str(sp)], input=json.dumps([{"text": t, "out": o} for o, t in todo.items()]), capture_output=True, text=True, timeout=1800)
         if r.returncode: raise RuntimeError("the voice failed: "+r.stderr.strip()[-300:])
-    return [(o, json.loads(o.with_suffix(".json").read_text())) for o in out]
+    rec = {o: json.loads(o.with_suffix(".json").read_text()) for o in out}
+    new = [o for o in rec if not o.with_suffix(".times").exists()]
+    if new:                                                # the listener says when each word is really spoken
+        import story
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(4) as x:
+            for o, w in zip(new, x.map(story.hear, new)):
+                if w is not None: o.with_suffix(".times").write_text(json.dumps(w))
+    for o in rec:
+        if o.with_suffix(".times").exists(): rec[o]["words"] = retime(rec[o]["words"], json.loads(o.with_suffix(".times").read_text()), rec[o]["dur"])
+    return [(o, rec[o]) for o in out]
+
+
+def retime(words, heard_, dur):
+    """Our times come from the pauses, and sometimes the wrong pause was taken. Where the listener disagrees clearly, the listener is right."""
+    import difflib
+    a = [(z, k) for k, x in enumerate(words) for z in flat(x[0])]; b = [(z, x["from"]) for x in heard_ for z in flat(x["word"])]; real = {}
+    for m in difflib.SequenceMatcher(None, [z for z, _ in a], [z for z, _ in b], autojunk=False).get_matching_blocks():
+        for n in range(m.size): real.setdefault(a[m.a+n][1], b[m.b+n][1])
+    off = [abs(words[k][1]-t) for k, t in real.items()]
+    if len(real) < .6*len(words) or max(off) <= .55 and sum(x > .4 for x in off) < 3: return words
+    known = [(-1, 0.0)]+sorted(real.items())+[(len(words), dur)]; at = []
+    for k in range(len(words)):                            # a word the listener wrote in another way lies between its neighbours
+        (i, x), (j, y) = max(q for q in known if q[0] <= k), min(q for q in known if q[0] >= k); at.append(x if i == j else x+(y-x)*(k-i)/(j-i))
+    for k in range(1, len(at)): at[k] = max(at[k], at[k-1]+.03)
+    return [[w[0], round(s, 3), round(min(dur, max(s+.03, min(s+max(.12, w[2]-w[1]), e))), 3)] for w, s, e in zip(words, at, at[1:]+[dur])]
 
 
 FREE, OWN, SPOKEN = "am_michael", meme.HERE/".ownvoice", meme.HERE/"work/voices"
@@ -298,7 +397,8 @@ def own_voice(i, m, say=print):
         if not todo: break
         if turn: say(f"Recording the voice again: {len(todo)} pieces were not clear.")
         tries = {o: o.with_name(f"{o.stem}-{turn}.wav") for o in todo}
-        own_job([{"text": t, "out": str(tries[o]), "seed": 11+turn} for o, t in todo.items()], say)
+        fresh = [{"text": t, "out": str(tries[o]), "seed": 11+turn} for o, t in todo.items() if not tries[o].with_suffix(".json").exists()]      # after a stop only what is missing is spoken
+        if fresh: own_job(fresh, say)
         for o, t in list(todo.items()):
             f = tries[o]; w = story.hear(f); q = json.loads(f.with_suffix(".json").read_text()); said = " ".join(x["word"] for x in w or [])
             mark = 1.0 if w is None or re.search(r"\d", said+t) and len(said) > len(t)*.4 else likeness(t, said)
@@ -308,7 +408,7 @@ def own_voice(i, m, say=print):
                 o.with_suffix(".json").write_text(json.dumps(q, ensure_ascii=False))
                 if w is not None: o.with_suffix(".heard").write_text(said)
             else: f.unlink(); f.with_suffix(".json").unlink()
-            if mark >= .93: todo.pop(o)
+            if mark >= .93: todo.pop(o); o.with_suffix(".good").touch()      # at once, so a stop costs no finished piece
     for o in out: o.with_suffix(".good").touch()              # what is still unclear after three times is stopped by the listening check of the whole film
     return [(o, json.loads(o.with_suffix(".json").read_text())) for o in out]
 
@@ -379,11 +479,18 @@ def plan(i, m, say=print):
         q, heads = copy.deepcopy(s["show"]), copy.deepcopy(s.get("heads") or [])
         for x, k in each_cue([q, heads]): x[k] = round(when(x[k], words, dur), 3)
         for k, d in FOR.items():
-            for x in ([q[k]] if isinstance(q.get(k), dict) else q.get(k) or []): x.setdefault("for", d)
+            for x in ([q[k]] if isinstance(q.get(k), dict) else q.get(k) or []): x.setdefault("for", 99 if x.get("swing") else d)      # a swing goes on to the end of the shot
         for x in heads: x.setdefault("at", .3)
         if q["type"] == "stage":
             after_him(q)
             if n == len(every)-1: dur = max([dur]+[round((a["at"]+2.4)*FPS)/FPS for a in q.get("acts") or [] if a.get("do") == "flee"])      # the last joke may end: he is gone, the goose behind him, and the spear falls
+        for x in [*(q.get("labels") or []), *(q.get("dims") or []), *heads]:        # words that nobody has the time to read stay longer: first to the end of the shot, then the shot waits for them
+            if (a := max(0, x["at"])) < dur+1 and min(x.get("until") or dur, dur)-a < 1.2:
+                if x.get("until"): x["until"] = max(x["until"], min(a+1.25, dur))
+                if min(x.get("until") or dur, dur)-a < 1.2: x.pop("until", None); dur = max(dur, round((a+1.25)*FPS)/FPS)
+        if q["type"] == "scene" and q.get("photo"):
+            q["photo"]["credit"] = "Image: "+m["pictures"][q["photo"]["img"]]["credit"]
+            for x in q["photo"].get("moves") or []: x.setdefault("for", FOR["moves"]); x.setdefault("w", 1)
         slip = {"slip": round(when(s["slip"], words, dur), 3)} if s.get("slip") is not None else {}
         if q["type"] == "quote":
             a, w = flat(q["text"]), [(z, x[1]) for x in words for z in flat(x[0])]; q["words"] = [next((b for z, b in w[k:] if z == y), .3+k*.25) for k, y in enumerate(a)] if len(a) == len(q["text"].split()) else []
@@ -420,6 +527,28 @@ def dress(m, plan_):
     return shift(paint(plan_[:k]+[own("opening", OPEN.get(b.get("sign"), (5.4,))[0], plan_[k-1]["mood"], line=b.get("line", ""), sign=b.get("sign", "ring"))]+plan_[k:]+[own("ending", 14.0, plan_[-1]["mood"], sign=b.get("sign", "ring"), next=m["next"] if len(str(m.get("next") or "")) in range(1, 71) else "")]))
 
 
+def clear(q, a, b):
+    """When the words of a drawing can be seen: the longer time before or after a photo that goes over it."""
+    p = q.get("photo") if q.get("type") == "scene" else None
+    return max((a, min(b, p["at"])), (max(a, p.get("until", b)), b), key=lambda x: x[1]-x[0]) if p and isinstance(p.get("at"), (int, float)) else (a, b)
+
+
+def reading(plan_):
+    """Faults of time that one sees only in the running film: words too short to read, a picture that begins empty."""
+    bad = []
+    for s in plan_:
+        q = s["show"]; first = {"stripes": "disks", "sizes": "items", "time": "events", "list": "items", "graph": "lines"}.get(q["type"])
+        own = [*(q.get("labels") or []), *(q.get("dims") or [])]; p = (q.get("photo") or {}) if q["type"] == "scene" else {}
+        if p and min(p.get("until", s["dur"]), s["dur"])-max(0, p["at"]) < 2: bad.append(f"shot {s['n']}: the photo is there for only {max(0, min(p.get('until', s['dur']), s['dur'])-max(0, p['at'])):.1f} seconds. It needs 2 or more: begin earlier or make the pause longer")
+        for x in [*own, *(q.get("marks") or []), *(p.get("marks") or []), *s["heads"]]:
+            a, b = max(0, x["at"]), min(x.get("until") or s["dur"], s["dur"])
+            if any(x is y for y in own): a, b = clear(q, a, b)
+            long = b-a
+            if long < 1.2: bad.append(f"shot {s['n']}: the words \"{x.get('text')}\" are there for only {max(0, long):.1f} seconds. They need 1.2 or more: begin earlier, end later, or make the pause longer")
+        if first and not q.get("title") and min(x["at"] for x in q[first]) > .4: bad.append(f"shot {s['n']}: the picture is empty at the beginning. Let the first thing begin at -0.5")
+    return bad
+
+
 def subs(sh, most=4):
     """Big words for the short, a few at a time."""
     out, row = [], []
@@ -427,18 +556,54 @@ def subs(sh, most=4):
         row.append(w)
         if len(row) == most or re.search(r"[.,!?;:]$", w[0]): out.append(row); row = []
     if row: out.append(row)
-    return [{"a": r[0][1]-.05, "b": out[k+1][0][1]-.05 if k+1 < len(out) else sh["dur"], "text": " ".join(w[0] for w in r)} for k, r in enumerate(out)]
+    return [{"a": r[0][1]-.05, "b": out[k+1][0][1]-.05 if k+1 < len(out) else min(sh["dur"], r[-1][2]+1.2), "text": " ".join(w[0] for w in r)} for k, r in enumerate(out)]
 
 
 # --- pictures ---
 def browser():
     c = meme.config().get("browser")
     home = Path.home()
-    tries = [c and meme.path(c), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", "/opt/pw-browsers/chromium",
+    num = lambda f: [int(x) for x in re.findall(r"\d+", f.parent.parent.name)]      # the newest one
+    quiet = [str(f) for d in (".cache/hyperframes/chrome/chrome-headless-shell/*/*/chrome-headless-shell", ".cache/puppeteer/chrome-headless-shell/*/*/chrome-headless-shell") for f in sorted(home.glob(d), key=num, reverse=True)]      # Chrome without windows: Chrome itself shows up in the Dock at every start
+    tries = [c and meme.path(c), *quiet, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", "/opt/pw-browsers/chromium",
              *sorted(map(str, home.glob("Library/Caches/ms-playwright/chromium-*/chrome-mac*/*.app/Contents/MacOS/*"))), shutil.which("google-chrome"), shutil.which("chromium")]
     f = next((x for x in tries if x and os.path.isfile(x) and os.access(x, os.X_OK)), None)
     if not f: raise RuntimeError("no browser for drawing. Install Google Chrome, it is free")
     return f
+
+
+@contextlib.contextmanager
+def chip(say):
+    """Holds the lock that every heavy job on this Mac shares, while the browser draws. A small program holds it: it lets go by itself when this one ends,
+    and the guard stops it when memory runs low. Without a lock in the settings nothing waits."""
+    g = meme.config().get("gpu_lock")
+    if not g:
+        yield lambda: True; return
+    fd, note = tempfile.mkstemp(prefix="drawing-"); os.close(fd)
+    p = subprocess.Popen([meme.path(g), "run", "/bin/sh", "-c", 'echo go; while kill -0 "$1" 2>/dev/null && [ -e "$2" ]; do sleep 1; done', "drawing", str(os.getpid()), note], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True)
+    got = False
+    try:
+        say("Waiting for the graphics chip.")
+        got = p.stdout.readline().strip() == "go"
+        if not got: raise meme.Later("too little memory is free to draw. Close other heavy programs and try again")
+        yield lambda: p.poll() is None
+    finally:
+        os.unlink(note)
+        if not got and p.poll() is None: os.killpg(p.pid, signal.SIGTERM)       # still in the line: leave it
+        try: p.wait(20)
+        except subprocess.TimeoutExpired: os.killpg(p.pid, signal.SIGTERM)
+        p.stdout.close()
+
+
+@contextlib.contextmanager
+def stops_cleanly():
+    """The app stops a job with a plain signal. Then the browsers and the lock must go too."""
+    if threading.current_thread() is not threading.main_thread():
+        yield; return
+    def stop(*a): signal.signal(signal.SIGTERM, signal.SIG_IGN); raise KeyboardInterrupt                  # not an ordinary error: nobody may catch it and go on with the next film
+    old = signal.signal(signal.SIGTERM, stop)
+    try: yield
+    finally: signal.signal(signal.SIGTERM, old)
 
 
 class Studio:
@@ -465,7 +630,7 @@ class Studio:
                     if not j: return self.out(204)
                     with me.L: me.open[j["id"]] = [j, me.sink(j)]
                     return self.out(200, json.dumps(j).encode(), "application/json")
-                f = {"": KIT/"page.html", "kit.js": KIT/"kit.js", "three.js": KIT/"three.js", "font.css": meme.HERE/"app/font.css", **{f: KIT/f for f in TOON}}.get(p) or (pics/p[4:] if p and re.fullmatch(r"pic/[\w-]+", p) else None)
+                f = {"": KIT/"page.html", "kit.js": KIT/"kit.js", "people.js": KIT/"people.js", "three.js": KIT/"three.js", "font.css": meme.HERE/"app/font.css", **{f: KIT/f for f in TOON}}.get(p) or (pics/p[4:] if p and re.fullmatch(r"pic/[\w-]+", p) else None)
                 if not f or not f.exists(): return self.out(404)
                 self.out(200, f.read_bytes(), {".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html; charset=utf-8"}.get(f.suffix, "image/jpeg"))
 
@@ -488,17 +653,21 @@ class Studio:
 
     def run(self, workers):
         if not self.jobs: return
+        with stops_cleanly(), chip(self.say) as held: self.work(workers, held)
+
+    def work(self, workers, held):
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         homes, ps = [tempfile.mkdtemp(prefix="draw-") for _ in range(min(workers, len(self.jobs)))], []
         mac = sys.platform == "darwin"
         try:
             for k, h in enumerate(homes):
-                ps.append(subprocess.Popen([browser(), "--headless=new", f"--user-data-dir={h}", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--mute-audio", "--disable-extensions", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-component-update", "--disable-sync",
+                ps.append(subprocess.Popen([browser(), "--headless=new", f"--user-data-dir={h}", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--mute-audio", "--use-mock-keychain", "--password-store=basic", "--disable-extensions", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-component-update", "--disable-sync",
                                             "--no-proxy-server", *(["--use-angle=metal"] if mac else ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]), f"http://127.0.0.1:{self.srv.server_port}/{self.key}/?me={k}", "--remote-debugging-port=0"],
                                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True))
             seen, at = -1, time.time()
             while self.done < self.all and not self.bad:
                 time.sleep(.2)
+                if not held(): raise meme.Later("the drawing was stopped, because too little memory was free. The finished pieces are kept")
                 now = (self.done, sum(len(x[0].get("got", [])) for x in list(self.open.values())))
                 if now != seen: seen, at = now, time.time()
                 if time.time()-at > 240: raise RuntimeError("the drawing stopped moving")
@@ -516,14 +685,20 @@ def workers():
     return int(meme.config().get("film_workers") or max(1, min(6, (os.cpu_count() or 4)//2)))
 
 
+def flat_(x):
+    """Without the values for phones: they change nothing in the wide film, so it is not drawn again for them."""
+    return {k: flat_(v) for k, v in x.items() if k != "tall"} if isinstance(x, dict) else [flat_(v) for v in x] if isinstance(x, list) else x
+
+
 def look_of(sh):
     """Only what changes the picture. The same picture is never drawn twice."""
     keep = {k: sh[k] for k in ("dur", "show", "heads", "note", "first", "last", "chapter", "subs", "thumb", "thumbTone", "slip", "colors") if k in sh}
-    return json.dumps(keep, sort_keys=True, ensure_ascii=False)
+    return json.dumps(flat_(keep), sort_keys=True, ensure_ascii=False)
 
 
 def stamp():
-    return hashlib.sha256(b"".join((KIT/f).read_bytes() for f in ("kit.js", "three.js", *TOON))).hexdigest()
+    """The drawing kit behind a picture. A new cartoon changes nothing on the channels that show no cartoon."""
+    return hashlib.sha256(b"".join((KIT/f).read_bytes() for f in ("kit.js", "three.js", *(TOON if brand().get("cartoon") else ("people.js",))))).hexdigest()
 
 
 def pics(i):
@@ -553,7 +728,7 @@ def draw(i, plan_, size, out, say=print):
     seg.mkdir(parents=True, exist_ok=True)
     for sh in plan_:
         n, look = round(sh["dur"]*FPS), look_of(sh)
-        photo = "".join(hashlib.sha256((pics(i)/sh["show"][k]).read_bytes()).hexdigest() for k in ("img", "then") if sh["show"].get(k)) if sh["show"]["type"] == "photo" else ""
+        photo = "".join(hashlib.sha256((pics(i)/k).read_bytes()).hexdigest() for k in photos(sh))
         for a in range(0, n, 120):
             fr = [a, min(n, a+120)]
             f = seg/(hashlib.sha256(f"{kit}|{size}|{look}|{photo}|{fr}".encode()).hexdigest()[:20]+".mp4"); files.append(f)
@@ -596,12 +771,12 @@ def cues(plan_):
             goose = {c["id"] for c in q["cast"] if c["who"] == "goose"}; things = {p["id"]: p for p in q.get("props") or []}
             for a in q.get("acts") or []:
                 do, long = a.get("do"), a.get("for")
-                if a["who"] in things: add(a["at"]+(.42 if do == "drop" else 0), {"drop": "hit", "pop": "pop", "move": "move", "fall": "clatter", "build": "stones", "rise": "ray", "shake": "clatter"}.get(do, "label"), long or {"build": 3, "move": 1.4}.get(do, .6))
+                if a["who"] in things: add(a["at"]+(.42 if do == "drop" else 0), {"drop": "hit", "pop": "hit" if things[a["who"]].get("what") == "bang" else "pop", "move": "move", "fall": "clatter", "build": "stones", "rise": "ray", "shake": "clatter"}.get(do, "label"), long or {"build": 3, "move": 1.4}.get(do, .6))
                 elif do == "honk": add(a["at"], "honk", .35 if a.get("small") else .6)
                 elif do == "flee":
                     add(a["at"], "bongo", .5); add(a["at"]+.5, "wipe", .7); has = next((x["hold"] for x in sorted(q["acts"], key=lambda x: -x["at"]) if x["who"] == a["who"] and "hold" in x and x["at"] <= a["at"]), next((c.get("hold") for c in q["cast"] if c["id"] == a["who"]), ""))
                     down = a["at"]+min(2.4, max(.8, sh["dur"]-a["at"]-1))+.4                          # the same line as falls() in cartoon.js
-                    if has in ("spear", "flag") and down < sh["dur"]-.1: add(down, "clatter", .5)
+                    if has in ("spear", "flag", "fork") and down < sh["dur"]-.1: add(down, "clatter", .5)
                 elif do == "chase": add(a["at"], "feet", 1)
                 elif do in ("walk", "run", "sneak"): add(a["at"], "bongo" if do == "run" and a["who"] not in goose else "feet", min(3, long or 1))
                 elif do in ("jump", "hop"): add(a["at"]+(.08 if do == "jump" else 0), "spring", .4)      # he ducks first
@@ -614,10 +789,13 @@ def cues(plan_):
             for x in q.get("spots") or []: add(x["at"], "label")
             if q.get("walker"): add(q["walker"]["at"], "feet", min(3, q["walker"].get("for", 2)))
         for x in q.get("moves") or [] if q["type"] == "scene" else []:
-            add(x["at"], "rub" if "circle" in x else "break" if x.get("sound") == "break" else "move", x["for"]) if x.get("sound") != "none" and set(x) & {"pos", "by", "circle", "size", "h", "sound"} else None
+            add(x["at"], "rub" if "circle" in x else "break" if x.get("sound") == "break" else "feet" if x.get("part") in {p["id"] for p in q["parts"] if p.get("shape") == "person" and p.get("pose", "stand") == "stand"} else "move", min(x["for"], max(.2, sh["dur"]-x["at"]))) if x.get("sound") != "none" and set(x) & {"pos", "by", "circle", "size", "h", "sound"} else None
         for x in q.get("rays") or []: add(x["at"], "ray", x["for"])
         for x in (q.get("labels") or [])+(q.get("marks") or [])+(q.get("dims") or [])+(q.get("events") or [])+(q.get("disks") or []): add(x["at"], "bad" if x.get("tone") == "wrong" else "label")
         if q.get("wipe"): add(q["wipe"]["at"], "wipe", q["wipe"]["for"])
+        if q["type"] == "scene" and q.get("photo"):
+            add(q["photo"]["at"], "wipe", .7)
+            for x in q["photo"].get("marks") or []: add(x["at"], "bad" if x.get("tone") == "wrong" else "label")
         if q["type"] == "share": add(q["cut"], "count", q.get("cutFor", 1.4)); add(q["lit"], "good")
         if q["type"] == "sizes": [add(x["at"], "move", x.get("for", 1.6)) for x in q["items"]]
         if q["type"] == "graph": [add(x["at"], "ray", x.get("for", 2)) for x in q["lines"]]
@@ -625,6 +803,11 @@ def cues(plan_):
         if q["type"] == "number": add(q["at"], "count", q.get("for", 1.5)); add(q["at"]+q.get("for", 1.5), "hit")
         if q["type"] == "stripes": [add(x["aside"], "hit") for x in q["disks"] if "aside" in x]
     return sorted(out, key=lambda x: x[0])
+
+
+def peak(f):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
+    return float((re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r) or ["-99"])[-1])
 
 
 def sound(i, plan_, out):
@@ -636,11 +819,14 @@ def sound(i, plan_, out):
     if r.returncode: raise RuntimeError("the sound failed: "+r.stderr.strip()[-300:])
     loud = lambda f: float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr)[-1])
     up = -14-loud(raw)
-    for _ in range(3):                         # the limiter takes a little away, so measure and correct
-        meme.ff("-i", raw, "-af", f"volume={up:.2f}dB,aresample=192000,alimiter=limit=0.80:level=disabled,aresample=48000", out)
-        off = -14-loud(out)
-        if abs(off) < .4: break
-        up += off
+    top, test = .78, d/f"_{out.stem}_peak.m4a"
+    for _ in range(8):                         # the limiter takes a little away and the packing adds peaks, so measure the packed sound and correct
+        meme.ff("-i", raw, "-af", f"volume={up:.2f}dB,aresample=192000,alimiter=limit={top:.3f}:level=disabled,aresample=48000", out)
+        meme.ff("-i", out, "-c:a", "aac", "-b:a", "256k", test); off, over = -14-loud(out), peak(test)+1.6
+        if abs(off) < .4 and over <= 0: break
+        up += off if abs(off) >= .4 else 0
+        if over > 0: top *= 10**(-(over+.1)/20)
+    test.unlink()
     j.unlink(); raw.unlink()
     return json.loads(r.stdout.strip().splitlines()[-1])
 
@@ -657,11 +843,26 @@ def render(i, plan_, size, out, say=print):
     return info
 
 
+def stand(x):
+    """The upright version for phones: whatever has values of its own for it, in "tall", takes them."""
+    if isinstance(x, dict):
+        own = x.pop("tall", None)
+        if isinstance(own, dict): x.update(own)
+    for v in x.values() if isinstance(x, dict) else x if isinstance(x, list) else (): stand(v)
+    return x
+
+
+def upright(m, plan_):
+    """The shots of the Short, as they are drawn for phones."""
+    a, b = m["short"]["shots"]; return shift(plan_[a-1:b], True)
+
+
 def shift(plan_, short=False):
     t, out = 0.0, []
     for k, s in enumerate(plan_):
         s = {**copy.deepcopy(s), "at": round(t, 4), "first": k == 0, "last": k == len(plan_)-1}
-        if short: s.update(subs=subs(s), chapter="")
+        if short:
+            stand([s["show"], s["heads"]]); s.update(subs=subs(s), chapter="")
         out.append(s); t += s["dur"]
     return out
 
@@ -673,14 +874,14 @@ def faults(f, plan_, size):
     want = sum(s["dur"] for s in plan_)
     if (p["w"], p["h"]) != size: bad.append(f"wrong size {p['w']}x{p['h']}")
     if abs(p["dur"]-want) > .2: bad.append(f"it is {p['dur']:.1f} seconds long, not {want:.1f}")
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-vf", "scale=640:-2,blackdetect=d=0.4:pix_th=0.04,freezedetect=n=0.0003:d=2.5", "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-vf", "scale=640:-2,blackdetect=d=0.4:pix_th=0.04,freezedetect=n=0.002:d=3", "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
     for a, b in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", r):
         if float(b) < want-.2 and float(a) > .1: bad.append(f"black picture at {float(a):.1f} s")
     for a in re.findall(r"freeze_start: ([\d.]+)", r):
         s = next((s for s in reversed(plan_) if s["at"] <= float(a)), plan_[0]); bad.append(f"nothing moves in shot {s['n']} from {float(a):.1f} s")
     q = re.findall(r"I:\s+(-?[\d.]+) LUFS", r); k = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r)
     if not q or not -15.5 < float(q[-1]) < -12.8: bad.append(f"loudness is {q[-1] if q else '?'} instead of -14")
-    if k and float(k[-1]) > -1: bad.append(f"the sound clips ({k[-1]} dB)")
+    if k and float(k[-1]) > -1.5: bad.append(f"the sound is too close to clipping ({k[-1]} dB)")
     return bad
 
 
@@ -699,49 +900,139 @@ def heard(i, plan_, say):
     return bad
 
 
+ROWS = (5, 6)      # so many shots stand on one sheet of test pictures: wide, upright
+
+
 def moments(s):
-    """The three seconds of a shot that the picture checker sees. When he runs away at the end it sees him run, not only the empty place behind him."""
-    t = [min(s["dur"]-.4, max(.4, s["dur"]*k)) for k in (.3, .62, .95)]; f = next((a["at"] for a in s["show"].get("acts") or [] if a.get("do") == "flee"), None)
-    return t if f is None else [min(t[0], max(.4, f-.3)), min(s["dur"]-.1, f+.3), t[2] if s["dur"]-f > 3 else min(s["dur"]-.1, f+.75)]
+    """Three moments of a shot for the checker. Together they show every label, title and arrow at least once, and what swings is seen far out, not in the middle where it looks straight. When he runs away the checker sees him run, not only the empty place behind him."""
+    q, end, num = s["show"], s["dur"]-.4, lambda v, d: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
+    base, spans = [min(end, max(.4, s["dur"]*k)) for k in (.3, .62, .95)], []
+    f = next((a["at"] for a in q.get("acts") or [] if a.get("do") == "flee"), None)
+    if f is not None: base = [min(base[0], max(.4, f-.3)), min(s["dur"]-.1, f+.3), base[2] if s["dur"]-f > 3 else min(s["dur"]-.1, f+.75)]
+    runs = lambda c: 0 if f is None else (min(c) < f)+any(f < t < f+.5 for t in c)+(s["dur"]-f > 3 or any(f+.5 < t < f+1 for t in c))      # before, on the spot, on his way out
+    for x in [*(s.get("heads") or []), *(y for k in ("labels", "dims", "marks", "rays", "bubbles") for y in q.get(k) or [])]:
+        a, b = max(.4, num(x.get("at"), 0)+(num(x.get("for"), 0) if "pts" in x else 0)+.5), min(end, num(x.get("until"), 99)-.25)
+        if any(x is y for k in ("labels", "dims", "rays") for y in q.get(k) or []): a, b = clear(q, a, b)
+        if b >= a: spans.append((a, b))
+    if q.get("type") == "scene" and q.get("photo"):
+        p = q["photo"]
+        for x in [p, *(p.get("marks") or [])]: a, b = num(x.get("at"), 0)+.9, min(end, num(x.get("until"), 99)-.25, num(p.get("until"), 99)-.25); spans += [(a, b)]*(3 if x is p else 1) if b >= a else []      # the checker must see the photo
+    sees = lambda c: sum(any(a <= t <= b for t in c) for a, b in spans); some = sorted({round(t, 2) for t in [*base, *(t for a, b in spans[:14] for t in (a, (a+b)/2, b))]})
+    best = list(max(itertools.combinations(some, 3), key=lambda c: (runs(c), sees(c), min(c[1]-c[0], c[2]-c[1]) >= .5, -sum(abs(x-y) for x, y in zip(c, base))), default=base))
+    v = next((v for v in q.get("moves") or [] if isinstance(v.get("swing"), dict)), None)
+    for k, t in enumerate(best) if v else []:
+        a, e = num(v.get("at"), 0), num(v["swing"].get("every"), 2)
+        if a < t < a+num(v.get("for"), 99): u = a+e/4+max(0, round((t-a-e/4)/(e/2)))*e/2; new = [*best[:k], u, *best[k+1:]]; best = new if .4 <= u <= end and sees(new) >= sees(best) else best
+    return sorted(best)
 
 
-def sheet(i, plan_, only=(), say=print):
-    """Three moments of every shot, side by side, with the shot number."""
+def sheet(i, plan_, only=(), say=print, tall=False):
+    """Three moments of every shot, side by side, with the shot number. The upright ones for phones stand in a folder of their own, two shots in a line."""
     from PIL import Image, ImageDraw
-    d = meme.WORK/i/"look"; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
+    d = meme.WORK/i/"look"/("phone" if tall else ""); shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
     use = [s for s in plan_ if not only or s["n"] in only]
-    warn = stills(i, [(s, t, d/f"{s['n']:03d}_{k}.jpg") for s in use for k, t in enumerate(moments(s))], say=say)
-    out, w, h = [], 640, 360
-    for a in range(0, len(use), 5):
-        im = Image.new("RGB", (w*3, (h+30)*len(use[a:a+5])), "white"); dr = ImageDraw.Draw(im)
-        for r, s in enumerate(use[a:a+5]):
-            dr.text((8, r*(h+30)+3), f"shot {s['n']}   {s['at']:.0f} s   {s['say'][:120]}", fill="black", font=meme.font(18))
-            for k in range(3): im.paste(Image.open(d/f"{s['n']:03d}_{k}.jpg").resize((w, h), Image.LANCZOS), (k*w, r*(h+30)+30))
+    warn = stills(i, [(s, t, d/f"{s['n']:03d}_{k}.jpg") for s in use for k, t in enumerate(moments(s))], TALL if tall else BIG, say)
+    warn += [x for x in reading(plan_) if not only or int(re.match(r"shot (\d+)", x)[1]) in only]
+    out, per, (row, w, h) = [], ROWS[tall], (2, 320, 569) if tall else (1, 640, 360)
+    for a in range(0, len(use), per):
+        part = use[a:a+per]; im = Image.new("RGB", (w*3*row, (h+30)*-(-len(part)//row)), "white"); dr = ImageDraw.Draw(im)
+        for r, s in enumerate(part):
+            x, y = r % row*w*3, r//row*(h+30); dr.text((x+8, y+3), f"shot {s['n']}   {s['at']:.0f} s   {s['say'][:120//row]}", fill="black", font=meme.font(18))
+            for k in range(3): im.paste(Image.open(d/f"{s['n']:03d}_{k}.jpg").resize((w, h), Image.LANCZOS), (x+k*w, y+30))
         f = d/f"sheet{len(out)+1}.jpg"; im.save(f, quality=88); out.append(f)
     return out, warn
 
 
+HOLLOW = "the picture is nearly empty"
+
+
+def hollow(i, plan_, only=(), tall=False, step=.2, least=.7):
+    """Drawn scenes in which one sees only background above the words for a while: the camera flies through nothing, or the thing is gone. Measured on small pictures, twice each: with everything, and with nothing in it."""
+    from PIL import Image, ImageChops
+    size, part = ((180, 320), .72) if tall else ((320, 180), .8); bad = []
+    with tempfile.TemporaryDirectory() as d:
+        d, want, look_ = Path(d), [], []
+        for s in plan_:
+            q = s["show"]
+            if q.get("type") != "scene" or only and s["n"] not in only: continue
+            full = {**{k: v for k, v in s.items() if k not in ("slip", "note")}, "subs": [], "heads": [], "show": {k: v for k, v in q.items() if k not in ("photo", "labels", "dims")}}
+            bare = {**full, "show": {**full["show"], "parts": [{"id": "dot", "shape": "ball", "mat": "dark", "r": .0001, "pos": [0, -900, 0]}], "moves": [], "rays": []}}; P, T = q.get("photo"), []
+            for k in range(int((s["dur"]-.3)/step)):
+                t = .2+k*step
+                if P and P["at"]-.1 <= t <= (P.get("until") or 1e9)+.6: continue      # a photo covers the drawing
+                T.append(t); want += [(full, t, d/f"{s['n']}_{k}a.jpg"), (bare, t, d/f"{s['n']}_{k}b.jpg")]; look_.append((s, t, k))
+        if want: stills(i, want, size)
+        gone = collections.defaultdict(list)
+        for s, t, k in look_:
+            a, b = (Image.open(d/f"{s['n']}_{k}{x}.jpg").convert("L") for x in "ab"); h = ImageChops.difference(a, b).crop((0, 0, size[0], int(size[1]*part))).histogram()
+            if sum(h[14:]) < .01*sum(h): gone[s["n"]].append((s, t))
+        for n, G in gone.items():
+            best = run = [G[0]]
+            for x in G[1:]: run = [*run, x] if x[1]-run[-1][1] < step*1.5 else [x]; best = max(best, run, key=len)
+            s, t, long = best[0][0], best[0][1], len(best)*step
+            if long >= least: said = next((x["text"] for x in s.get("subs") or [] if x["a"] <= t+long/2 <= x["b"]), ""); bad.append(f"shot {n}: {HOLLOW} for {long:.1f} seconds{f', while one hears: {said}' if said else ''}. Above the words there is only background. Keep the thing in the picture until the next one is there, or put the two places closer together")
+    return bad
+
+
+class Unusable(RuntimeError):
+    """These photos can never be used, {name: why}. The film can go on without them."""
+    def __init__(self, lost): self.lost = lost; super().__init__("pictures can not be used. "+"; ".join(f"{n}: {w}" for n, w in lost.items())[:600])
+
+
+def photos(s):
+    """The photos of one shot: its own picture, a second one after a wipe, or one that goes over a drawing."""
+    q = s["show"]; return [k for k in ([q.get("img"), q.get("then")] if q.get("type") == "photo" else [(q.get("photo") or {}).get("img")] if q.get("type") == "scene" else []) if k]
+
+
+def shown(m):
+    """The photos that the film really shows. A cartoon shows none, whatever the Researcher found."""
+    return {k for _, s in shots(m) for k in photos(s)}
+
+
+def load(u, say=print, waits=(3, 15, 60, 180)):
+    """One photo from the web. The site says how long a program must wait, and a film does not stop for that. Very large files it gives only in its own ready-made size."""
+    for w in (*waits, None):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "personal-video-maker/1.0"}), timeout=90) as r: return r.read(80_000_001)
+        except OSError as e:
+            code, more = getattr(e, "code", None), str((getattr(e, "headers", None) or {}).get("Retry-After", "")); more = int(more) if more.isdigit() else 0
+            if w is None or code not in (None, *BUSY): raise
+            big = re.fullmatch(r"(https://upload\.wikimedia\.org/wikipedia/[\w-]+)/(\w/\w\w)/([^/?]+)", u)
+            if code == 429 and more > 120 and big: tif = re.search(r"\.tiff?$", big[3], re.I); u = f"{big[1]}/thumb/{big[2]}/{big[3]}/{'lossy-page1-' if tif else ''}3840px-{big[3]}{'.jpg' if tif else ''}"
+            else: w = max(w, min(more, 600))
+        if w > 3: say(f"The picture site wants a pause. I ask again in {w} seconds.")
+        time.sleep(w)
+
+
 def pictures(i, m, say=print):
-    """The real photos. Only from places whose pictures are free to use, and only pictures."""
+    """The real photos of the film. Only from places whose pictures are free to use, and only pictures."""
     from PIL import Image
-    d = pics(i); d.mkdir(parents=True, exist_ok=True); bad = []
+    d = pics(i); d.mkdir(parents=True, exist_ok=True); lost, later, need, asked = {}, [], shown(m), False
     Image.MAX_IMAGE_PIXELS = 200_000_000
     for n, p in (m.get("pictures") or {}).items():
-        if not re.fullmatch(r"[\w-]{1,60}", n) or not p.get("credit"): bad.append(f"{n}: needs a simple name and a credit"); continue
+        if n not in need: continue
+        if not re.fullmatch(r"[\w-]{1,60}", n) or not p.get("credit"): lost[n] = "needs a simple name and a credit"; continue
         if (d/n).exists(): continue
         u = urllib.parse.urlsplit(str(p.get("url")))
-        if u.scheme != "https" or u.hostname not in PHOTO_HOSTS: bad.append(f"{n}: only NASA and Wikimedia pictures are allowed"); continue
+        if u.scheme != "https" or u.hostname not in PHOTO_HOSTS: lost[n] = "only NASA and Wikimedia pictures are allowed"; continue
+        if asked: time.sleep(2)                                # one after the other, with a breath between
+        asked = True
+        try: b = load(p["url"], say)
+        except OSError as e:
+            if getattr(e, "code", None) in (None, *BUSY): later.append(f"{n}: {e}")
+            else: lost[n] = str(e)
+            continue
+        tmp = d/f"_{n}"; tmp.write_bytes(b)
         try:
-            with urllib.request.urlopen(urllib.request.Request(p["url"], headers={"User-Agent": "channel-studio"}), timeout=90) as r:
-                b = r.read(80_000_001)
             if len(b) > 80_000_000: raise ValueError("it is too large")
-            tmp = d/f"_{n}"; tmp.write_bytes(b); im = Image.open(tmp).convert("RGB"); im.thumbnail((4600, 4600))
+            im = Image.open(tmp).convert("RGB"); im.thumbnail((4600, 4600))
             if p.get("crop"): x, y, w, h = p["crop"]; im = im.crop((int(x*im.width), int(y*im.height), int((x+w)*im.width), int((y+h)*im.height)))
             if min(im.size) < 500: raise ValueError(f"it is too small: {im.size}")
-            im.save(d/n, "JPEG", quality=94); tmp.unlink(); say(f"Loaded picture {n}.")
-        except (OSError, ValueError) as e:
-            (d/f"_{n}").unlink(missing_ok=True); bad.append(f"{n}: {e}")
-    if bad: raise RuntimeError("pictures are missing. "+"; ".join(bad)[:600])
+        except (OSError, ValueError, Image.DecompressionBombError) as e: lost[n] = str(e); continue
+        finally: tmp.unlink(missing_ok=True)
+        im.save(d/n, "JPEG", quality=94); say(f"Loaded picture {n}.")
+    if lost: raise Unusable(lost)
+    if later: raise RuntimeError("pictures are missing. "+"; ".join(later)[:600])
 
 
 def texts(m, plan_):
@@ -750,10 +1041,18 @@ def texts(m, plan_):
     marks = [(0, m["chapters"][0]["title"])]+[(s["at"], s["chapter"]) for s in plan_ if s["chapter"]]
     body = m["description"].strip()+("\n\nCHAPTERS\n"+"\n".join(f"{mmss(t)} {n}" for t, n in marks) if len(marks) > 2 else "")
     body += "\n\nSOURCES\n"+"\n".join(f"{k}. {s['title']} {s['url']}" for k, s in enumerate(m["sources"], 1))
-    cr = sorted({p["credit"] for p in (m.get("pictures") or {}).values()})
+    cr = sorted({p["credit"] for n, p in (m.get("pictures") or {}).items() if n in shown(m)})
     body += "\n\nDrawings, animation, music and sounds are made by this channel. The voice is made by a computer."+(f" Pictures: {'; '.join(cr)}." if cr else "")
+    def lines(s):                                          # one or two lone words join the line before them, or the line after
+        got = subs(s, 9); k = 0
+        while k < len(got):
+            x = got[k]
+            if len(got) > 1 and (x["b"]-x["a"] < 1 or len(x["text"].split()) == 1):
+                j = k-1 if k else 0; got[j:j+2] = [{"a": got[j]["a"], "b": got[j+1]["b"], "text": got[j]["text"]+" "+got[j+1]["text"]}]; k = max(0, j)
+            else: k += 1
+        return got
     f = lambda t: f"{int(t//3600):02d}:{int(t//60%60):02d}:{int(t%60):02d},{int(t%1*1000):03d}"
-    rows = [(s["at"]+x["a"], s["at"]+x["b"], x["text"]) for s in plan_ for x in subs(s, 9)]
+    rows = [(s["at"]+x["a"], s["at"]+x["b"], x["text"]) for s in plan_ for x in lines(s)]
     return body[:4900], "\n".join(f"{k}\n{f(max(0, a))} --> {f(b)}\n{t}\n" for k, (a, b, t) in enumerate(rows, 1))
 
 
@@ -829,12 +1128,15 @@ def make(i, say=print):
     if bad: (d/"faults.txt").write_text("\n".join(bad)); raise RuntimeError("the finished film has faults: "+"; ".join(bad)[:600])
     if m.get("short"):
         say("Making the short.")
-        a, b = m["short"]["shots"]; q = shift(p[a-1:b], True)
+        q = upright(m, p)
         if sum(s["dur"] for s in q) > 175: raise RuntimeError("the short is longer than 3 minutes")
         render(i, q, TALL, d/"short.mp4", say); bad += ["short: "+x for x in faults(d/"short.mp4", q, TALL)]
     if m.get("thumb"):
         t = m["thumb"]; s = {**copy.deepcopy(p[t["shot"]-1]), "thumb": t["words"], "thumbTone": t.get("tone"), "first": True, "last": True, "heads": [], "note": "", "chapter": ""}
-        s["show"]["labels"] = []; stills(i, [(s, float(t.get("at", s["dur"]*.6)), d/"thumbnail.jpg")])
+        s["show"]["labels"] = []
+        if t.get("camera"): s["show"]["camera"] = t["camera"]
+        if s["show"].get("parts"): s["show"]["parts"] = [x for x in s["show"]["parts"] if x.get("id") not in t.get("hide", [])]      # only a scene has parts
+        stills(i, [(s, float(t.get("at", s["dur"]*.6)), d/"thumbnail.jpg")])
     body, srt = texts(m, whole)
     (d/"description.txt").write_text(body); (d/"subtitles.srt").write_text(srt)
     (d/"plan.json").write_text(json.dumps(whole, ensure_ascii=False))

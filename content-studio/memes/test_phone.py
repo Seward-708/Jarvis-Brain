@@ -3,7 +3,7 @@
 import http.client, json, os, re, shutil, sys, tempfile, threading, time
 from pathlib import Path
 SRC, T = Path(__file__).resolve().parent, Path(tempfile.mkdtemp(prefix="phone-test-"))
-for d in ("memes",): shutil.copytree(SRC, T/d, ignore=shutil.ignore_patterns("work", "__pycache__", ".*venv*", "*.mp4", "config.local.json", "hubble-whole*"))
+for d in ("memes",): shutil.copytree(SRC, T/d, ignore=shutil.ignore_patterns("work", ".ownvoice", "__pycache__", ".*venv*", "*.mp4", "config.local.json", "hubble-whole*"))
 sys.path.insert(0, str(T/"memes")); os.chdir(T/"memes"); (T/"memes/work").mkdir()
 import app, http.server, phone
 done = []
