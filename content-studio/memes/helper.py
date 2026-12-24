@@ -25,8 +25,38 @@ def add(who, text, **more):
         fcntl.flock(h, fcntl.LOCK_EX)
         c = load()
         c["said"] = (c["said"]+[{"who": who, "text": text[:6000], "t": time.time(), **more}])[-200:]
-        part = FILE.with_suffix(".part"); part.touch(mode=0o600); part.write_text(json.dumps(c, ensure_ascii=False)); part.replace(FILE)
+        meme.keep(FILE, json.dumps(c, ensure_ascii=False), private=True)
     return c["session"]
+
+
+PHONE = FILE.with_name("telegram.json")          # how the last message to the phone went
+
+
+def settings():
+    """What Hermes has in its own file. A line can start with export and the value can stand in quote marks."""
+    try: lines = (HOME/".env").read_text().splitlines()
+    except (OSError, ValueError): return {}
+    return {k.strip().removeprefix("export ").strip(): v.strip().strip("\"'") for l in lines if "=" in l and not l.lstrip().startswith("#") for k, _, v in [l.partition("=")]}
+
+
+def tool(): return shutil.which("hermes") or shutil.which(str(Path.home()/".local/bin/hermes"))
+
+
+def messages():
+    """Do messages reach the owner's phone? One plain sentence for Settings. It asks nobody, it only reads what is on this Mac."""
+    if not tool(): return {"on": False, "why": "Messages to your phone are off, because the assistant is not installed on this Mac."}
+    if not (settings().get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOKEN")): return {"on": False, "why": "Messages to your phone are off. To switch them on, open Terminal, type hermes gateway setup and choose Telegram."}
+    bad = meme.read(PHONE).get("why")
+    return {"on": True, "why": f"The last message did not reach your phone: {bad}" if bad else "Messages to your phone come through Telegram."}
+
+
+def went(why):
+    """Remembers how it went. The same fault is one line a day in the log, not one for each message."""
+    was = meme.read(PHONE)
+    if why and (why != was.get("why") or time.time()-was.get("told", 0) > 86400): print("Telegram:", why, flush=True); was["told"] = time.time()
+    if why or was.get("why"):
+        try: meme.keep(PHONE, json.dumps({"why": why, "told": was.get("told", 0)}))
+        except OSError: pass
 
 
 def prepare(text, *videos):
@@ -34,13 +64,13 @@ def prepare(text, *videos):
     seen, files = [{"channel": meme.CHANNEL, "id": i} for i in videos], [next((f for f in (meme.WORK/i/"short.mp4", meme.WORK/i/"final.mp4") if f.exists()), meme.WORK/i/"final.mp4") for i in videos]     # a whole film is too large for Telegram
     def say():
         add("assistant", text, videos=seen)
-        exe = shutil.which("hermes") or shutil.which(str(Path.home()/".local/bin/hermes"))
-        if exe:
-            try:
-                r = subprocess.run([exe, "send", "--quiet", "--to", "telegram", text+"".join(f"\nMEDIA:{f}" for f in files)], capture_output=True, text=True, timeout=180)
-                r.returncode and print("Telegram:", (r.stderr or r.stdout).strip()[-200:], flush=True)
-            except subprocess.TimeoutExpired:
-                print("Telegram: it took too long.", flush=True)
+        if not messages()["on"]: return                  # nothing to send with, so nothing is tried and nothing stands in the log
+        try:
+            r = subprocess.run([tool(), "send", "--quiet", "--to", "telegram", text+"".join(f"\nMEDIA:{f}" for f in files)], capture_output=True, text=True, timeout=180)
+            said = ((r.stderr.strip() or r.stdout.strip()).splitlines() or [""])[-1][-200:]
+            went("" if r.returncode == 0 else said or f"Hermes gave no reason (code {r.returncode}).")
+        except subprocess.TimeoutExpired: went("it took too long.")
+        except OSError as e: went(f"Hermes did not start ({type(e).__name__}).")
     return say
 
 
@@ -50,11 +80,7 @@ def tell(text, *videos):
 
 
 def call(path, body=None):
-    try:
-        env = dict(l.split("=", 1) for l in (HOME/".env").read_text().splitlines() if "=" in l and not l.startswith("#"))
-    except OSError:
-        env = {}
-    key = env.get("API_SERVER_KEY", "").strip().strip('"')
+    env = settings(); key = env.get("API_SERVER_KEY", "")
     if not key:
         raise ValueError("The assistant is not set up yet.")
     r = urllib.request.Request(f"http://127.0.0.1:{int(env.get('API_SERVER_PORT') or 8642)}{path}", None if body is None else json.dumps(body).encode(),
