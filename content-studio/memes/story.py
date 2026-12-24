@@ -12,7 +12,7 @@
 
 Add --channel NAME for another channel. It never approves or posts anything.
 """
-import argparse, difflib, fcntl, hashlib, json, os, re, subprocess, sys, time, urllib.parse, urllib.request
+import argparse, difflib, fcntl, hashlib, json, os, re, signal, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 import meme
 
@@ -194,12 +194,13 @@ def free_memory():
 
 
 def render(i, m, n, seed, c):
-    free_memory()
     d = folder(i, n)
     d.mkdir(parents=True, exist_ok=True)
-    out, tmp, start = d/f"take_t{seed}.mp4", d/f"part_{seed}.mp4", None
+    out, tmp, start, made = d/f"take_t{seed}.mp4", d/f"part_{seed}.mp4", None, d/f"take_t{seed}.from"
     if n > 1 and m["scenes"][n-1].get("start") != "new":
         start = last_picture(i, m, n-1)
+    if out.exists() and made.exists() and made.read_text() == source(i, m, n): return out, start      # it was made before, but Claude could not look at it
+    free_memory()
     tmp.unlink(missing_ok=True)
     cmd = [meme.path(c["ltx"]), "generate", "--prompt", prompt(m, n), "--negative-prompt", NEGATIVE, "--distilled", "--nag",
            "-H", str(meme.H), "-W", str(meme.W), "-f", str(meme.frames(m["scenes"][n-1]["seconds"])), "--frame-rate", str(meme.FPS),
@@ -209,15 +210,18 @@ def render(i, m, n, seed, c):
     env = {**os.environ, **{k: meme.path(v) if v.startswith("~") else v for k, v in c.get("env", {}).items()}}
     with open(d/f"take_t{seed}.log", "w") as log:
         rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env).returncode
+    if rc == 75:                              # the guard of the memory, not a fault of the clip
+        tmp.unlink(missing_ok=True); raise meme.Later("the clip was stopped, because too little memory was free. The finished clips are kept")
     if rc or not meme.probe(tmp):
         tmp.unlink(missing_ok=True)
         raise RuntimeError(f"the video maker failed on scene {n}: {(d/f'take_t{seed}.log').read_text().strip()[-300:]}")
-    tmp.rename(out)
+    tmp.rename(out); made.write_text(source(i, m, n))
     return out, start
 
 
 def make(i, n_takes=4, end=None, say=print):
     """True when the whole video is joined and waits for the owner."""
+    import brain
     m, c = meme.load(i), meme.config()
     if check(m):
         raise RuntimeError("; ".join(check(m)))
@@ -242,6 +246,7 @@ def make(i, n_takes=4, end=None, say=print):
                 meme.ff("-i", start, "-vf", "scale=300:-2", before)
             try:
                 ok, why, words = look_at(i, m, n, f, seed, before.name if before else None)
+            except brain.Tired: raise        # nobody could look now. The clip stays and is looked at later
             except (RuntimeError, subprocess.TimeoutExpired) as e:
                 ok, why, words = None, f"Not checked: {e}", None
             f.with_suffix(".json").write_text(json.dumps({"seed": seed, "source": source(i, m, n), "ok": ok, "why": why, "words": words}, ensure_ascii=False))
@@ -340,32 +345,58 @@ def use(i, n, seed):
 
 def typed(add="", done=""):
     """Sentences that are not a story yet, so nothing is lost when the app closes."""
+    import brain
     f = meme.WORK/"typed.json"
     t = [x for x in load_json(f, []) if x != done]+([add] if add and add not in load_json(f, []) else [])
-    f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(t, ensure_ascii=False))
+    brain.write(f, t)                         # whole or not at all: on a full disk the old list stays
 
 
 def idea(thought, say=print):
     import brain, channels
+    i = load_json(meme.WORK/"became.json", {}).get(thought)
+    if i and (meme.QUEUE/f"{i}.json").exists(): say(f"STORY {i}"); return i           # the job was stopped and begins again: it goes on with its video and makes no second one
     typed(add=thought)
     if channels.info(meme.CHANNEL).get("kind") == "film":
         import filmbrain
-        i = filmbrain.quick(thought, say); typed(done=thought); return i
+        i = filmbrain.quick(thought, say); became(thought, i); typed(done=thought); say(f"STORY {i}"); return i      # from here on the app knows which video it is, so "Try again" goes on with it
     x = brain.room(thought, say)
     i = brain.accept(x, liked=False)
-    typed(done=thought)
+    became(thought, i); typed(done=thought)
     say(f"STORY {i}")
     say(f"The story: {x['logline']}")
     return i
 
 
+def became(thought, i=""):
+    """Which video a typed sentence became, until its job has ended."""
+    if not thought: return
+    import brain
+    f = meme.WORK/"became.json"; d = {k: v for k, v in load_json(f, {}).items() if k != thought}
+    if i or f.exists(): brain.write(f, {**d, **({thought: i} if i else {})})
+
+
 def patient(work, say, pause=1800):
-    """A used up Claude plan or too little memory is no fault of the video. The line waits and goes on, it does not lose one video after the other."""
+    """A used up Claude plan, no internet or too little memory is no fault of the video. The line waits and goes on, it does not lose one video after the other."""
     import brain
     while True:
         try: return work()
-        except (brain.Tired, meme.Later) as e: say(f"{str(e).rstrip('.')}. I go on by myself in {pause//60} minutes."); time.sleep(pause)
+        except (brain.Tired, meme.Later) as e:
+            n = brain.nap(e, pause); say(f"{str(e).rstrip('.')}. I go on by myself {brain.again(e, pause)}.")
+            if n in (300, pause): time.sleep(n); continue
+            end = time.time()+n                      # a long nap goes by the clock: a Mac that slept in between must not sleep longer after it
+            while time.time() < end: time.sleep(max(1, min(60, end-time.time()))); brain.news()
+
+
+def stop(*a):
+    """The app, the team and the Mac end a job with a plain signal. Nobody may catch this and go on with the next video."""
+    signal.signal(signal.SIGTERM, signal.SIG_IGN); raise KeyboardInterrupt
+
+
+def stopped():
+    """That is no fault, and the owner reads no word of Python."""
+    try: print("Stopped. What is finished stays.", flush=True)
+    except OSError: pass                             # whoever read it has ended already
+    sys.exit(130)
 
 
 def finish(i, say=print):
@@ -385,18 +416,25 @@ def finish(i, say=print):
 def until_good(i, say=print, rounds=3):
     """Makes a story until it is good. A scene that the video model cannot do is written in a simpler way, not left to the owner."""
     import brain
+    unseen = meme.WORK/i/"unseen"                    # joined, but nobody could watch it yet: then it is not ready, and is not joined again
     for r in range(rounds):
-        if make(i, 4, say=say):
-            say("Watching the whole video.")
+        if unseen.exists() and fresh(i, meme.load(i)) or make(i, 4, say=say):
+            if unseen.exists() and meme.approved(i): unseen.unlink(); return True           # the owner was quicker
+            say("Watching the whole video."); unseen.touch()
             try:
                 v = whole(i)
+            except brain.Tired: raise
             except (RuntimeError, subprocess.TimeoutExpired) as e:
-                say(f"The whole video was not checked: {e}"); return True
-            (meme.WORK/i/"seen.json").write_text(json.dumps(v, ensure_ascii=False))
+                unseen.unlink(); say(f"The whole video was not checked: {e}"); return True
+            unseen.unlink(); (meme.WORK/i/"seen.json").write_text(json.dumps(v, ensure_ascii=False))
             n = v.get("bad_scene")
             if v.get("ok") is True or not isinstance(n, int) or not 1 <= n <= len(meme.load(i)["scenes"]) or r == rounds-1:
                 return True
             say(f"Scene {n} spoils it: {v.get('why', '')} Making it again.")
+            if v.get("room") is True:                # the same words would give the same room
+                try: brain.change("story", i, f"Only the place must change, and what the scenes say about the furniture. A viewer of the finished video says: {v.get('why', '')} Room and furniture must fit the people and the joke. Leave everything else alone.", say, note=False); continue
+                except brain.Tired: raise
+                except RuntimeError as e: say(f"The room stays as it is: {e}")
             redo(i, n)
             continue
         m = meme.load(i)
@@ -430,22 +468,23 @@ def whole(i):
         one.unlink()
     im.save(d/"whole.jpg", quality=88)
     v = brain.ask("""Read the picture whole.jpg in this folder: 16 moments, in order, of one short video of a cat with a human job. You do not know the script.
-Tell what happens as a normal viewer would. Then look for what spoils it: an action that does not really happen, a cat, person or room that changes from scene to scene, extra or melting parts, an ending that does not land. Small flaws that a viewer would not notice are fine.
-Answer with only one JSON object: {"happens": "the story you saw, two sentences", "ok": true or false, "bad_scene": number of the one scene that must be made again, or null, "why": "one short plain sentence"}""", "Read", 300, cwd=d)
+Tell what happens as a normal viewer would. Then look for what spoils it: an action that does not really happen, a cat, person or room that changes from scene to scene, extra or melting parts, an ending that does not land, a room or furniture that looks cheap or does not fit the people and the joke (an important boss has a good heavy table). Small flaws that a viewer would not notice are fine.
+Answer with only one JSON object: {"happens": "the story you saw, two sentences", "ok": true or false, "bad_scene": number of the one scene that must be made again, or null, "room": true when the room or the furniture spoils it, else false, "why": "one short plain sentence"}""", "Read", 300, cwd=d)
     if not isinstance(v, dict):
         raise RuntimeError("the checker gave no usable answer")
     return v
 
 
-def locked(wait=False):
+def locked(wait=False, say=print):
     """One video at a time on this Mac, together with the night job."""
     f = meme.HERE/"work/auto.lock"
     f.parent.mkdir(exist_ok=True)
     h = open(f, "w")
     try:
-        fcntl.flock(h, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        meme.die("the Mac is already making a video")
+        if not wait: meme.die("the Mac is already making a video")
+        say("Waits for the other video."); fcntl.flock(h, fcntl.LOCK_EX)
     return h
 
 
@@ -459,10 +498,17 @@ def claim(i, wait=False):
 
 def hold(i, say=print):
     """What the maker of this video needs for itself. A clip needs the whole Mac. A film only takes the Mac while it is drawn (filmbrain.drawing), so the next one can be written meanwhile."""
-    if meme.load(i).get("kind") != "film": return locked(wait=True)
+    if meme.load(i).get("kind") != "film": return locked(wait=True, say=say)
     h = claim(i)
     if not h: say("Waits for the team, which is making this video."); h = claim(i, wait=True)      # then finish() sees a finished film and has nothing to do
     return h
+
+
+def turn(i, work, say):
+    """One try. A story takes the Mac only while it is made: when it waits for Claude, the others go on."""
+    h = hold(i, say)
+    try: return work()
+    finally: h.close()
 
 
 if __name__ == "__main__":
@@ -483,26 +529,30 @@ if __name__ == "__main__":
         subprocess.run([sys.executable, "-m", "venv", str(v)], check=True)
         subprocess.run([str(v/"bin/pip"), "install", "-q", "faster-whisper"], check=True)
         print("The free local listener is installed. It loads its speech model once, the first time."); sys.exit()
-    out = lambda t: print(t, flush=True)
+    out = lambda t: print(t, flush=True); signal.signal(signal.SIGTERM, stop)
     if o.cmd in ("idea", "finish", "better"):
+        thought = " ".join(o.thought.split()) if o.cmd == "idea" else ""
         try:
             if o.cmd == "better":
                 import brain
                 patient(lambda: brain.change("story", o.id, o.wish, out), out)
-            i = patient(lambda: idea(" ".join(o.thought.split()), out), out) if o.cmd == "idea" else o.id
-            if o.cmd == "finish" and meme.load(i).get("kind") == "film":      # the others in the line do not have to wait for a video that is being made anyway
+            i = patient(lambda: idea(thought, out), out) if o.cmd == "idea" else o.id
+            film_ = meme.load(i).get("kind") == "film"
+            if o.cmd == "finish" and film_:      # the others in the line do not have to wait for a video that is being made anyway
                 lock = claim(i)
                 if not lock: out("The team is making this video already."); sys.exit(0)
-            else: lock = hold(i, out)
-            sys.exit(0 if patient(lambda: finish(i, out), out) else 3)
+            elif film_: lock = hold(i, out)
+            good = patient(lambda: finish(i, out) if film_ else turn(i, lambda: finish(i, out), out), out)
         except (RuntimeError, subprocess.TimeoutExpired) as e:
-            meme.die(str(e))
+            became(thought); meme.die(str(e))
+        except KeyboardInterrupt: stopped()      # what the sentence became is still known, so the next start goes on with it
+        became(thought); sys.exit(0 if good else 3)
     m = meme.load(o.id)
     if "scenes" not in m:
         meme.die(f"{o.id} is an old one-shot clip, not a story")
     try:
         if o.cmd == "check": print("; ".join(check(m)) or "The script is complete.")
-        elif o.cmd == "make": lock = locked(); make(o.id, o.takes, say=lambda t: print(t, flush=True))
+        elif o.cmd == "make": patient(lambda: turn(o.id, lambda: make(o.id, o.takes, say=out), out), out)
         elif o.cmd == "redo": redo(o.id, o.scene); print("Ready for new clips.")
         elif o.cmd == "use": use(o.id, o.scene, o.seed); print("Chosen.")
         elif o.cmd == "join": join(o.id); print("Joined.")
@@ -512,3 +562,4 @@ if __name__ == "__main__":
                 print(f"{n}. {'clip '+str(k['seed']) if k else 'no clip yet'}  {x.get('who') or ''} {x.get('line') or ''}")
     except RuntimeError as e:
         meme.die(str(e))
+    except KeyboardInterrupt: stopped()

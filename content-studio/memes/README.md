@@ -33,7 +33,7 @@ Researcher, Writer, Judge, **your yes to the idea**, Maker, Checker, **your yes 
 - It keeps 3 ideas ready and stops making videos when 3 finished ones wait for you. After an error a worker rests for some hours, so it does not use up your Claude plan.
 - "Only at night" is a choice in Settings. The same without the app: `company.py on`, `off`, `status`.
 - Two channels are worked on at the same time: one film is written and checked while the Mac draws the other. The Mac draws one at a time.
-- When the Claude plan is used up, the team waits an hour and goes on. No video is lost.
+- When the Claude plan is used up, or there is no internet, everything waits and goes on by itself as soon as it works again. No video and no question is lost.
 - It replaces the night job below.
 
 ## Uploads
