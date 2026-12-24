@@ -1,6 +1,7 @@
 // The drawing kit of the films. Every picture is a pure function of time, so any frame can be drawn alone.
 // film.py opens this page, the page draws its frames and posts them back. Nothing here goes to the internet.
 import * as T from "./three.js";
+import * as TOON from "./cartoon.js";
 
 const HOME = { back: ["#17345a", "#0c1d36", "#060d1b"], right: "#8fd6ff", wrong: "#ff8468", gold: "#f0c27a" };
 let BACK = HOME.back;                                                      // another channel brings its own colours
@@ -16,7 +17,7 @@ function noise(n) { let s = n * 2654435761 >>> 0; return () => (s = Math.imul(s 
 
 // --- words and lines ---
 function face(size, w = 600) { g.font = `${w} ${size * S}px ${FONT}`; }
-function text(s, x, y, { size = 40, w = 600, color = INK, o = 1, at = "left", max = 0, back = false, line = 1.18 } = {}) {
+function text(s, x, y, { size = 40, w = 600, color = INK, o = 1, at = "left", max = 0, back = false, line = 1.18, clean = false } = {}) {
   if (o <= 0 || !s) return 0;
   g.save(); g.globalAlpha *= o; face(size, w); g.textBaseline = "middle"; g.textAlign = at;
   const rows = []; let r = "";
@@ -25,7 +26,7 @@ function text(s, x, y, { size = 40, w = 600, color = INK, o = 1, at = "left", ma
   const h = size * S * line, y0 = y - (rows.length - 1) * h / 2;
   if (back) { const wd = Math.max(...rows.map(q => g.measureText(q).width)), p = 14 * S; g.fillStyle = "rgba(5,10,22,.72)"; g.beginPath(); g.roundRect((at === "center" ? x - wd / 2 : at === "right" ? x - wd : x) - p, y0 - h / 2 - p * .4, wd + 2 * p, rows.length * h + p * .8, 6 * S); g.fill(); }
   if (o * g.globalAlpha > .3) { const wd = Math.max(...rows.map(q => g.measureText(q).width)), m = g.getTransform(), bx = at === "center" ? x - wd / 2 : at === "right" ? x - wd : x; boxed.push([String(s), bx * m.a + m.e, (y0 - h * .36) * m.d + m.f, wd * m.a, ((rows.length - 1) * h + h * .72) * m.d]); }
-  g.shadowColor = "rgba(4,9,20,.85)"; g.shadowBlur = 16 * S; g.shadowOffsetY = 2 * S; g.fillStyle = color;
+  if (!clean) { g.shadowColor = "rgba(4,9,20,.85)"; g.shadowBlur = 16 * S; } if (!clean) g.shadowOffsetY = 2 * S; g.fillStyle = color;
   rows.forEach((q, n) => g.fillText(q, x, y0 + n * h));
   g.restore();
   return rows.length * h;
@@ -284,7 +285,8 @@ function brandName(name, y, size, t, at, slip) {                             // 
   text(head.trim(), x, y + rise, { size, w: 700, o }); const k = slip === undefined ? 0 : spring(t - slip); text(last, x + a, y + rise + 15 * S * k, { size, w: 700, o, color: k > .3 ? TONE.wrong : INK });
 }
 const spring = u => u <= 0 ? 0 : 1 - Math.exp(-u * 26) * Math.cos(u * 60);   // falls hard, shakes once, stands
-DRAW.opening = (t, d, q, box) => {
+DRAW.opening = (t, d, q, box, sh) => {
+  if (q.sign === "goose") return TOON.opening(t, d, q, box, sh);
   if (SIGN[q.sign]) return signed(t, d, q, box, false);
   box.q ||= { type: "scene", stars: false, drift: .55, light: [-.6, .9, 1.1], parts: halves(), moves: [
     { part: "L", at: 0, for: .01, pos: [-.62, 0, 0] }, { part: "R", at: 0, for: .01, pos: [.62, 0, 0] },
@@ -300,7 +302,8 @@ DRAW.opening = (t, d, q, box) => {
   brandLine(y + size * S * .78, tw(t, NAME, .55, out), 11 * S, 0); text(q.line, W / 2, y + size * S * 1.22, { size: tall ? 40 : 38, w: 500, at: "center", o: tw(t, NAME + .35, .4), color: TONE.soft });
 };
 const FIT = 1.5;
-DRAW.ending = (t, d, q, box) => {
+DRAW.ending = (t, d, q, box, sh) => {
+  if (q.sign === "goose") return TOON.ending(t, d, q, box, sh);
   if (SIGN[q.sign]) return signed(t, d, q, box, true);
                                              // left: the ring and the words. right: room for the next film and the subscribe button of YouTube
   box.q ||= { type: "scene", drift: .9, light: [-.6, .9, 1.1], parts: halves(), camera: [{ eye: [1.9, .3, 10.5], look: [1.9, -.25, 0], lens: 40 }, { at: 0, for: d, eye: [1.9, .3, 9.7], look: [1.9, -.25, 0] }],
@@ -363,6 +366,18 @@ function ornament(sign, y, k, t) {                                           // 
   g.restore();
 }
 
+// --- the cartoon: people, places, things and a map. All drawn in cartoon.js ---
+function loud(s, size, color = "#fff8ea", at = "center", o = 1, max = 0) {       // thick letters with a black edge, at the origin
+  if (o <= 0) return; g.save(); g.globalAlpha *= o; face(size, 700); g.textAlign = at; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = "#0a0a0a";
+  const rows = [""]; for (const w of String(s).split(/\s+/)) { const n = (rows.at(-1) + " " + w).trim(); if (max && rows.at(-1) && g.measureText(n).width > max) rows.push(w); else rows[rows.length - 1] = n; }
+  const h = size * S * 1.12, y = -(rows.length - 1) * h / 2; g.lineWidth = Math.max(9, size * .2) * S; rows.forEach((r, i) => g.strokeText(r, 0, y + i * h + size * .035 * S)); g.restore();
+  g.save(); g.globalAlpha *= o; rows.forEach((r, i) => text(r, 0, y + i * h, { size, w: 700, color, at, clean: true })); g.restore();
+}
+const KIT = { now: () => ({ g, W, H, S, tall }), noise, text, wide, vis, tw, tone, loud, plain: (s, x, y, size, color, max) => text(s, x, y, { size, w: 700, color, at: "center", max, clean: true }) };
+const isToon = sh => ["stage", "map", "card"].includes(sh.show.type) || sh.show.sign === "goose";
+READY.stage = async () => TOON.load(KIT); READY.map = async () => TOON.loadMap(KIT); READY.opening = READY.ending = async q => { if (q.sign === "goose") await TOON.load(KIT); };
+READY.card = READY.stage; DRAW.card = TOON.card; DRAW.stage = TOON.stage; DRAW.map = TOON.map;
+
 // --- one frame ---
 const boxes = new Map();
 function judge() {                                                           // words that leave the picture or lie on each other
@@ -383,12 +398,14 @@ async function frame(sh, t) {
   }
   const k = Math.max(sh.first ? 0 : 1 - tw(t, 0, .27), sh.last ? 0 : clamp((t - d + .2) / .2) ** 2);      // the cut hides inside a short push
   if (k > .01) { const c = box.copy ||= new OffscreenCanvas(W, H); c.getContext("2d").drawImage(cv, 0, 0); const z = 1 + (t > d / 2 ? .16 : .1) * k; g.filter = `blur(${14 * k * S}px) brightness(${1 + .25 * k})`; g.drawImage(c, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z); g.filter = "none"; }
-  for (const h of sh.heads || []) text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", max: W * (tall ? .88 : .8) });
+  const toon = isToon(sh), say = (s, x, y, size, color, at, o, max) => { g.save(); g.translate(x, y); loud(s, size, color, at, o, max); g.restore(); };
+  for (const h of sh.heads || []) if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", max: W * (tall ? .88 : .8) });
   if (sh.chapter) { const o = vis(t, .15, 3); text(sh.chapter, W - 60 * S, 90 * S, { size: 30, w: 500, color: TONE.gold, at: "right", o: tall ? 0 : o }); if (!tall && o > 0) { const L = 150 * S * tw(t, .3, .6), x = W - 60 * S, y = 122 * S; line(x - L, y + 5 * S, x, y + 5 * S, TONE.wrong, 3, o); line(x - 156 * S - L, y, x - 156 * S, y, TONE.right, 3, o); } }
   if (sh.note && !tall) text(sh.note, 60 * S, H - 48 * S, { size: 24, w: 500, color: "#c6d4e6", back: true, o: tw(t, sh.first ? .3 : 0, .3) });
-  if (tall) for (const c of sh.subs || []) if (t >= c.a && t < c.b) text(c.text, W / 2, H * .765, { size: 60, w: 700, at: "center", max: W * .86, back: true });
+  if (tall) for (const c of sh.subs || []) if (t >= c.a && t < c.b) if (toon) say(c.text, W / 2, H * .795, 76, "#fff8ea", "center", 1, W * .84); else text(c.text, W / 2, H * .765, { size: 60, w: 700, at: "center", max: W * .86, back: true });
   if (t > .35 && t < d - .35) judge();
-  const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,3,12,.45)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, toon ? "rgba(20,10,0,.16)" : "rgba(0,3,12,.45)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  if (sh.thumb && toon) return TOON.thumb(sh);
   if (sh.thumb) {                                                       // the thumbnail: the same picture, few big words
     const G = g.createLinearGradient(0, 0, W * .75, 0); G.addColorStop(0, "rgba(4,9,20,.88)"); G.addColorStop(1, "rgba(4,9,20,0)"); g.fillStyle = G; g.fillRect(0, 0, W, H);
     let z = 230; while (z > 90 && sh.thumb.split(" ").some(w => wide(w, z, 700) > W * .52)) z -= 10; text(sh.thumb, 80 * S, H * .5, { size: z, w: 700, color: tone(sh.thumbTone, "ink"), max: W * .56, line: 1.02 }); return;

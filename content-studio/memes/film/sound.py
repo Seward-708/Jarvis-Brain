@@ -29,7 +29,7 @@ CH = {"calm": [(38, [62, 65, 69, 76]), (34, [62, 65, 69, 74]), (41, [60, 65, 69,
       "tense": [(38, [62, 65, 69, 74]), (34, [61, 65, 70, 74]), (31, [58, 62, 67, 70]), (33, [61, 64, 67, 73])],
       "bright": [(41, [60, 65, 69, 76]), (36, [60, 64, 67, 74]), (38, [62, 65, 69, 74]), (34, [62, 65, 70, 77])]}
 music, moods, k = track(), P.get("moods") or [[0, "calm"]], 0
-for t0 in np.arange(0, T, 8.0):
+for t0 in np.arange(0, T, 8.0) if not P.get("cartoon") else []:
     mood = [m for a, m in moods if a <= t0+4][-1] if any(a <= t0+4 for a, _ in moods) else moods[0][1]
     b, ns = CH[mood][k % 4]; k += 1
     d = 9.5; x = np.arange(int(d*SR))/SR; env = np.minimum(1, x/2.2)*np.minimum(1, (d-x)/1.6)
@@ -40,6 +40,18 @@ for t0 in np.arange(0, T, 8.0):
         for s in range(16):
             if rng.random() < .5:
                 x = np.arange(int(1.6*SR))/SR; add(music, t0+s*.5, np.sin(2*np.pi*hz(ns[rng.integers(4)]+12)*x)*np.exp(-x*4.2)*np.minimum(1, x/.006), .017, (-.5, .5)[s % 2])
+if P.get("cartoon"):                                      # a small funny band: bass, plucked strings, a wooden block and now and then a sleepy clarinet
+    B = 60/104; tune = {"calm": ([(43, [59, 62, 67]), (36, [60, 64, 67]), (38, [60, 62, 66]), (43, [59, 62, 67])], [67, 71, 74, 72, 71, 69, 67, 62]), "bright": ([(43, [59, 62, 67]), (40, [59, 64, 67]), (36, [60, 64, 67]), (38, [57, 62, 66])], [74, 71, 72, 74, 76, 74, 71, 67]),
+                        "tense": ([(43, [58, 62, 67]), (39, [58, 63, 67]), (36, [60, 63, 67]), (38, [57, 62, 66])], [67, 70, 69, 67, 66, 67, 62, 62])}
+    def pluck(t, m, g, d=.5, pan=0.0): x = np.arange(int(d*SR))/SR; f = hz(m); add(music, t, sum(np.sin(2*np.pi*f*h*x)*np.exp(-x*(7+4*h))/h**1.2 for h in range(1, 6))*np.minimum(1, x/.003), g, pan)
+    for bar, t0 in enumerate(np.arange(.2, T-1, 4*B)):
+        ch, mel = tune[[m for a, m in moods if a <= t0+.5][-1] if any(a <= t0+.5 for a, _ in moods) else moods[0][1]]; root, ns = ch[bar % 4]
+        pluck(t0, root, .13, .7); pluck(t0+2*B, root-5 if root > 40 else root+7, .11, .7)
+        for h in (1, 3): [pluck(t0+h*B, q, .035, .35, (-.3, 0, .3)[j]) for j, q in enumerate(ns)]
+        for h in (1.5, 3.5): x = np.arange(int(.05*SR))/SR; add(music, t0+h*B, np.sin(2*np.pi*1150*x)*np.exp(-x*110), .03, .4)
+        if bar % 8 in (2, 3, 6):
+            for j in range(4):
+                if rng.random() < .8: d = B*.8; x = np.arange(int(d*SR))/SR; f = hz(mel[(bar*4+j) % 8]); add(music, t0+j*B, sum(np.sin(2*np.pi*f*h*x+.25*np.sin(2*np.pi*5*x))/h for h in (1, 3, 5))*np.minimum(1, x/.03)*np.minimum(1, (d-x)/.08), .022, -.25)
 # --- sounds on what one sees ---
 fx = track()
 def noise(d): return rng.standard_normal(int(d*SR))
@@ -61,6 +73,11 @@ def almost(t, d, to=0.0, g=.055):                       # our sound: two notes t
     if to:
         for j, f in enumerate((369.99, 587.33, 739.99)): y = np.maximum(0, x-.25-.09*j); add(fx, t, np.sin(2*np.pi*f*y)*np.minimum(1, y/.02)*np.exp(-y*.9)*np.minimum(1, (d-x)/1), g*.55, (-.4, .4, 0)[j])
 def closer(t, d, g=.16): x = np.linspace(0, 1, int(d*SR)); add(fx, t, band(noise(d), 90, 900)*x**3, g); add(fx, t, np.sin(2*np.pi*np.cumsum(55+75*x**2)/SR)*x**2.5, g*.7)
+def bong(t, f, g=.2): x = np.arange(int(.14*SR))/SR; add(fx, t, np.sin(2*np.pi*np.cumsum(f*(.62+.38*np.exp(-x*30)))/SR)*np.exp(-x*32)*np.minimum(1, x/.001), g)
+def honk(t, d, g=.3):                                   # a goose: a buzzing reed through a long narrow neck
+    for a, l, f0 in ((0, d*.45, 400), (d*.52, d*.48, 340)):
+        x = np.arange(int(l*SR))/SR; f = f0*(1+.22*np.sin(np.pi*x/l)-.14*x/l); w = (2*(np.cumsum(f)/SR % 1)-1)*(1+.35*np.sin(2*np.pi*62*x)); y = np.tanh(4*(band(w, 650, 1200)+.8*band(w, 1500, 2300)+.25*band(w, 2800, 3600)+.15*band(w, 300, 600)))
+        add(fx, t+a, y*np.minimum(1, x/.012)*np.clip((l-x)/.05, 0, 1), g)
 last = {}
 for t, kind, d in P["cues"]:
     if t-last.get(kind, -9) < .12 and kind != "cut": continue        # never two of the same at once
@@ -85,6 +102,14 @@ for t, kind, d in P["cues"]:
     elif kind == "bell": x = np.arange(int(3.4*SR))/SR; add(fx, t, sum(a*np.sin(2*np.pi*f*x)*np.exp(-x*q) for f, a, q in ((196, 1, 1.1), (392, .6, 1.4), (470, .5, 1.9), (588, .35, 2.4), (1046, .2, 4)))*np.minimum(1, x/.002), .13); thud(t, .3, 45)
     elif kind == "coins": [ping(t+d*j/30, 2100+38*j, .016, 22, .25) for j in range(30)]
     elif kind == "crash": [ping(t+.75*(j/26)**.6, 1500+900*rng.random(), .04*(1-j/34), 9+8*rng.random(), .6) for j in range(26)]; thud(t+.5, .4, 52); closer(t-.1, .55, .05)
+    elif kind == "honk": honk(t, min(d, .6))
+    elif kind == "feet": [thud(t+.24*j, .05, 95) or tick(t+.24*j, .035) for j in range(max(1, int(d/.24)))]
+    elif kind == "bongo": [bong(t+.072*j, (330, 250, 390, 290)[j % 4]*(1+.03*j)) for j in range(max(4, int(d/.072)))]
+    elif kind == "spring": x = np.arange(int(.4*SR))/SR; add(fx, t, np.sin(2*np.pi*np.cumsum(240*(4**(x/.4)))/SR)*np.exp(-x*6)*np.minimum(1, x/.004), .12)
+    elif kind == "clatter": [bong(t+q, 520-60*j, .22/(j+1)) or tick(t+q, .16/(j+1)) for j, q in enumerate((0, .09, .16, .21))]
+    elif kind == "pop": x = np.arange(int(.09*SR))/SR; add(fx, t, np.sin(2*np.pi*np.cumsum(420+7000*x)/SR)*np.exp(-x*45), .1)
+    elif kind == "stones": [thud(t+d*j/max(3, int(d/.28)), .13, 85+9*(j % 3)) or tick(t+d*j/max(3, int(d/.28)), .07) for j in range(max(3, int(d/.28)))]
+    elif kind == "clack2": [bong(t+q, 900, .12) for q in (0, .11)]
     elif kind == "clack": clack(t)
     elif kind == "slip": clack(t, .22); almost(t, 1.6, 0, .03)
     elif kind == "almost": almost(t, d)
@@ -92,7 +117,7 @@ for t, kind, d in P["cues"]:
 ir = rng.standard_normal((2, int(1.6*SR)))*np.exp(-np.arange(int(1.6*SR))/SR*3.8)
 for c in range(2):
     m = n+ir.shape[1]; wet = np.fft.irfft(np.fft.rfft(fx[c], m)*np.fft.rfft(low(ir[c], 3500), m), m)[:n]; fx[c] += .012*wet
-    music[c] = low(music[c], 3800)
+    music[c] = low(music[c], 5200 if P.get("cartoon") else 3800)
 vo = np.zeros(n)
 for x in P["lines"]:
     v, sr = sf.read(x["wav"]); q = np.interp(np.arange(int(len(v)*SR/sr))/SR, np.arange(len(v))/sr, v); i = int(x["at"]*SR); q = q[:max(0, n-i)]; vo[i:i+len(q)] += q

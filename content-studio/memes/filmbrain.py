@@ -13,9 +13,10 @@ import brain, channels, film, meme
 
 IDEA = ("caption", "title", "description", "logline", "question", "cause", "turn", "belief", "links", "next")
 TESTS = {"question": "Would a stranger stop for this question?", "cause": "Is the cause small, physical and possible to draw?", "turn": "Is there a real surprise that the sources support?",
-         "people": "Is there a moment in which someone could have stopped or saved it?", "sources": "Are there primary sources, opened and named, for the main claims?", "draw": "Can 10 minutes of moving 3D drawings carry it, without photos of people?",
+         "people": "Is there a moment in which someone could have stopped or saved it?", "sources": "Are there primary sources, opened and named, for the main claims?", "draw": "Can moving drawings carry the whole video, without photos of people?",
          "fresh": "Is it told differently here than in the big videos that exist?"}
-guide = lambda: (film.KIT/"WRITE.md").read_text()
+toon = lambda: bool(film.brand().get("cartoon"))              # the channel that one funny man tells
+guide = lambda: (film.KIT/("CARTOON.md" if toon() else "WRITE.md")).read_text()
 
 
 def on():
@@ -32,6 +33,7 @@ def small():
 
 
 def size():
+    if small() and toon(): return "THIS IS A ONE MINUTE VIDEO, NOT A FILM. Make exactly one chapter of 9 to 13 lines: he is in trouble in the first picture and asks the question, then the story, the answer, and a last joke. No greeting and no goodbye.\n"
     return "THIS IS A ONE MINUTE VIDEO, NOT A FILM. Where the rules below speak of a film with 5 to 7 chapters, make exactly one chapter of 9 to 13 lines: the thing is open in the first picture, then one hidden part, one surprise, and the answer. No greeting and no goodbye.\n" if small() else ""
 
 
@@ -151,6 +153,7 @@ def write(i, say=print):
 
 
 def example():
+    if toon(): m = json.loads((film.KIT/"first-history/scotland.json").read_text()); s = [x for _, x in film.shots(m)]; return json.dumps([s[0], s[3], s[6], s[-1]], ensure_ascii=False)
     f = film.KIT/"first/hubble.json"
     m = json.loads(f.read_text()); s = [x for _, x in film.shots(m)]
     return json.dumps([s[1], s[7], s[9]], ensure_ascii=False)
@@ -159,7 +162,7 @@ def example():
 def draw_plan(whole, chapter, facts, before, say, wish="", old=None):
     """The words stay; Claude writes the picture of every line. Python checks it, and says what is wrong, up to 4 times."""
     lines = [{k: l[k] for k in ("say", "src", "see") if k in l} for l in chapter["lines"]] if "lines" in chapter else [{k: s[k] for k in ("say", "src") if k in s} for s in chapter["shots"]]
-    ask = (f"You are the ANIMATOR of a film with 3D drawings.\n{guide()}\nTHREE GOOD SHOTS OF ANOTHER FILM\n{example()}\nHOW THE THING WORKS\n{facts.get('how_it_works', '')}\nPICTURES THAT MAY BE USED\n{json.dumps(facts.get('pictures') or {}, ensure_ascii=False)}\n"
+    ask = (f"You are the ANIMATOR of {'a funny cartoon' if toon() else 'a film with 3D drawings'}.\n{guide()}\nTHREE GOOD SHOTS OF ANOTHER FILM\n{example()}\nHOW THE THING WORKS\n{facts.get('how_it_works', '')}\nPICTURES THAT MAY BE USED\n{json.dumps(facts.get('pictures') or {}, ensure_ascii=False)}\n"
            f"PARTS ALREADY BUILT IN EARLIER CHAPTERS, use the same shapes and materials for the same things\n{json.dumps([p for c in before[-2:] for s in c['shots'] if s['show']['type'] == 'scene' for p in s['show']['parts']][:60], ensure_ascii=False)}\n"
            f"THE CHAPTER: {chapter['title']}\n{json.dumps(lines, ensure_ascii=False)}\n"+(f"THE SHOTS AS THEY ARE\n{json.dumps(old, ensure_ascii=False)}\nCHANGE THIS: {wish}\n" if old else "")
            + 'Make one shot for each line, with exactly the same "say" and "src". Every thing the voice names must be visible at that moment, and everything important moves when its word is said. '
@@ -187,8 +190,8 @@ def look(i, say=print, rounds=3):
         weak = {}
         for w in warn: weak.setdefault(int(re.match(r"shot (\d+)", w)[1]), []).append(w.split(": ", 1)[1])
         for f in files:
-            v = brain.ask(f"Read the picture {f.name} in this folder. Each row is one shot of a film: its number, the spoken words, and three moments from left to right.\nFor every row ask: does the picture show what the words say? Is the important thing visible, large enough and not cut off or hidden? Do parts float, cross each other or look broken? Can all words be read? Is it physically right? Is it beautiful enough for a good science channel?\n"
-                          'Be strict, but do not ask for more than simple clean 3D drawings can do. Answer with only one JSON object: {"weak": [{"shot": 5, "why": "what is wrong", "fix": "one exact change"}]}', "Read", 400, cwd=f.parent)
+            v = brain.ask(f"Read the picture {f.name} in this folder. Each row is one shot of a film: its number, the spoken words, and three moments from left to right.\nFor every row ask: does the picture show what the words say? Is the important thing visible, large enough and not cut off or hidden? Do parts float, cross each other or look broken? Can all words be read? "+("Does the joke read at once? Is the man of the channel easy to find, and is the true fact visible although he brags?" if toon() else "Is it physically right? Is it beautiful enough for a good science channel?")+"\n"
+                          'Be strict, but do not ask for more than simple clean drawings can do. Answer with only one JSON object: {"weak": [{"shot": 5, "why": "what is wrong", "fix": "one exact change"}]}', "Read", 400, cwd=f.parent)
             for x in v.get("weak") or []:
                 try: weak.setdefault(int(x["shot"]), []).append(f"{x['why']} {x.get('fix', '')}"[:400])
                 except (KeyError, TypeError, ValueError): pass

@@ -58,6 +58,65 @@
   "sound": "A man in his forties, American, deep and calm, close to the microphone, curious, speaks slowly like a science documentary"
  },
  {
+  "id": "history",
+  "name": "The Least Brave Man",
+  "handle": "theleastbraveman",
+  "line": "Real history, told by a coward",
+  "sign": "goose",
+  "cartoon": true,
+  "voice": "bm_fable",
+  "key": 7,
+  "colors": {
+   "back": [
+    "#5a3410",
+    "#331c08",
+    "#160b03"
+   ],
+   "right": "#ffcf4a",
+   "wrong": "#ff8a62",
+   "gold": "#e9bd78"
+  },
+  "bio": "I was there for all of history. Mostly behind something. True stories.",
+  "about": "Why did Rome never conquer Scotland? Why did the Vikings leave Greenland? Why did Napoleon sell Louisiana?\n\nI was there. I was very brave. Do not ask the goose.\n\nEvery film answers one real question from history as a cartoon. I am made up. The rest is true, and the sources are under every video. A new film every two weeks.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
+  "category": "Education",
+  "tags": [
+   "history",
+   "cartoon",
+   "learnontiktok"
+  ],
+  "words": [
+   "history",
+   "animated history",
+   "funny history",
+   "history cartoon",
+   "history explained"
+  ],
+  "look": "Bold cartoon with thick black lines and flat colours. The same man in every picture: big nose, two front teeth, odd striped socks. His clothes change with the century. His white goose with a bell. Real maps.",
+  "idea": "One real question from history whose answer surprises and can be acted on a stage: money, mud, weather, a stubborn king. The man tells it as if he was there. He lies only about himself, never about history. Good sources, no suffering as a joke, no living people.",
+  "format": "film",
+  "start": "2027-01-29",
+  "every": 14,
+  "time": "17:00",
+  "ideas": [
+   "Why did Rome never conquer Scotland?",
+   "Why did the Vikings leave Greenland?",
+   "Why did Napoleon sell Louisiana so cheaply?",
+   "Why did Venice build a city on water?",
+   "Why was the Great Wall built in pieces?",
+   "Did two cities really fight a war over a bucket?",
+   "How did Australia lose to the emus?",
+   "Why did people in Strasbourg dance for weeks in 1518?",
+   "Why do knights fight snails in old books?",
+   "Did a tulip really cost as much as a house?"
+  ],
+  "plan": [
+   "He is in every video, with the same face and voice. People come back for him.",
+   "The question goes in the title. The joke goes in the picture.",
+   "Two or three clips of each film go to TikTok, each with one joke that works alone."
+  ],
+  "sound": "A cheerful British storyteller in his forties, a little vain, quick and warm, sounds surprised by his own courage"
+ },
+ {
   "id": "springs",
   "name": "Springs and Screws",
   "handle": "springsandscrews",
@@ -151,7 +210,7 @@
   "look": "Red earth background, stone, wood and rope in warm 3D light, sand colored words, turquoise for what is proven, orange for what went wrong.",
   "idea": "One ancient building or machine with a real puzzle: how did they do it without engines? The answer can be drawn step by step and rests on finds or experiments. What is only likely is called likely. No aliens, no lost civilizations.",
   "format": "film",
-  "start": "2027-02-12",
+  "start": "2027-02-18",
   "every": 14,
   "time": "17:00",
   "ideas": [
@@ -171,7 +230,8 @@
    "Every film has a try: one method that fails in the drawing before the one that works.",
    "The first three films are the big names. After that, small unknown works that the comments ask for."
   ],
-  "sound": "An older man, British, deep and gravelly, patient, tells a story by the fire, slow with long pauses"
+  "sound": "An older man, British, deep and gravelly, patient, tells a story by the fire, slow with long pauses",
+  "later": true
  },
  {
   "id": "fathoms",
@@ -179,7 +239,7 @@
   "handle": "elevenfathoms",
   "line": "True stories from ships and the deep sea",
   "sign": "depth",
-  "voice": "bm_fable",
+  "voice": "bf_emma",
   "key": -5,
   "colors": {
    "back": [
@@ -229,7 +289,8 @@
    "Always name the inquiry. Never blame a person without it.",
    "Comments here can be about real families. Read them every day in the first week."
   ],
-  "sound": "A woman in her fifties, British, low and quiet, serious and close, slow, like a night radio story"
+  "sound": "A woman in her fifties, British, low and quiet, serious and close, slow, like a night radio story",
+  "later": true
  },
  {
   "id": "mistake",
@@ -287,6 +348,7 @@
    "Every number comes from a filing or a report and is shown as a drawing.",
    "This subject has the most competition. If it is weaker than the others after twelve weeks, stop it first."
   ],
-  "sound": "A man in his thirties, American, dry and confident, slightly amused, crisp and direct, medium pace"
+  "sound": "A man in his thirties, American, dry and confident, slightly amused, crisp and direct, medium pace",
+  "later": true
  }
 ]

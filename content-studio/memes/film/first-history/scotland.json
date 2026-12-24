@@ -1,0 +1,1015 @@
+{
+ "kind": "film",
+ "quick": true,
+ "caption": "Why did Rome never conquer Scotland?",
+ "title": "Why Did Rome Never Conquer Scotland?",
+ "description": "Rome tried three times and built two walls. A very brave soldier tells you why it stopped. Do not ask the goose.",
+ "logline": "Rome went north three times and always came back, probably because Scotland was not worth the trouble.",
+ "question": "Why did Rome never conquer Scotland?",
+ "cause": "The land brought Rome little profit.",
+ "turn": "Rome won battles there. It left anyway.",
+ "sources": [
+  {
+   "title": "Antonine Wall: The Romans in Scotland",
+   "url": "https://www.antoninewall.org/about-the-antonine-wall/the-romans-in-scotland"
+  },
+  {
+   "title": "Antonine Wall: History and chronology of the Wall",
+   "url": "https://www.antoninewall.org/education-and-research/history-and-chronology-of-the-wall"
+  },
+  {
+   "title": "English Heritage: Hadrian's Wall facts and questions",
+   "url": "https://www.english-heritage.org.uk/faqs-hadrians-wall/"
+  },
+  {
+   "title": "English Heritage: Septimius Severus",
+   "url": "https://www.english-heritage.org.uk/visit/places/hadrians-wall/hadrians-wall-history-and-stories/septimius-severus/"
+  },
+  {
+   "title": "Historic Environment Scotland: Scotland's African Emperor",
+   "url": "https://blog.historicenvironment.scot/2017/10/scotlands-african-emperor/"
+  },
+  {
+   "title": "Appian, Roman History, Preface",
+   "url": "https://www.livius.org/sources/content/appian/appian-preface-1/"
+  },
+  {
+   "title": "Roman Inscriptions of Britain: Vindolanda letter 346",
+   "url": "https://romaninscriptionsofbritain.org/inscriptions/TabVindol346"
+  }
+ ],
+ "chapters": [
+  {
+   "title": "Three tries",
+   "mood": "calm",
+   "shots": [
+    {
+     "say": "Why did Rome never conquer Scotland? Ask me. I was there, in the very first row.",
+     "src": [],
+     "show": {
+      "type": "stage",
+      "place": "hills",
+      "sky": "mist",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.27,
+        "face": "scared",
+        "wear": "roman"
+       },
+       {
+        "id": "a",
+        "who": "man",
+        "x": 0.66,
+        "wear": "roman",
+        "n": 3,
+        "spread": 0.5,
+        "hold": "spear",
+        "back": true
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0,
+        "face": "proud",
+        "arm": "heart"
+       },
+       {
+        "who": "me",
+        "at": "very first row",
+        "face": "scared",
+        "arm": "cover",
+        "do": "shake"
+       }
+      ],
+      "props": [
+       {
+        "id": "b",
+        "what": "barrel",
+        "x": 0.3,
+        "size": 1.25,
+        "front": true
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.38,
+        "y": 0.5,
+        "w": 0.8
+       },
+       {
+        "at": "I was there",
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "for": 0.7
+       }
+      ]
+     },
+     "heads": [
+      {
+       "text": "Why did Rome never conquer Scotland?",
+       "at": 0.05,
+       "until": "Ask me +0.3"
+      }
+     ],
+     "pause": 0.3
+    },
+    {
+     "say": "We tried three times. First, General Agricola won a big battle in the north.",
+     "src": [
+      1
+     ],
+     "show": {
+      "type": "map",
+      "view": {
+       "lon": -3.4,
+       "lat": 55.5,
+       "span": 9.5
+      },
+      "lines": [
+       {
+        "pts": [
+         [
+          -2.6,
+          53.6
+         ],
+         [
+          -3.4,
+          55.4
+         ],
+         [
+          -3.3,
+          56.6
+         ],
+         [
+          -2.6,
+          57.3
+         ]
+        ],
+        "at": "General Agricola",
+        "for": 1.7
+       }
+      ],
+      "spots": [
+       {
+        "lon": -2.6,
+        "lat": 57.3,
+        "text": "Big battle",
+        "at": "big battle",
+        "dx": -20,
+        "dy": -130
+       }
+      ],
+      "walker": {
+       "pts": [
+        [
+         -1.7,
+         53.5
+        ],
+        [
+         -1.75,
+         54.0
+        ]
+       ],
+       "at": 0.4,
+       "for": 3,
+       "size": 0.36,
+       "face": "scared"
+      }
+     },
+     "heads": [
+      {
+       "text": "Try 1",
+       "at": "First"
+      }
+     ],
+     "pause": 0.3
+    },
+    {
+     "say": "Then he was called home. A few years later, our forts up there were empty.",
+     "src": [
+      1
+     ],
+     "show": {
+      "type": "stage",
+      "place": "camp",
+      "sky": "dusk",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.3,
+        "face": "sad",
+        "hold": "spear"
+       },
+       {
+        "id": "ag",
+        "who": "man",
+        "x": 0.68,
+        "wear": "roman",
+        "beard": false,
+        "face": "sad"
+       }
+      ],
+      "acts": [
+       {
+        "who": "ag",
+        "at": "called home",
+        "do": "walk",
+        "to": 1.3,
+        "look": "right",
+        "for": 1.4
+       },
+       {
+        "who": "me",
+        "at": "empty",
+        "face": "scared",
+        "arm": "think",
+        "look": "right"
+       },
+       {
+        "who": "wind",
+        "at": "empty",
+        "do": "move",
+        "to": 1.3,
+        "for": 1.6
+       }
+      ],
+      "props": [
+       {
+        "id": "wind",
+        "what": "barrel",
+        "x": -0.3,
+        "size": 0.7
+       }
+      ],
+      "labels": [
+       {
+        "on": "ag",
+        "text": "Agricola",
+        "at": 0.2,
+        "until": "home",
+        "dx": 0,
+        "dy": -90
+       }
+      ]
+     },
+     "pause": 0.3
+    },
+    {
+     "say": "So Emperor Hadrian built a wall. Seventy three miles long. I carried the stones.",
+     "src": [
+      3
+     ],
+     "show": {
+      "type": "stage",
+      "place": "hills",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.74,
+        "face": "tired",
+        "look": "left"
+       },
+       {
+        "id": "h",
+        "who": "man",
+        "x": 0.22,
+        "wear": "emperor",
+        "beard": true,
+        "face": "proud",
+        "arm": "point"
+       }
+      ],
+      "acts": [
+       {
+        "who": "w",
+        "at": "built a wall",
+        "do": "build",
+        "for": 2.6
+       },
+       {
+        "who": "me",
+        "at": "I carried",
+        "face": "proud",
+        "carry": "pebble",
+        "arm": "carry"
+       }
+      ],
+      "props": [
+       {
+        "id": "w",
+        "what": "wall",
+        "x": 0.5,
+        "n": 13,
+        "rows": 5,
+        "y": 0.0
+       }
+      ],
+      "labels": [
+       {
+        "on": "h",
+        "text": "Hadrian, 122",
+        "at": 0.2,
+        "dx": 30,
+        "dy": -100
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1
+       },
+       {
+        "at": "I carried -0.2",
+        "x": 0.72,
+        "y": 0.56,
+        "w": 0.55,
+        "for": 0.5
+       }
+      ]
+     },
+     "pause": 0.3
+    },
+    {
+     "say": "Twenty years later, a new emperor wanted a second wall, further north. Mostly made of turf. Yes, grass.",
+     "src": [
+      2
+     ],
+     "show": {
+      "type": "map",
+      "view": {
+       "lon": -3.3,
+       "lat": 55.6,
+       "span": 6.2
+      },
+      "lines": [
+       {
+        "kind": "wall",
+        "pts": [
+         [
+          -3.05,
+          54.95
+         ],
+         [
+          -2.4,
+          54.99
+         ],
+         [
+          -1.55,
+          55.0
+         ]
+        ],
+        "at": 0,
+        "for": 0.05
+       },
+       {
+        "kind": "wall",
+        "turf": true,
+        "pts": [
+         [
+          -4.46,
+          55.92
+         ],
+         [
+          -4.1,
+          55.96
+         ],
+         [
+          -3.6,
+          56.02
+         ]
+        ],
+        "at": "second wall",
+        "for": 1.2
+       }
+      ],
+      "spots": [
+       {
+        "lon": -1.9,
+        "lat": 55.0,
+        "text": "First wall",
+        "at": 0.2,
+        "dx": 0,
+        "dy": 90
+       },
+       {
+        "lon": -4.0,
+        "lat": 55.97,
+        "text": "Grass wall, 142",
+        "at": "second wall +0.6",
+        "dx": 0,
+        "dy": -120
+       }
+      ],
+      "walker": {
+       "pts": [
+        [
+         -2.6,
+         55.0
+        ],
+        [
+         -2.75,
+         55.75
+        ]
+       ],
+       "at": "further north",
+       "for": 2.2,
+       "size": 0.4,
+       "face": "tired"
+      }
+     },
+     "heads": [
+      {
+       "text": "Try 2",
+       "at": 0.1
+      }
+     ],
+     "pause": 0.3
+    },
+    {
+     "say": "We held it for about twenty years. Then we walked back to the first one.",
+     "src": [
+      2
+     ],
+     "show": {
+      "type": "stage",
+      "place": "hills",
+      "sky": "rain",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.4,
+        "face": "tired",
+        "hold": "spear",
+        "look": "right"
+       },
+       {
+        "id": "goose",
+        "who": "goose",
+        "x": 0.82,
+        "look": "left"
+       }
+      ],
+      "acts": [
+       {
+        "who": "goose",
+        "at": "about twenty",
+        "do": "peck"
+       },
+       {
+        "who": "goose",
+        "at": "about twenty +0.7",
+        "do": "peck"
+       },
+       {
+        "who": "me",
+        "at": "walked back",
+        "do": "walk",
+        "to": -0.3,
+        "look": "left",
+        "for": 2.6
+       },
+       {
+        "who": "goose",
+        "at": "the first one",
+        "do": "walk",
+        "to": 0.42,
+        "look": "left",
+        "for": 1.2
+       }
+      ],
+      "props": [
+       {
+        "id": "t",
+        "what": "wall",
+        "turf": true,
+        "x": 0.72,
+        "n": 8,
+        "rows": 3
+       }
+      ],
+      "bubbles": [
+       {
+        "who": "goose",
+        "text": "Mine now.",
+        "at": "the first one +0.3"
+       }
+      ]
+     },
+     "pause": 0.3
+    },
+    {
+     "say": "Third try. Emperor Severus came himself, with around forty thousand men.",
+     "src": [
+      4
+     ],
+     "show": {
+      "type": "stage",
+      "place": "camp",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.17,
+        "face": "shocked",
+        "arm": "hip"
+       },
+       {
+        "id": "s",
+        "who": "man",
+        "x": 0.52,
+        "wear": "emperor",
+        "beard": true,
+        "face": "angry",
+        "arm": "point"
+       },
+       {
+        "id": "m",
+        "who": "man",
+        "x": 0.85,
+        "wear": "roman",
+        "n": 7,
+        "spread": 0.8,
+        "back": true,
+        "hold": "spear"
+       }
+      ],
+      "acts": [
+       {
+        "who": "m",
+        "at": 0,
+        "do": "leave"
+       },
+       {
+        "who": "m",
+        "at": "around forty",
+        "do": "enter"
+       },
+       {
+        "who": "me",
+        "at": "forty thousand",
+        "face": "scared",
+        "do": "jump"
+       }
+      ],
+      "labels": [
+       {
+        "on": "s",
+        "text": "Severus, 208",
+        "at": "Emperor Severus",
+        "dx": 0,
+        "dy": -110
+       }
+      ]
+     },
+     "heads": [
+      {
+       "text": "Try 3",
+       "at": 0.05
+      }
+     ],
+     "pause": 0.3
+    },
+    {
+     "say": "He marched deep into the north. But he was old and sick, and he died in York.",
+     "src": [
+      4,
+      5
+     ],
+     "show": {
+      "type": "map",
+      "view": {
+       "lon": -2.9,
+       "lat": 55.6,
+       "span": 9.5
+      },
+      "lines": [
+       {
+        "pts": [
+         [
+          -1.08,
+          53.96
+         ],
+         [
+          -2.4,
+          55.4
+         ],
+         [
+          -3.2,
+          56.2
+         ],
+         [
+          -2.6,
+          57.0
+         ]
+        ],
+        "at": "marched deep",
+        "for": 1.5,
+        "until": "But he was"
+       },
+       {
+        "pts": [
+         [
+          -2.6,
+          57.0
+         ],
+         [
+          -3.0,
+          55.9
+         ],
+         [
+          -1.6,
+          54.6
+         ],
+         [
+          -1.08,
+          53.96
+         ]
+        ],
+        "at": "But he was",
+        "for": 1.8,
+        "tone": "#4a4a52"
+       }
+      ],
+      "spots": [
+       {
+        "lon": -1.08,
+        "lat": 53.96,
+        "text": "York, 211",
+        "at": "York",
+        "dx": -20,
+        "dy": -110
+       }
+      ],
+      "walker": {
+       "pts": [
+        [
+         -3.9,
+         54.75
+        ],
+        [
+         -3.9,
+         55.1
+        ]
+       ],
+       "at": 0,
+       "for": 2.2,
+       "size": 0.36,
+       "face": "sad"
+      }
+     },
+     "pause": 0.3
+    },
+    {
+     "say": "His son made peace. And we went back to the wall. Again.",
+     "src": [
+      5
+     ],
+     "show": {
+      "type": "stage",
+      "place": "wall",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.5,
+        "face": "tired",
+        "hold": "spear"
+       },
+       {
+        "id": "goose",
+        "who": "goose",
+        "x": 1.3,
+        "look": "left"
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": "the wall",
+        "face": "calm"
+       },
+       {
+        "who": "me",
+        "at": "Again",
+        "face": "tired",
+        "arm": "shrug"
+       },
+       {
+        "who": "goose",
+        "at": "Again -0.6",
+        "do": "walk",
+        "to": 0.8,
+        "for": 0.9
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.55,
+        "w": 0.8
+       },
+       {
+        "at": "Again",
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "for": 0.4
+       }
+      ]
+     },
+     "pause": 0.3
+    },
+    {
+     "say": "So why did we stop? One Roman writer said that even the part we had was not much use to us.",
+     "src": [
+      6
+     ],
+     "show": {
+      "type": "stage",
+      "place": "room",
+      "sky": "rain",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.22,
+        "face": "thinking",
+        "arm": "think"
+       },
+       {
+        "id": "w",
+        "who": "man",
+        "x": 0.77,
+        "wear": "scholar",
+        "face": "calm",
+        "arm": "think",
+        "look": "left"
+       }
+      ],
+      "acts": [
+       {
+        "who": "w",
+        "at": "Roman writer",
+        "arm": "out"
+       },
+       {
+        "who": "coin",
+        "at": "even the part",
+        "do": "drop"
+       },
+       {
+        "who": "me",
+        "at": "not much use",
+        "face": "shocked",
+        "arm": "shrug"
+       },
+       {
+        "who": "w",
+        "at": "not much use",
+        "face": "tired",
+        "arm": "shrug"
+       }
+      ],
+      "props": [
+       {
+        "id": "coin",
+        "what": "coin",
+        "x": 0.5,
+        "size": 0.9
+       }
+      ],
+      "labels": [
+       {
+        "on": "w",
+        "text": "Appian, 2nd century",
+        "at": "One Roman",
+        "dx": 0,
+        "dy": -100
+       }
+      ]
+     },
+     "pause": 0.3
+    },
+    {
+     "say": "So Scotland was probably not impossible. It was just not worth the trouble.",
+     "src": [
+      1,
+      6
+     ],
+     "show": {
+      "type": "stage",
+      "place": "mountains",
+      "sky": "rain",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.3,
+        "face": "scared"
+       },
+       {
+        "id": "sh",
+        "who": "sheep",
+        "x": 0.86,
+        "look": "left"
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": "not impossible",
+        "face": "proud",
+        "arm": "hip"
+       },
+       {
+        "who": "sh",
+        "at": "just not",
+        "do": "walk",
+        "to": 0.7,
+        "look": "left",
+        "for": 0.9
+       },
+       {
+        "who": "me",
+        "at": "trouble",
+        "do": "jump",
+        "face": "scream",
+        "arm": "up",
+        "look": "right"
+       }
+      ],
+      "bubbles": [
+       {
+        "who": "sh",
+        "text": "Baa.",
+        "at": "trouble -0.1"
+       }
+      ]
+     },
+     "pause": 0.3
+    },
+    {
+     "say": "Also, it was cold. A real letter from a Roman fort lists socks and underpants.",
+     "src": [
+      7
+     ],
+     "show": {
+      "type": "stage",
+      "place": "camp",
+      "sky": "snow",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.22,
+        "face": "sad",
+        "arm": "cover"
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": "cold",
+        "do": "shake",
+        "for": 1.4
+       },
+       {
+        "who": "l",
+        "at": "real letter",
+        "do": "drop"
+       },
+       {
+        "who": "so",
+        "at": "socks",
+        "do": "pop"
+       },
+       {
+        "who": "p",
+        "at": "underpants",
+        "do": "pop"
+       },
+       {
+        "who": "me",
+        "at": "underpants",
+        "face": "happy",
+        "arm": "out"
+       }
+      ],
+      "props": [
+       {
+        "id": "l",
+        "what": "letter",
+        "x": 0.66,
+        "y": 0.3,
+        "size": 1.7
+       },
+       {
+        "id": "so",
+        "what": "socks",
+        "x": 0.53,
+        "size": 1.25
+       },
+       {
+        "id": "p",
+        "what": "pants",
+        "x": 0.81,
+        "size": 1.25
+       }
+      ],
+      "labels": [
+       {
+        "on": "l",
+        "text": "Vindolanda, 104 to 120",
+        "at": "Roman fort",
+        "dx": 0,
+        "dy": -150
+       }
+      ]
+     },
+     "pause": 0.3
+    },
+    {
+     "say": "I am made up. The rest is true. And I have never run away from a goose.",
+     "src": [],
+     "show": {
+      "type": "stage",
+      "place": "wall",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "x": 0.36,
+        "face": "proud",
+        "arm": "heart",
+        "hold": "spear"
+       },
+       {
+        "id": "goose",
+        "who": "goose",
+        "x": 1.4,
+        "look": "left"
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": "The rest",
+        "arm": "out"
+       },
+       {
+        "who": "goose",
+        "at": "never run",
+        "do": "walk",
+        "to": 0.72,
+        "for": 1.0
+       },
+       {
+        "who": "me",
+        "at": "a goose",
+        "arm": "heart"
+       },
+       {
+        "who": "goose",
+        "at": "a goose +0.75",
+        "do": "honk"
+       },
+       {
+        "who": "me",
+        "at": "a goose +0.8",
+        "do": "flee",
+        "face": "scream"
+       }
+      ]
+     },
+     "pause": 2.1
+    }
+   ]
+  }
+ ],
+ "thumb": {
+  "shot": 1,
+  "words": "We tried 3 times",
+  "tone": "wrong"
+ },
+ "short": {
+  "shots": [
+   1,
+   13
+  ],
+  "title": "Why Did Rome Never Conquer Scotland?",
+  "description": "Rome tried three times. I was there. #history #cartoon #learnontiktok"
+ },
+ "next": "Why did the Vikings leave Greenland?"
+}

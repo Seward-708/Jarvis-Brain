@@ -193,7 +193,7 @@ def data(chans, weeks=16):
         out.append({**{q: k[q] for q in ("id", "name", "handle", "line", "bio", "about", "category", "words", "tags", "format", "every", "time", "plan", "colors", "voice", "look", "idea", "sign")}, "sound": k.get("sound", ""), "samples": brands.sounds(k["id"]), "first": k["ideas"], "mine": bool(k.get("mine")), "changed": k["id"] in brands.read(brands.OWN, {}) and not k.get("mine"), "art": round(max([f.stat().st_mtime for f in (brands.art(k["id"], "profile"), brands.art(k["id"], "banner")) if f] or [0])), "start": start(k, s), "made": bool(c), "paused": bool(c and c.get("paused")), "phase": phase(k, s),
                     "moments": ms, "todo": todo(k, s, ms, bool(c)), "ideas": ideas_left(k, v), "advice": advice(k, s, c or {}, ms), "offers": offers(k, c or {}), "videos": scores(c or {})[0], "unmeasured": scores(c or {})[1], "pace": {g: pace(s.get(k["id"], {}).get("counts", []), g) for g in ("yt_subs", "tt_fans")},
                     "reach": {g: reach(s.get(k["id"], {}).get("counts", []), g, full) for g, _, _, full in GOALS if g in ("yt_subs", "tt_fans")}, "done": s.get(k["id"], {}).get("done", {}), "counts": s.get(k["id"], {}).get("counts", []), "views": (c or {}).get("views") or [], "numbers": (c or {}).get("numbers") or []})
-    return {"today": today.isoformat(), "channels": out, "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "own": film.own_ready(), "choices": {"voice": brands.VOICES, "sign": brands.SIGNS, "every": {str(n): t for n, t in brands.EVERY.items()}}, "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
+    return {"today": today.isoformat(), "channels": out, "later": [{q: k[q] for q in ("id", "name", "line", "format", "every")} for k in brands.all_kits() if k.get("later")], "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "own": film.own_ready(), "choices": {"voice": brands.VOICES, "sign": brands.SIGNS, "every": {str(n): t for n, t in brands.EVERY.items()}}, "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
 
 
 # --- the team, live ---
@@ -255,7 +255,9 @@ def team(chans, co, jobs):
 # --- the buttons ---
 def open_channel(i):
     k = kit(i)
-    if i not in channels.names(): channels.new(i, k["name"], in_short(k), k["look"], k["idea"], "English", kind="film")
+    if i not in channels.names():
+        channels.new(i, k["name"], in_short(k), k["look"], k["idea"], "English", kind="film")
+        for f in (film.KIT/f"first-{i}").glob("*.json"): shutil.copy2(f, meme.channel_dir(i)/"queue"/f.name)      # the first video is written already
     follow(k)
 
 
@@ -271,6 +273,7 @@ def follow(k):
 
 
 def do(what, q):
+    if what == "begin": i = str(q.get("kit")); brands.aside(i, False); return {}
     k, s = kit(str(q.get("kit"))), state(); m = mine(s, k["id"])
     if what == "tick":
         i = str(q["id"])
@@ -289,6 +292,9 @@ def do(what, q):
         d = str(q["date"]); day(d); m["start"] = d
     elif what == "edit": follow(brands.save(k["id"], q["fields"])); return {}
     elif what == "reset": brands.reset(k["id"]); follow(kit(k["id"])); return {}
+    elif what == "aside":
+        if brands.made(k["id"]): raise ValueError("This channel already has its own folder with videos. Pause it instead.")
+        brands.aside(k["id"], True); return {}
     elif what == "remove": brands.remove(k["id"]); s.pop(k["id"], None)
     elif what == "open": open_channel(k["id"]); m["done"]["open"] = now().date().isoformat()
     else: raise ValueError("Unknown button.")

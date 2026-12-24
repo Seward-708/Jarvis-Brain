@@ -26,8 +26,19 @@ CUES = ("at", "until", "cut", "lit", "mark", "aside", "bendAt", "textAt")
 SHAPES = {"group": (), "box": ("size",), "ball": ("r",), "cyl": ("r", "h"), "ring": ("r", "w"), "lathe": ("profile",), "dish": ("r", "depth", "thick"), "lens": ("r", "thick"), "tube": ("pts", "r"), "spring": ("r", "h", "w", "turns")}
 MATS = "steel brass silver mirror gold copper black dark white grey glass orange concrete rock wood water earth moon skin cloth paper right wrong light".split()
 NEEDS = {"scene": ("parts", "camera"), "photo": ("img",), "share": ("n", "whole", "big", "small", "cut", "lit"), "stripes": ("disks",), "sizes": ("title", "items"), "graph": ("title", "x", "y", "lines"),
-         "time": ("title", "from", "to", "events"), "list": ("title", "items"), "number": ("value", "text", "at"), "quote": ("text", "who")}
+         "time": ("title", "from", "to", "events"), "list": ("title", "items"), "number": ("value", "text", "at"), "quote": ("text", "who"), "stage": ("place", "cast"), "map": ("view",)}
 MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag"}
+
+
+TOON = ("cartoon.js", "cartoon/parts.json", "cartoon/land.json")      # the cartoon stage
+
+
+# what the cartoon can draw; the same names as in cartoon.js
+STAGE = {"place": "wall hills camp sea shore ice farm forest room palace city venice desert mountains blank".split(), "sky": "day rain dusk night snow mist".split(), "who": "hero man woman goose sheep".split(),
+         "wear": "roman tunic viking clerk venetian builder peasant soldier emperor king chief scholar sailor modern".split(), "face": "calm proud happy scared scream shocked sad angry sneaky tired thinking".split(),
+         "arm": "rest heart out up hip think shrug point carry cover salute wave".split(), "hold": "spear torch flag".split(),
+         "what": "crate barrel sack scroll letter fire tent socks pants coins coin stone pebble block shield sword shovel bucket crown quill bread chest table throne sign tree ship cart house bell bone cat tulip vase wall".split(),
+         "do": "walk run sneak flee jump hop shake faint stand leave enter honk peck".split(), "prop_do": "drop pop move fall build fade rise shake".split()}
 
 
 def is_film(m):
@@ -77,8 +88,12 @@ def check(m):
         try: bad += [f"shot {n}: {b}" for b in check_shot(m, s, len(src))]
         except (TypeError, KeyError, ValueError, AttributeError, IndexError) as e: bad.append(f"shot {n} is not written correctly ({type(e).__name__}: {e})")
         kind = s.get("show", {}).get("type") if isinstance(s.get("show"), dict) else ""
-        row = row+1 if kind == was and kind != "scene" else 1; was = kind
+        row = row+1 if kind == was and kind not in ("scene", "stage") else 1; was = kind
         if row == 4: bad.append(f"shots {n-3} to {n} are all '{kind}'; change the kind of picture")
+    if brand().get("cartoon"):                             # the owner: one man tells every story of this channel
+        every = [s["show"] for _, s in shots(m) if isinstance(s.get("show"), dict)]; him = sum(any(c.get("who") == "hero" for c in q.get("cast") or [] if isinstance(c, dict)) or bool(q.get("walker")) for q in every)
+        if {q.get("type") for q in every}-{"stage", "map"}: bad.append("this channel shows only stage and map pictures")
+        if him < len(every)*.8: bad.append(f"the man of this channel is in only {him} of {len(every)} pictures; he belongs in almost every one")
     p = m.get("short")
     if p and not (isinstance(p.get("shots"), list) and len(p["shots"]) == 2 and 1 <= p["shots"][0] <= p["shots"][1] <= len(shots(m)) and p.get("title") and p.get("description")): bad.append("the short needs shots [first, last], a title and a description")
     p = m.get("thumb")
@@ -101,6 +116,8 @@ def check_shot(m, s, n_src):
     text = " ".join(flat(say))
     for x, k in each_cue([q, s.get("heads") or [], [{"at": s["slip"]}] if "slip" in s else []]):
         if isinstance(x[k], str) and f" {' '.join(flat(cue_words(x[k])[0]))} " not in f" {text} ": bad.append(f"it waits for the words '{x[k]}', but the voice never says them")
+    if q["type"] == "stage": bad += check_stage(q)
+    if q["type"] == "map": bad += check_map(q)
     if q["type"] == "scene":
         seen = set()
         for p in q["parts"]:
@@ -125,6 +142,55 @@ def check_shot(m, s, n_src):
     for k, need in (("items", ("at",)), ("events", ("at", "when", "label", "text")), ("disks", ("at", "bend", "name", "says")), ("lines", ("at", "pts", "name"))):
         for x in q.get(k) or [] if q["type"] in ("sizes", "list", "time", "stripes", "graph") else []:
             bad += [f"one of the {k} has no {z}" for z in need if z not in x]
+    return bad
+
+
+def check_stage(q):
+    """Only what the cartoon can draw, so that no picture stays empty."""
+    bad, ids = [], {}
+    for k in ("place", "sky"):
+        if q.get(k, STAGE[k][0]) not in STAGE[k]: bad.append(f"{k} must be one of: {', '.join(STAGE[k])}")
+    for kind, keys in (("cast", ("who", "wear", "face", "arm", "hold")), ("props", ("what",))):
+        for c in q.get(kind) or []:
+            if not c.get("id") or c["id"] in ids: bad.append(f"names in cast and props must be there and different: {c.get('id')}")
+            ids[c.get("id")] = kind
+            if keys[0] not in c: bad.append(f"{c.get('id')} needs {keys[0]}")
+            for k in keys:
+                if c.get(k) and c[k] not in STAGE[k]: bad.append(f"{c.get('id')}: {k} must be one of: {', '.join(STAGE[k])}")
+            if not -.6 <= c.get("x", .5) <= 1.6: bad.append(f"{c.get('id')} stands outside: x goes from 0 (left) to 1 (right)")
+            if c.get("carry") and c["carry"] not in STAGE["what"]: bad.append(f"{c['id']} cannot carry {c['carry']}")
+    for a in q.get("acts") or []:
+        if a.get("who") not in ids or "at" not in a: bad.append(f"an act needs a known who and at: {json.dumps(a)[:90]}"); continue
+        if not set(a) & {"do", "face", "arm", "look", "hold", "carry"}: bad.append(f"an act changes something: {json.dumps(a)[:90]}")
+        do = STAGE["do" if ids[a["who"]] == "cast" else "prop_do"]
+        if a.get("do") and a["do"] not in do: bad.append(f"{a['who']} cannot {a['do']}; it can: {', '.join(do)}")
+        if a.get("do") in ("walk", "run", "sneak", "move") and "to" not in a and "y" not in a: bad.append(f"{a['who']}: {a['do']} needs to")
+        for k in ("face", "arm"):
+            if a.get(k) and a[k] not in STAGE[k]: bad.append(f"{a['who']}: {k} must be one of: {', '.join(STAGE[k])}")
+    for x in (q.get("labels") or []): bad += [] if (x.get("on") in ids if isinstance(x.get("on"), str) else isinstance(x.get("on"), list) and len(x["on"]) == 2) and x.get("text") and "at" in x else [f"a label needs on, text and at: {json.dumps(x)[:90]}"]
+    for x in (q.get("bubbles") or []):
+        if x.get("who") not in ids or not x.get("text") or "at" not in x: bad.append(f"a bubble needs who, text and at: {json.dumps(x)[:90]}")
+        elif len(x["text"].split()) > 7: bad.append("a bubble has at most 7 words")
+    if not (q.get("acts") or len(q.get("camera") or []) > 1): bad.append("nothing happens on this stage: somebody acts, or the camera goes to something")
+    return bad
+
+
+def check_map(q):
+    bad = [] if all(isinstance(q["view"].get(k), (int, float)) for k in ("lon", "lat", "span")) else ["the view needs lon, lat and span in degrees"]
+    dot = lambda p: isinstance(p, list) and len(p) == 2 and -180 <= p[0] <= 180 and -85 <= p[1] <= 85
+    for k in ("lines", "areas"):
+        for x in q.get(k) or []:
+            if not (isinstance(x.get("pts"), list) and len(x["pts"]) > 1 and all(map(dot, x["pts"])) and "at" in x): bad.append(f"one of the {k} needs pts as [longitude, latitude] and at: {json.dumps(x)[:90]}")
+    for x in q.get("spots") or []:
+        if not ({"lon", "lat", "at"} <= set(x) and dot([x["lon"], x["lat"]])): bad.append(f"a spot needs lon, lat and at: {json.dumps(x)[:90]}")
+    if q.get("walker") and not all(map(dot, q["walker"].get("pts") or [None])): bad.append("the walker needs pts as [longitude, latitude]")
+    import math
+    if not bad:                                            # the wide and the tall video show different parts; both must show what matters
+        views, v = [dict(q["view"])], dict(q["view"])
+        for x in q.get("moves") or []: v = {**v, **{k: x[k] for k in ("lon", "lat", "span") if k in x}}; views.append(v)
+        for x in q.get("spots") or []:
+            if not any(abs(x["lon"]-v["lon"]) < v["span"]*.46 and abs(x["lat"]-v["lat"]) < v["span"]*.42*math.cos(math.radians(v["lat"])) for v in views): bad.append(f"the spot {x.get('text', '')} lies outside the view; make span larger or move the view")
+    if not any(q.get(k) for k in ("lines", "areas", "spots", "moves", "walker")): bad.append("nothing happens on this map")
     return bad
 
 
@@ -319,7 +385,8 @@ def brand():
 
 
 OPEN = {"spring": (5.0, [(.1, "wind", 1.3), (1.75, "boing", 1), (2.35, "label", 1)]), "stone": (5.0, [(.05, "creak", 1.5), (1.6, "stone", 1), (2.3, "hit", 1), (2.56, "hit", 1)]),
-        "depth": (5.4, [(.05, "deep", 2.0), (2.0, "bell", 3), (2.55, "good", 1)]), "coins": (5.2, [(.1, "coins", 1.6), (1.95, "crash", 1.2), (2.6, "bad", 1)])}      # the same moments as SIGN in kit.js
+        "depth": (5.4, [(.05, "deep", 2.0), (2.0, "bell", 3), (2.55, "good", 1)]), "coins": (5.2, [(.1, "coins", 1.6), (1.95, "crash", 1.2), (2.6, "bad", 1)]),
+        "goose": (5.6, [(.9, "feet", .9), (2.0, "honk", .6), (2.1, "spring", .4), (2.5, "bongo", .7), (3.16, "wipe", .7), (3.75, "clatter", .5)])}      # the same moments as SIGN in kit.js
 
 
 def dress(m, plan_):
@@ -376,9 +443,9 @@ class Studio:
                     if not j: return self.out(204)
                     with me.L: me.open[j["id"]] = [j, me.sink(j)]
                     return self.out(200, json.dumps(j).encode(), "application/json")
-                f = {"": KIT/"page.html", "kit.js": KIT/"kit.js", "three.js": KIT/"three.js", "font.css": meme.HERE/"app/font.css"}.get(p) or (pics/p[4:] if p and re.fullmatch(r"pic/[\w-]+", p) else None)
+                f = {"": KIT/"page.html", "kit.js": KIT/"kit.js", "three.js": KIT/"three.js", "font.css": meme.HERE/"app/font.css", **{f: KIT/f for f in TOON}}.get(p) or (pics/p[4:] if p and re.fullmatch(r"pic/[\w-]+", p) else None)
                 if not f or not f.exists(): return self.out(404)
-                self.out(200, f.read_bytes(), {".js": "text/javascript", ".css": "text/css", ".html": "text/html; charset=utf-8"}.get(f.suffix, "image/jpeg"))
+                self.out(200, f.read_bytes(), {".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html; charset=utf-8"}.get(f.suffix, "image/jpeg"))
 
             def do_POST(self):
                 b = self.rfile.read(int(self.headers.get("Content-Length") or 0)); p, q = self.path_(); j = me.open.get(q.get("job"))
@@ -434,7 +501,7 @@ def look_of(sh):
 
 
 def stamp():
-    return hashlib.sha256(b"".join((KIT/f).read_bytes() for f in ("kit.js", "three.js"))).hexdigest()
+    return hashlib.sha256(b"".join((KIT/f).read_bytes() for f in ("kit.js", "three.js", *TOON))).hexdigest()
 
 
 def pics(i):
@@ -501,6 +568,23 @@ def cues(plan_):
         elif q["type"] == "opening": add(.05, "closer", 1.25); add(1.3, "clack"); add(1.36, "almost", 3.4); add(3.0, "slip")      # the same moments as in kit.js
         if q.get("sign") in OPEN and q["type"] == "ending": add(1.5, "good")
         elif q["type"] == "ending": add(.1, "almost", 1.5); add(1.5, "fit", 7)
+        if q["type"] == "stage":
+            goose = {c["id"] for c in q["cast"] if c["who"] == "goose"}; things = {p["id"]: p for p in q.get("props") or []}
+            for a in q.get("acts") or []:
+                do, long = a.get("do"), a.get("for")
+                if a["who"] in things: add(a["at"]+(.42 if do == "drop" else 0), {"drop": "hit", "pop": "pop", "move": "move", "fall": "clatter", "build": "stones", "rise": "ray", "shake": "clatter"}.get(do, "label"), long or {"build": 3, "move": 1.4}.get(do, .6))
+                elif do == "honk": add(a["at"], "honk", .35 if a.get("small") else .6)
+                elif do == "flee": add(a["at"], "bongo", .7); add(a["at"]+.66, "wipe", .7)
+                elif do in ("walk", "run", "sneak"): add(a["at"], "bongo" if do == "run" and a["who"] not in goose else "feet", min(3, long or 1))
+                elif do in ("jump", "hop"): add(a["at"], "spring", .4)
+                elif do == "faint": add(a["at"]+.5, "hit")
+                elif do == "peck": add(a["at"]+.2, "clack2")
+            for x in q.get("bubbles") or []: add(x["at"], "pop")
+        if q["type"] == "map":
+            for x in q.get("lines") or []: add(x["at"], "stones" if x.get("kind") == "wall" else "ray", x.get("for", 1.4))
+            for x in q.get("areas") or []: add(x["at"], "wipe", .7)
+            for x in q.get("spots") or []: add(x["at"], "label")
+            if q.get("walker"): add(q["walker"]["at"], "feet", min(3, q["walker"].get("for", 2)))
         for x in q.get("moves") or [] if q["type"] == "scene" else []:
             add(x["at"], "rub" if "circle" in x else "break" if x.get("sound") == "break" else "move", x["for"]) if x.get("sound") != "none" and set(x) & {"pos", "by", "circle", "size", "h", "sound"} else None
         for x in q.get("rays") or []: add(x["at"], "ray", x["for"])
@@ -519,7 +603,7 @@ def sound(i, plan_, out):
     d = meme.WORK/i; dur = plan_[-1]["at"]+plan_[-1]["dur"]
     moods = [[s["at"], s["mood"]] for k, s in enumerate(plan_) if not k or s["mood"] != plan_[k-1]["mood"]]
     j, raw = d/f"_{out.stem}.json", d/f"_{out.stem}_raw.wav"
-    j.write_text(json.dumps({"dur": dur, "key": brand().get("key", 0), "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"]} for s in plan_ if s["wav"]], "cues": cues(plan_), "moods": moods, "hush": [[s["at"], s["at"]+s["dur"]] for s in plan_ if s["show"]["type"] == "opening"]}))
+    j.write_text(json.dumps({"dur": dur, "key": brand().get("key", 0), "cartoon": bool(brand().get("cartoon")), "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"]} for s in plan_ if s["wav"]], "cues": cues(plan_), "moods": moods, "hush": [[s["at"], s["at"]+s["dur"]] for s in plan_ if s["show"]["type"] == "opening"]}))
     r = subprocess.run([py(), str(KIT/"sound.py"), str(j), str(raw)], capture_output=True, text=True, timeout=1800)
     if r.returncode: raise RuntimeError("the sound failed: "+r.stderr.strip()[-300:])
     loud = lambda f: float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr)[-1])

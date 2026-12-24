@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests the film maker in a temporary copy: a stand-in voice and a stand-in Claude, real drawing when a browser is here. No network."""
-import copy, json, os, shutil, subprocess, sys, tempfile
+import copy, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="filmtest_")); S = T/"studio/memes"
 shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", ".ownvoice"))
@@ -63,6 +63,22 @@ try:
     ok("our opening comes after the first chapter, our closing at the end", kinds == ["number", "number", "opening", "number", "ending"] and d3[3]["at"] == 9.4 and d3[-1]["last"] and not d3[3]["last"] and d3[-1]["show"]["next"] == "" and len(fake) == 3, kinds)
     c = [(round(t-4, 2), k) for t, k, _ in film.cues(d3) if 4 <= t < 9.3]
     ok("the sounds of the opening fall on its pictures", (1.3, "clack") in c and (3.0, "slip") in c and "CLACK = 1.3, NAME = 3;" in kit, c)
+    def cartoon():
+        # the cartoon channel: one man tells every story
+        real_brand = film.brand; film.brand = lambda: next(k for k in film.brands.built() if k["id"] == "history")
+        C = lambda: json.loads((film.KIT/"first-history/scotland.json").read_text()); q0 = lambda m, n=0: m["chapters"][0]["shots"][n]["show"]
+        def cbad(ch): m = C(); ch(m); return " | ".join(film.check(m))
+        ok("the first history video is complete", film.check(C()) == [], film.check(C()))
+        for name, ch, word in (("a face that does not exist", lambda m: q0(m)["cast"][0].update(face="bored"), "face must be"), ("an act of somebody who is not there", lambda m: q0(m)["acts"][0].update(who="zz"), "known who"), ("a walk to nowhere", lambda m: q0(m)["acts"].append({"who": "me", "at": 1, "do": "walk"}), "needs to"),
+                               ("a stage on which nothing happens", lambda m: (q0(m).pop("acts"), q0(m).pop("camera")), "nothing happens"), ("a place outside the map", lambda m: q0(m, 1)["spots"][0].update(lat=70), "outside the view"), ("a long bubble", lambda m: q0(m).update(bubbles=[{"who": "me", "at": 1, "text": "one two three four five six seven eight"}]), "at most 7"),
+                               ("stories without him", lambda m: [q0(m, n)["cast"].pop(0) or q0(m, n).update(acts=[{"who": q0(m, n)["cast"][0]["id"], "at": 1, "do": "hop"}], labels=[], bubbles=[], talk=False) for n in (0, 2, 3)], "belongs in almost every one"), ("other kinds of pictures", lambda m: m["chapters"][0]["shots"][2].update(show={"type": "number", "value": 3, "text": "x", "at": 1}), "only stage and map")):
+            ok("cartoon refuses: "+name, word in cbad(ch), cbad(ch))
+        js = (film.KIT/"cartoon.js").read_text(); part = lambda a, b: js[js.index(a):js.index(b, js.index(a))]
+        miss = [w for n, a, b in (("wear", "const WEAR", "export const FACES"), ("face", "export const FACES", "const ARMS"), ("arm", "const ARMS", "const LEFT"), ("what", "const THING", "export const thing"), ("place", "const PLACE", "function ridge"), ("sky", "const SKY", "const PLACE")) for w in film.STAGE[n] if w not in ("wave", "none") and not re.search(rf"[ {{]{w}:", part(a, b))]
+        ok("everything the guide allows can be drawn", miss == [] and all(w in (film.KIT/"CARTOON.md").read_text() for v in film.STAGE.values() for w in v), miss)
+        c = film.cues([{"at": 1.0, "dur": 5, "show": {"type": "stage", "cast": [{"id": "g", "who": "goose"}, {"id": "me", "who": "hero"}], "acts": [{"who": "g", "at": 1, "do": "honk"}, {"who": "me", "at": 1.5, "do": "flee"}]}}]); ok("the goose is heard, then his feet", [1.0+1, "honk"] == c[0][:2] and [2.5, "bongo"] in [x[:2] for x in c], c)
+        ok("the team reads the cartoon guide on this channel only", filmbrain.guide().startswith("# How a cartoon") and "three" not in filmbrain.example()[:5]); film.brand = real_brand; ok("and the film guide on the others", filmbrain.guide().startswith("# How a film"))
+    cartoon()
     sp = channels.BASE/"space"
     ok("the space channel opens once and the cats only pause", channels.info("space")["kind"] == "film" and channels.active() == ["space"] and (S/"queue/job-interview.json").exists(), (channels.active(), opened.stdout+opened.stderr))
     hub = json.loads((sp/"queue/hubble.json").read_text()); ok("the first film waits in it, whole", film.check(hub) == [] and len(hub["chapters"]) == 7, film.check(hub))
