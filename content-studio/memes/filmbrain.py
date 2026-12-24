@@ -173,6 +173,21 @@ def written(p):
     raise RuntimeError("the Writer gave no complete script")
 
 
+def lines_right(script, sources):
+    """What only a pen can do wrong: signs that nobody can say, a line too long for one picture, a source that is not in the list. The Animator may not change the words, so he could never repair it."""
+    was = []
+    for c in script["chapters"]:
+        out = []
+        for l in c["lines"]:
+            t = " ".join(re.sub(r"[\[\]*#<>\"“”]", " ", l["say"]).split()); src = [k for k in (l.get("src") if isinstance(l.get("src"), list) else []) if isinstance(k, int) and 1 <= k <= sources]
+            src = src or (was or [1] if re.search(r"\d", t) else []); was, rest = src or was, t.split()
+            while len(rest) > 48:                            # the cut stands at the end of a sentence near the middle, else at a comma, else in the middle
+                k = min(range(8, min(48, len(rest)-3)), key=lambda k: (0 if rest[k-1][-1] in ".!?" else 12 if rest[k-1][-1] in ",;:" else 24)+abs(k-min(len(rest)/2, 40))); out.append({**l, "say": " ".join(rest[:k]), "src": src}); rest = rest[k:]
+            if rest: out.append({**l, "say": " ".join(rest), "src": src})
+        c["lines"] = out
+    script["chapters"] = [c for c in script["chapters"] if c["lines"]]; return script
+
+
 def clean_title(t):
     """Only the title of the page: it goes into the public description. What the Researcher thinks about the page does not belong there."""
     t = " ".join(str(t or "").split())
@@ -210,20 +225,22 @@ def write(i, say=print):
         if shut: say(f"Careful with the facts: {shut} of {len(facts['sources'])} sources did not open on this computer. What they say is known only from search results.")
         photos_first(i, facts, say)
     f, draft = meme.WORK/i/"script.json", meme.WORK/i/"draft.json"; script = brain.read(f, {})
-    if not script:
+    if script: script = lines_right(script, len(facts["sources"]))
+    else:
+        write_ = lambda p: lines_right(written(p), len(facts["sources"]))
         shape = '{"chapters": [{"title": "...", "mood": "calm", "lines": [{"say": "5 to 48 words that belong to one picture", "src": [1], "see": "what moves in the picture and why"}]}], "thumb": "at most 4 words", "title": "...", "description": "a few true sentences; no list of sources, the program adds it"}'
         ask = f"You are the WRITER of a film. {about()}\n{guide().split('# How the pictures')[0]}\nIDEA\n{json.dumps(idea, ensure_ascii=False)}\nFACTS (use nothing else)\n{json.dumps(facts, ensure_ascii=False)}\nWrite {words}. "
         script = brain.read(draft, {})             # a script that was not finished last time goes on, it is not thrown away
         if not script:
             say("Writer: writing the script.")
-            script = written(ask+f"Answer with only one JSON object: {shape}"); brain.write(draft, script)
+            script = write_(ask+f"Answer with only one JSON object: {shape}"); brain.write(draft, script)
         def fit(s):
             """The length comes first: a checked script is never thrown away for some words."""
             for _ in range(3):
                 n = spoken(s)
                 if low <= n <= high: return s
                 say(f"Writer: the script has {n} words, that is too {'few' if n < low else 'many'}. Making it {'longer' if n < low else 'shorter'}.")
-                s = written(ask+f"This is your script:\n{json.dumps(s, ensure_ascii=False)}\nIt has {n} spoken words, and it needs {words}. "+("Make it longer: tell more of the facts, in more lines. " if n < low else "Make it shorter: take out what the story does not need. ")+f"Leave the rest alone. Answer with only one JSON object, the whole script: {shape}"); brain.write(draft, s)
+                s = write_(ask+f"This is your script:\n{json.dumps(s, ensure_ascii=False)}\nIt has {n} spoken words, and it needs {words}. "+("Make it longer: tell more of the facts, in more lines. " if n < low else "Make it shorter: take out what the story does not need. ")+f"Leave the rest alone. Answer with only one JSON object, the whole script: {shape}"); brain.write(draft, s)
             if low <= spoken(s) <= high: return s
             raise RuntimeError(f"the script is still too {'short' if spoken(s) < low else 'long'}. It is kept, and the next try goes on with it")
         was = ""
@@ -237,7 +254,7 @@ def write(i, say=print):
             if not v.get("wrong") or not untrue and (n >= 2 or v.get("ok") is True): break            # every fact is right, and there is always one more way to say a sentence
             if n == REPAIRS: raise RuntimeError(f"the fact checker still found {len(untrue)} {'mistake' if len(untrue) == 1 else 'mistakes'} after {REPAIRS} repairs")
             say(f"Writer: repairing {len(v['wrong'])} sentences, repair {n+1} of at most {REPAIRS}.")
-            script = written(ask+f"This is your script:\n{json.dumps(script, ensure_ascii=False)}\nThe fact checker found this:\n{json.dumps(v['wrong'], ensure_ascii=False)}\nRepair all of it and leave the rest alone. The fact checker has just read the sources: where the FACTS say something else, the fact checker is right. When a sentence can not be made true, take it out. The script keeps its length. Answer with only one JSON object, the whole script: {shape}"); brain.write(draft, script)
+            script = write_(ask+f"This is your script:\n{json.dumps(script, ensure_ascii=False)}\nThe fact checker found this:\n{json.dumps(v['wrong'], ensure_ascii=False)}\nRepair all of it and leave the rest alone. The fact checker has just read the sources: where the FACTS say something else, the fact checker is right. When a sentence can not be made true, take it out. The script keeps its length. Answer with only one JSON object, the whole script: {shape}"); brain.write(draft, script)
             was = "REPAIRED AFTER THE LAST CHECK. Read these as strictly as all others, but turn a repair back only when a source says so.\n"+json.dumps([{k: x.get(k) for k in ("say", "why", "better")} for x in v["wrong"] if isinstance(x, dict)][:30], ensure_ascii=False)+"\n"
         brain.write(f, script); draft.unlink(missing_ok=True)
     d = meme.WORK/i/"chapters"; done, pics = [], {k: {q: p[q] for q in ("url", "credit") if q in p} for k, p in (facts.get("pictures") or {}).items()}
@@ -455,7 +472,7 @@ def shot_of(e):
 
 def undrawn(n, e):
     why = str(e) if isinstance(e, RuntimeError) else f"{type(e).__name__}: {e}"
-    why = short(re.sub(r"^a picture could not be drawn: |shot \d+: ", "", why), 300)
+    why = short(re.split(r"\s+at\s+(?:\S+\s+)*?\(?https?://", re.sub(r"^a picture could not be drawn: |shot \d+: ", "", why))[0], 300).rstrip(".")
     return f"shot {n}: {UNDRAWN}: {why}. A value has the wrong form, such as a word where a list of numbers must stand. Compare every value of this shot with the guide"
 
 
@@ -471,6 +488,7 @@ def planned(i, m, say):
         try: film.plan(i, {**m, "chapters": [{**c, "shots": [s]}]}, lambda t: None)
         except (brain.Tired, meme.Later): raise
         except (RuntimeError, *SLIPS) as e: bad.append(undrawn(n, e)); card(m, n)
+        if len(bad) > max(3, len(film.shots(m))/2): raise first      # not one wrong value: the program itself does not work, and no Animator can repair that
     n = shot_of(first)
     if not bad and n and n <= len(film.shots(m)): bad.append(undrawn(n, first)); card(m, n)
     if not bad: raise first
@@ -492,6 +510,7 @@ def sheets(i, m, only, say, measure=True):
                 n = shot_of(e); n = n if n in mine else next((s["n"] for s in q or [] if s["n"] in mine and slips(s)), None)
                 if n is None: raise
                 gone.add(n); warn.append(undrawn(n, e))
+                if len(gone) > max(3, len(only)/2): raise
         else: continue
         per = film.ROWS[tall]; todo += [(f, mine[j*per:(j+1)*per], tall) for j, f in enumerate(files)]; warn += [re.sub(r"^(shot \d+: )", lambda g: g[1]+(PHONE if tall else ""), x) for x in w]
     only = {n for n in only if n not in gone}; return todo, [w for w in warn if UNDRAWN in w or shot_of(RuntimeError(w)) in only]
@@ -572,7 +591,7 @@ def see(i, m, facts, only, b, say, what):
     with drawing(say): todo, warn = sheets(i, m, only, say)
     for w in warn:
         n = shot_of(RuntimeError(w)); w = w.split(": ", 1)[1]; hollow = film.HOLLOW in w
-        R[n].append({"kind": "empty" if hollow else "measured", "do": w, "say": "The picture is nearly empty for a moment." if hollow else "Something in this picture is cut off or hard to read."})
+        R[n].append({"kind": "empty" if hollow else "stops" if UNDRAWN in w else "measured", "do": w, "say": "The picture is nearly empty for a moment." if hollow else "Something in this picture is cut off or hard to read."})
     for w in set(wrong(m, facts))-set(film.check(m)):        # a name, a number or a year on a picture that neither the script nor the facts know
         g = re.match(r"shot (\d+):? (.*)", w, re.S)
         if g and int(g[1]) in R: R[int(g[1])].append({"kind": "false", "do": g[2], "say": "A word in this picture is not in the sources."})
@@ -627,10 +646,10 @@ def settle(i, m, facts, say, keep):
         for n, k in K.items():
             if k not in b.open or n in stuck: continue
             R, said = b.open[k]["says"], S[n-1][1]["say"]; kinds, t = {r["kind"] for r in R}-{"nicer"}, b.mended.get(said, 0)
-            if t < (2 if kinds == {"empty"} else TRIES) and (not own or "measured" in kinds):
+            if t < (2 if kinds == {"empty"} else TRIES) and (not own or kinds & {"measured", "stops"}):
                 old = [w for w in b.past.get(said, []) if w not in {r["do"] for r in R}][-6:]
                 fix[n] = [*(["DRAW THIS SHOT NEW, do not repair the old picture. One large simple thing in the middle that shows what the words say, nothing small, at most one label. The last pictures had these faults:"] if t == TRIES-1 else []), *(r["do"] for r in R), *(["ALREADY REPAIRED BEFORE, it must stay repaired: "+" / ".join(old)] if old else [])]
-            elif kinds & {"measured", "false"} and not own:
+            elif "stops" in kinds or kinds & {"measured", "false"} and not own:      # without this shot there would be no video at all
                 if card(m, n): plain_.append(n); b.open.pop(k)
                 else: stuck[n] = R
             else: b.passes(n, k, " ".join(dict.fromkeys(r["say"] for r in R if r["kind"] != "nicer" and r["say"]))[:300])      # there is always one more thing to say about a picture; the owner watches the video anyway
@@ -776,7 +795,7 @@ def give_back(i, e, say):
     for x in re.split(r"; ", str(e)) if not hurt else []:
         if g := re.search(r"\bshot (\d+)\b", x): hurt.setdefault(int(g[1]), []).append(re.sub(r"^(?:short: )?shot \d+: ", "", re.sub(r"^(?:the finished film has faults|a picture could not be drawn): ", "", x)).replace(f"in shot {g[1]} ", "for 3 seconds or more in this shot, "))
     hurt = {n: w for n, w in hurt.items() if n in K and not S[n-1][1].get("plain")}
-    for n, w in hurt.items(): b.good.pop(K[n], None); b.open[K[n]] = {"stamp": film.stamp(), "says": [{"kind": "measured", "do": short("; ".join(w), 600), "say": ""}]}
+    for n, w in hurt.items(): b.good.pop(K[n], None); b.open[K[n]] = {"stamp": film.stamp(), "says": [{"kind": "stops", "do": short("; ".join(w), 600), "say": ""}]}
     if hurt: b.save(); (meme.WORK/i/"looked.txt").unlink(missing_ok=True); say(f"Checker: {len(hurt)} {'shot' if len(hurt) == 1 else 'shots'} of the film must be drawn in another way.")
     return bool(hurt)
 
