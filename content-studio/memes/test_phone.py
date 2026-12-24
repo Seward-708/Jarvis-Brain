@@ -53,6 +53,7 @@ s, b, _ = ask("/app.webmanifest", cookie=t); m = json.loads(b); s2, _, r = ask(m
 f = T/"big.bin"; f.write_bytes(os.urandom(3_500_000)); app.media = lambda *a: f
 s, b, r = ask("/video/space/hubble", cookie=t, Range="bytes=100-"); ok("a long film comes in pieces, complete", s == 206 and b == f.read_bytes()[100:] and r.getheader("Content-Length") == str(len(b)) and r.getheader("Content-Range") == "bytes 100-3499999/3500000")
 s, b, r = ask("/video/space/hubble", cookie=t, Range="bytes=0-1"); ok("the first two bytes, as an iPhone asks", s == 206 and b == f.read_bytes()[:2])
+ok("a key or a file for the Mac can not be sent from the phone", all("on your Mac" in press({"do": w, "kit": "space", "art": "profile", "key": "x"}, cookie=t, X_Key="")[1]["why"] for w in ("growth_save", "buffer_connect")))
 ok("the Mac itself still needs its own key", ask("/growth-data", to=mac.server_port, cookie=t, X_Key="")[0] == 403)
 on_mac({"do": "phone_code"}); old = phone.code(); phone.CODES[old] = time.time()-1; ok("an old code is refused", b"used up" in ask("/pair/"+old, "")[1])
 x = phone.saved()["phones"][0]["id"]; on_mac({"do": "phone_unlink", "id": x}); ok("a removed phone is out at once", ask("/growth-data", cookie=t, X_Key="")[0] == 403 and ask("/enter/"+t)[0] == 403)

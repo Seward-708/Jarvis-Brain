@@ -5,12 +5,12 @@
   growth.py open ID         makes the channel in Channel Studio, with its kit
   growth.py pack FOLDER     writes the kit of every channel into a folder
 
-The plan comes from kits/kits.json, the state from the videos themselves. What only the owner knows (a tick, a follower number) is in work/growth.json.
+The plan comes from kits/kits.json, the state from the videos themselves. The ticks of the owner and the numbers of the sites (counts.py) are in work/growth.json.
 It never approves, uploads or posts anything.
 """
 import datetime, json, re, shutil, statistics, sys
 from pathlib import Path
-import brain, brands, channels, film, meme
+import brain, brands, channels, counts, film, meme
 
 KITS = meme.HERE/"kits"
 FILE = meme.HERE/"work/growth.json"
@@ -31,7 +31,7 @@ SETUP = [
     ("tt", "Make the TikTok account", "In the TikTok app open your profile, tap your name at the top, then Add account. Each account needs its own email or phone number.", "https://www.tiktok.com/signup"),
     ("tt_look", "Add picture, name and bio on TikTok", "Edit profile: upload the profile picture, paste the name, the handle and the bio.", "https://www.tiktok.com"),
     ("open", "Open the channel in Channel Studio", "This makes it here. Then the agents look for ideas for it.", ""),
-    ("connect", "Connect it for uploads", "In Channel Studio, Settings. Only you sign in. Never give a password or a key to a chat.", ""),
+    ("connect", "Connect it for uploads", "In the settings, the round button at the top right. Only you sign in. Never give a password or a key to a chat.", ""),
 ]
 
 
@@ -133,8 +133,8 @@ def team_chooses():
     return brain.read(meme.HERE/"work/company-settings.json", {}).get("choose", "team") == "team"
 
 
-def todo(k, s, moments, made):
-    """What the owner has to do, and what the team has to do, with a day for each."""
+def todo(k, s, moments, made, byhand=lambda x: False):
+    """What the owner has to do, and what the team has to do, with a day for each. byhand: this one is not uploaded by the team."""
     m, today, out = s.get(k["id"], {}), now().date(), []
     first = day(start(k, s)); soon = first-datetime.timedelta(days=21)
     if today >= soon or m.get("done"):
@@ -143,21 +143,20 @@ def todo(k, s, moments, made):
     for x in moments:
         left = next((q for q in x["steps"] if not q["done"]), None)
         if left and day(left["by"]) <= today+datetime.timedelta(days=7) and made:
-            out.append({"id": "", "who": "you" if left["id"] == "yes" or left["id"] == "idea" and not team_chooses() else "team", "text": left["text"]+(f": {x['title']}" if x["title"] else ""), "how": f"For {x['date']}.", "link": "", "by": left["by"], "kind": "video", "video": x["video"]})
+            out.append({"id": "", "who": "you" if left["id"] == "yes" or left["id"] == "idea" and not team_chooses() or left["id"] == "post" and byhand(x) else "team", "text": left["text"]+(f": {x['title']}" if x["title"] else ""), "how": f"For {x['date']}.", "link": "", "by": left["by"], "kind": "video", "video": x["video"]})
         for q in x["after"]:
             if not q["done"] and day(q["by"]) <= today: out.append({"id": q["id"], "who": "you", "text": f"{x['title']}: {q['text']}", "how": "", "link": "", "by": q["by"], "kind": "after", "video": x["video"]})
-    last = (m.get("counts") or [{}])[-1].get("date")
-    if today >= first and (not last or (today-day(last)).days >= 7): out.append({"id": "", "who": "you", "text": "Write in this week's followers and views", "how": "Two minutes, once a week. The graph and the goals use it.", "link": "", "by": (day(last)+datetime.timedelta(days=7) if last else first).isoformat(), "kind": "count"})
     return out
 
 
 def pace(rows, g):
-    """How fast one number grows, from the owner's weekly entries: the last change, and per week over the last month."""
+    """How fast one number grows: the change of the last week, and per week over the last month."""
     r = [(day(x["date"]), x[g]) for x in rows if x.get(g) is not None]
     if len(r) < 2 or (r[-1][0]-r[0][0]).days < 6: return None
     a = next((x for x in r if (r[-1][0]-x[0]).days <= 35), r[0])
     if (r[-1][0]-a[0]).days < 6: a = [x for x in r if (r[-1][0]-x[0]).days >= 6][-1]
-    return {"last": r[-1][1]-r[-2][1], "since": r[-2][0].isoformat(), "week": round((r[-1][1]-a[1])/((r[-1][0]-a[0]).days/7), 1)}
+    b = [x for x in r if (r[-1][0]-x[0]).days >= 6][-1]
+    return {"last": r[-1][1]-b[1], "since": b[0].isoformat(), "week": round((r[-1][1]-a[1])/((r[-1][0]-a[0]).days/7), 1)}
 
 
 def reach(rows, g, goal):
@@ -172,14 +171,15 @@ def scores(c):
     """Every video that is online, with its numbers, compared with the usual video of the same channel on the same site."""
     v = {x["id"]: x for x in c.get("videos") or [] if x["state"] == "posted" or x.get("posted")}
     rows = [{"video": x["meme"], "site": x["site"], "views": x["views"], "watched": x["watched"]} for x in c.get("numbers") or [] if x["meme"] in v]
+    have = {(x["video"], x["site"]) for x in rows}; rows += [{"video": i, "site": "tiktok", "views": n, "watched": None} for i, n in (c.get("plays") or {}).items() if i in v and (i, "tiktok") not in have]      # TikTok tells the views, not how long people stay
     for x in rows:
-        same = [y for y in rows if y["site"] == x["site"]]; x["title"] = v[x["video"]].get("title") or v[x["video"]].get("caption") or x["video"]
+        same = [y for y in rows if y["site"] == x["site"] and (y["watched"] is None) == (x["watched"] is None)]; x["title"] = v[x["video"]].get("title") or v[x["video"]].get("caption") or x["video"]
         if len(same) >= 3:
-            w, n = statistics.median(y["watched"] for y in same), statistics.median(y["views"] for y in same)
-            x["usual"] = {"watched": w, "views": n}; x["word"] = "strong" if x["watched"] >= w*1.15 else "weak" if x["watched"] <= w*.85 else "usual"
+            n = statistics.median(y["views"] for y in same); w = None if x["watched"] is None else statistics.median(y["watched"] for y in same); a, b = (x["views"], n) if w is None else (x["watched"], w)
+            x["usual"] = {"watched": w, "views": n}; x["word"] = "strong" if a >= b*1.15 and a else "weak" if a <= b*.85 else "usual"
     have = {(x["video"], x["site"]) for x in rows}
     wait = [{"video": i, "title": x.get("title") or i, "site": s} for i, x in v.items() for s in x.get("posted") or {} if (i, s) not in have]
-    return sorted(rows, key=lambda x: (x["site"], -x["watched"])), wait
+    return sorted(rows, key=lambda x: (x["site"], -(x["views"] if x["watched"] is None else x["watched"]))), wait
 
 
 def advice(k, s, c, moments):
@@ -187,7 +187,7 @@ def advice(k, s, c, moments):
     out, rows = [], s.get(k["id"], {}).get("counts", []); got, _ = scores(c); today = now().date().isoformat()
     free = [m for m in moments if m["date"] >= today and not m["video"]][:3]; ahead = [m for m in moments if m["date"] >= today][:3]
     if len(free) and len(ahead) == 3: out.append({"text": f"{len(free)} of the next 3 dates {'has' if len(free) == 1 else 'have'} no video yet. {'The team fills them by itself, first' if team_chooses() else 'Choose an idea for'} {day(free[0]['date']):%B} {day(free[0]['date']).day}.", "wish": ""})
-    judged = [x for x in got if x.get("word")]
+    judged = [x for x in got if x.get("word") and x["watched"] is not None]
     if not judged:
         n = len({x["video"] for x in got}); out.append({"text": f"Too early to say what works: {n} of 3 videos have numbers." if n else "What works shows after three videos with numbers.", "wish": ""})
     best = max((x for x in judged if x["word"] == "strong"), key=lambda x: x["watched"]/max(1, x["usual"]["watched"]), default=None)
@@ -212,14 +212,44 @@ def phase(k, s):
     return {"week": w+1 if w >= 0 else 0, "days": (first-t).days, "decide": (first+datetime.timedelta(weeks=12)).isoformat(), "now": "start" if t < first else "learn" if w < 4 else "repeat" if w < 12 else "decide"}
 
 
+# --- the numbers of the sites, read once a day (the app calls this) ---
+def reads(i, s, signed):
+    """Which sites can be read for this channel now. A handle is only read after the owner made the account: before that it may belong to somebody else."""
+    done = s.get(i, {}).get("done", {}); return {"tt": "tt" in done, "yt": bool(signed)}
+
+
+def counted(i, site, got, videos, why="", at=None):
+    """Writes down what one site said, or why it said nothing. An old number is never replaced by a guess."""
+    s = state(); m = mine(s, i); a = m.setdefault("auto", {}).setdefault(site, {}); a.update(tried=at or now().timestamp(), why=why or (got or {}).get("why") or "", half=bool(got)); today = now().date(); d = today.isoformat(); out = []
+    if got:
+        a["at"] = a["tried"]; seen = a.setdefault("seen", {}); days = a.setdefault("days", {}); row = {}
+        for v in got["videos"]:
+            place = "tiktok" if site == "tt" else "youtube" if v["short"] else "film"; mine_ = counts.match(v, videos, place); old = seen.get(v["id"]) or {}
+            seen[v["id"]] = {"n": max(v["views"], old.get("n", 0)), "video": mine_ or old.get("video", ""), "site": place}
+            if mine_ and v.get("watched") is not None and v["views"]: out.append((mine_, place, v["views"], v["watched"]))
+        days[d] = sum(x["n"] for x in seen.values() if x["site"] != "film"); a["days"] = {k: n for k, n in days.items() if k >= (today-datetime.timedelta(days=120)).isoformat()}
+        if got["fans"] is not None: row["tt_fans" if site == "tt" else "yt_subs"] = got["fans"]
+        if site == "tt": row["tt_views"] = counts.grown(a["days"], today, 30)
+        else:
+            row["yt_shorts"] = got["shorts"] if got["shorts"] is not None else counts.grown(a["days"], today, 90)
+            if got["hours"] is not None: row["yt_hours"] = got["hours"]
+        same = next((x for x in m["counts"] if x["date"] == d), {}); m["counts"] = [x for x in m["counts"] if x["date"] != d]+[{**same, "date": d, **row}]
+    brain.write(FILE, s); return out
+
+
+def plays(i, s):
+    return {x["video"]: x["n"] for x in s.get(i, {}).get("auto", {}).get("tt", {}).get("seen", {}).values() if x.get("video")}
+
+
 def data(chans, weeks=16):
     s, today = state(), now().date(); upto, by = today+datetime.timedelta(weeks=weeks), {c["id"]: c for c in chans}; out = []
     for k in kits():
         c = by.get(k["id"]); v = (c or {}).get("videos") or []
+        if c: c["plays"] = plays(k["id"], s)
         ms = [moment(k, s, d, x, f) for d, x, f in slots(k, s, v, upto) if x or d >= today]      # a date that went by empty is gone; nagging does not bring it back
         out.append({**{q: k[q] for q in ("id", "name", "handle", "line", "bio", "about", "category", "words", "tags", "format", "every", "time", "plan", "colors", "voice", "look", "idea", "sign")}, "mini": mini(k), "sound": k.get("sound", ""), "samples": brands.sounds(k["id"]), "first": k["ideas"], "mine": bool(k.get("mine")), "changed": k["id"] in brands.read(brands.OWN, {}) and not k.get("mine"), "art": round(max([f.stat().st_mtime for f in (brands.art(k["id"], "profile"), brands.art(k["id"], "banner")) if f] or [0])), "start": start(k, s), "made": bool(c), "paused": bool(c and c.get("paused")), "phase": phase(k, s),
-                    "moments": ms, "todo": todo(k, s, ms, bool(c)), "ideas": ideas_left(k, v), "advice": advice(k, s, c or {}, ms), "offers": offers(k, c or {}), "videos": scores(c or {})[0], "unmeasured": scores(c or {})[1], "pace": {g: pace(s.get(k["id"], {}).get("counts", []), g) for g in ("yt_subs", "tt_fans")},
-                    "reach": {g: reach(s.get(k["id"], {}).get("counts", []), g, full) for g, _, _, full in GOALS if g in ("yt_subs", "tt_fans")}, "done": s.get(k["id"], {}).get("done", {}), "counts": s.get(k["id"], {}).get("counts", []), "views": (c or {}).get("views") or [], "numbers": (c or {}).get("numbers") or []})
+                    "moments": ms, "todo": todo(k, s, ms, bool(c), lambda x, up=(c or {}).get("upload") or {}: not up.get("ready") or x["kind"] == "film" and not up.get("film")), "ideas": ideas_left(k, v), "advice": advice(k, s, c or {}, ms), "offers": offers(k, c or {}), "videos": scores(c or {})[0], "unmeasured": scores(c or {})[1], "pace": {g: pace(s.get(k["id"], {}).get("counts", []), g) for g in ("yt_subs", "tt_fans")},
+                    "reach": {g: reach(s.get(k["id"], {}).get("counts", []), g, full) for g, _, _, full in GOALS if g in ("yt_subs", "tt_fans")}, "done": s.get(k["id"], {}).get("done", {}), "counts": s.get(k["id"], {}).get("counts", []), "auto": {q: {x: a.get(x) for x in ("at", "why")} for q, a in s.get(k["id"], {}).get("auto", {}).items()}, "views": (c or {}).get("views") or [], "numbers": (c or {}).get("numbers") or []})
     return {"today": today.isoformat(), "channels": out, "later": [{q: k[q] for q in ("id", "name", "line", "format", "every")} for k in brands.all_kits() if k.get("later")], "setup": [dict(zip(("id", "text", "how", "link"), x)) for x in SETUP], "own": film.own_ready(), "choices": {"voice": brands.VOICES, "sign": brands.SIGNS, "every": {str(n): t for n, t in brands.EVERY.items()}, "mini": {str(n): t for n, t in brands.MINI.items()}}, "goals": [dict(zip(("id", "text", "first", "full"), g)) for g in GOALS]}
 
 
@@ -306,15 +336,6 @@ def do(what, q):
         i = str(q["id"])
         if not re.fullmatch(r"[a-z0-9_-]{1,60}", i): raise ValueError("Unknown step.")
         m["done"].pop(i, None) if q.get("on") is False else m["done"].__setitem__(i, now().date().isoformat())
-    elif what == "count":
-        row = {"date": now().date().isoformat()}
-        for g, *_ in GOALS:
-            t = re.sub(r"[,\s]", "", str(q.get(g) or ""))
-            if t:
-                if not re.fullmatch(r"\d{1,12}(\.\d+)?", t): raise ValueError("Write only numbers, for example 1250.")
-                row[g] = round(float(t))
-        if len(row) == 1: raise ValueError("Write at least one number.")
-        old = [x for x in m["counts"] if x["date"] != row["date"]]; same = next((x for x in m["counts"] if x["date"] == row["date"]), {}); m["counts"] = old+[{**same, **row}]
     elif what == "start":
         d = str(q["date"]); day(d); m["start"] = d
     elif what == "edit": follow(brands.save(k["id"], q["fields"])); return {}

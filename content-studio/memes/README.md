@@ -31,13 +31,13 @@ Press **Open the company** in the app. A team then works by itself while the Mac
 Researcher, Writer, Judge, **your yes to the idea**, Maker, Checker, **your yes to the finished video**, Uploader, Analyst. Hermes is the boss you talk to.
 
 - It keeps 3 ideas ready and stops making videos when 3 finished ones wait for you. After an error a worker rests for some hours, so it does not use up your Claude plan.
-- "Only at night" is a choice on the Company page. The same without the app: `company.py on`, `off`, `status`.
+- "Only at night" is a choice in Settings. The same without the app: `company.py on`, `off`, `status`.
 - It replaces the night job below.
 
 ## Uploads
 YouTube and TikTok, through [Buffer](https://buffer.com) and its free plan. TikTok lets only checked companies post in public, and Buffer is one.
 1. Make a free Buffer account and connect your YouTube channel and your TikTok account there.
-2. In Buffer: Settings, API, make a key. Paste it on the Company page. It is saved only on this Mac (`~/.config/channel-studio/buffer.key`), never in this folder.
+2. In Buffer: Settings, API, make a key. Paste it in Settings, the round button at the top right. It is saved only on this Mac (`~/.config/channel-studio/buffer.key`), never in this folder.
 
 - Your Yes sets the time: the next free time, as soon as possible, or a time you choose. The video goes to Buffer right away, so the Mac may sleep when it goes out.
 - Buffer's free plan: 3 accounts, 10 waiting posts for each, and two YouTube videos a day. Two channels on both sites are 4 accounts, so that needs a second free account or a paid plan.
@@ -73,7 +73,13 @@ On a Mac where Pillow is only in LTX's Python, use that Python instead of `pytho
 - Do not write "smartphone", "TikTok" or "vertical video" in a prompt: the model then draws fake usernames.
 - A story needs a question, an action with a visible result, and an ending nobody expected. See BRAIN.md.
 
+## Numbers
+Followers, views and watch hours come in by themselves, once a day (`counts.py`). Nobody types them.
+- TikTok: followers and views, from the page TikTok makes for showing a profile on other websites. It starts after the step "Make the TikTok account" is ticked. TikTok does not tell this way how long people watch.
+- YouTube: subscribers, views and watch hours, with the owner's own sign-in, where `youtube.py` is installed. Watch hours need the YouTube Analytics API and its permission (`yt-analytics.readonly`).
+- A number that can not be read stays away and the page says why. It never guesses.
+
 ## Your phone
 
-In Channel Studio open Growth, press the phone at the top, then "Switch it on", and scan the code. The phone shows the same dashboard, live from the Mac, on the same Wi-Fi. No account and no cloud.
+In Channel Studio open Settings, "Your phone", then "Link it", and scan the code. The phone shows the same dashboard, live from the Mac, on the same Wi-Fi. No account and no cloud.
 A phone gets in only with its own secret (`phone.py`). Remove a phone, or switch it off, on the same page. Use it on your home Wi-Fi, not on public Wi-Fi: the connection is not encrypted.

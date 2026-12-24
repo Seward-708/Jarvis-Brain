@@ -12,7 +12,7 @@ import auto, brain, meme
 FILE, LABEL = meme.HERE/"work/phones.json", "local.meme-studio.phone"
 PLIST = Path.home()/"Library/LaunchAgents"/f"{LABEL}.plist"
 LOCK, CODES, COOKIE, WAIT = threading.Lock(), {}, "studio", 600
-MAC_ONLY = {"phone", "phone_code", "phone_unlink", "show_file", "upload_page", "update", "buffer_connect"}      # a key never travels over the Wi-Fi
+MAC_ONLY = {"phone", "phone_code", "phone_unlink", "show_file", "upload_page", "update", "buffer_connect", "growth_save"}      # a key never travels over the Wi-Fi
 
 
 def saved(): return {"on": False, "port": 8790, "phones": [], **brain.read(FILE, {})}

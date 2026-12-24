@@ -84,6 +84,11 @@ try:
     s, r = do("report"); ok("the problem report has the facts and no key or name", s == 200 and "VIDEO doctor-cat" in r["text"] and KEY not in r["text"] and str(T) not in r["text"], r)
     s, r = do("go", thought="cat pilot"); idle(); D = json.loads(get("/data")[1]); ok("a typed idea that fails is kept and says why", s == 200 and D["jobs"][0]["state"] == "failed" and D["channels"][0]["typed"] == ["cat pilot"], D["jobs"][0])
     do("forget", thought="cat pilot"); ok("and can be thrown away", json.loads(get("/data")[1])["channels"][0]["typed"] == [])
+    s, b, _ = get("/", X_Key=""); s2, b2, _ = get("/studio", X_Key=""); ok("the app opens on the Growth page, the old pages stay behind a link", s == s2 == 200 and b"\"growth.js" in b and b"\"app.js" not in b and b"\"app.js" in b2)
+    s, r = do("growth_save", kit="history", art="profile"); s2, r2 = do("growth_save", kit="history", art="banner"); W = T/"Downloads"; ok("saving the pictures puts both in Downloads and leaves the page alone", s == s2 == 200 and {r["file"], r2["file"]} == {x.name for x in W.iterdir()} and (W/r["file"]).stat().st_size > 5000, (r, r2))
+    (W/r["file"]).write_text("the owner's own"); s, r3 = do("growth_save", kit="history", art="profile"); ok("a file of the owner is never replaced", s == 200 and r3["file"] != r["file"] and (W/r["file"]).read_text() == "the owner's own" and do("growth_save", kit="history", art="profile")[1]["file"] == r3["file"], r3)
+    ok("nothing else can be saved this way", all(do("growth_save", kit=k, art=a)[0] == 400 for k, a in (("history", "../kits"), ("../x", "profile"), ("none", "banner"))))
+    s, r = do("growth_read", kit="history"); D = json.loads(get("/growth-data")[1]); h = next(c for c in D["channels"] if c["id"] == "history"); ok("numbers: nothing is read before there is an account, and nobody has to type", s == 200 and h["reads"] == {"tt": False, "yt": False} and do("growth_count", kit="history", yt_subs="5")[0] == 400, (r, h["reads"]))
     ok("only the two upload pages can be opened", do("upload_page", site="https://evil.example")[0] == 400)
     js = (S/"app/app.js").read_text(); ok("text from files is never run as code", "innerHTML" not in js and "eval(" not in js)
 finally:

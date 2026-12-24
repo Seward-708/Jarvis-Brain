@@ -6,10 +6,10 @@
 It runs only on this Mac. The owner's own phone can be linked to it at home (phone.py). The owner's click is the owner's yes. After the yes to a video, publisher.py uploads it at the chosen time.
 The work runs in a server without a window (--serve), so closing the window stops nothing. It ends by itself when nothing is left to do.
 """
-import argparse, collections, csv, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
+import argparse, collections, csv, datetime, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-import auto, brain, brands, channels, company, growth, helper, machine, meme, phone, publisher, story
+import auto, brain, brands, channels, company, counts, growth, helper, machine, meme, phone, publisher, story
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.mkdtemp(prefix="channel-watch-"))
@@ -46,7 +46,7 @@ def one(i):
     final, ok = d/"final.mp4", meme.approved(i)
     state = ("dropped" if (d/"dropped.txt").exists() else "posted" if m and len(posted) == len(meme.places(i)) else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
              else "waiting" if final.exists() else "takes" if meme.takes(i) or list(d.glob("s*/take_t*.mp4")) else "new")
-    out = {"id": i, "state": state, "posted": posted, "plan": {k: v for k, v in publisher.plan(i).items() if k in ("at", "sites")}, "takes": len(meme.takes(i)), "quick": m.get("quick") is True, **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
+    out = {"id": i, "state": state, "posted": posted, "plan": {k: v for k, v in publisher.plan(i).items() if k in ("at", "sites")}, "places": list(meme.places(i)), "takes": len(meme.takes(i)), "quick": m.get("quick") is True, **{k: str(m.get(k) or "") for k in ("caption", "title", "description")}}
     if final.exists():
         t = final.stat().st_mtime
         out.update(video=f"/video/{meme.CHANNEL}/{i}?{t:.0f}", poster=f"/poster/{meme.CHANNEL}/{i}?{t:.0f}", made=t)
@@ -109,6 +109,19 @@ def data():
         c = auto.cfg()
         return {"now": time.time(), "night": {"on": auto.PLIST.exists(), "start": c["start"], "working": working()}, "hermes": HERMES["state"], "chat": helper.state(), "company": company.state(), "accounts": [{k: a[k] for k in ("id", "site", "name")} for a in brain.read(publisher.ACCOUNTS, [])], "buffer": publisher.KEY.exists(),
                 "jobs": jobs(), "hears": os.access(meme.path(c.get("hear_python") or str(meme.HERE/".hear/bin/python")), os.X_OK), "free_gb": round(shutil.disk_usage(meme.HERE).free/1e9), "channels": ch}
+
+
+def more(out, chans):
+    """What the Growth page needs besides the plan: every video with its state, and the settings. The scripts are long, they come only when asked for."""
+    by = {c["id"]: c for c in chans}
+    for k in out["channels"]:
+        c = by.get(k["id"]) or {}; up = c.get("upload") or {}
+        k["clips"] = [{q: v[q] for q in ("id", "title", "caption", "description", "state", "posted", "plan", "places", "quick", "due", "video", "poster", "short", "thumb", "why", "problem", "changed", "stuck") if q in v} for v in c.get("videos") or []]
+        k["rules"], k["lessons"], k["upload"] = (c.get("learned") or {}).get("owner_rules") or "", c.get("lessons") or [], {"ready": bool(up.get("ready")), "to": up.get("to") or {}}
+    s = growth.state()
+    for k in out["channels"]: k["reads"] = growth.reads(k["id"], s, signed(k["id"]))
+    out["up"] = {"tube": youtube is not None, "buffer": publisher.KEY.exists(), "accounts": [{k: a[k] for k in ("id", "site", "name")} for a in brain.read(publisher.ACCOUNTS, [])], "make": company.settings()["make"], "free_gb": round(shutil.disk_usage(meme.HERE).free/1e9)}
+    return out
 
 
 # --- work that takes longer: Claude writes in one lane, the Mac makes videos in the other ---
@@ -248,6 +261,65 @@ def report():
     return "\n".join(out).replace(str(Path.home()), "~").replace(Path.home().name, "me")[:20000]
 
 
+try: import youtube                              # the owner's own sign-in, where it is installed
+except ImportError: youtube = None
+READS = threading.Lock()
+
+
+def signed(n):
+    try: return bool(youtube and youtube.ready(n))
+    except (OSError, ValueError, KeyError): return False
+
+
+def read_numbers(only=None):
+    """Followers and views of all channels, once a day, or one channel now. The sites are asked outside of LOCK, so the page never waits for them."""
+    said = []
+    if not READS.acquire(blocking=False): return ["They are being read now."]
+    try:
+        for k in growth.kits():
+            n = k["id"]
+            if only not in (None, n) or n not in channels.names(): continue
+            with LOCK: s = growth.state(); can = growth.reads(n, s, signed(n)); use(n); vs = [one(i) for i in meme.ids()]; use(meme.CATS)
+            for site in ("tt", "yt"):
+                a = s.get(n, {}).get("auto", {}).get(site)
+                if not can[site] or not only and not counts.due(a): continue
+                if only and time.time()-(a or {}).get("tried", 0) < 120: said.append("Read a moment ago. Wait two minutes."); continue      # a site that is asked too often stops answering
+                got, why = None, ""
+                try: got = counts.tiktok(k["handle"]) if site == "tt" else counts.youtube(youtube.token(n), growth.now().date())
+                except Exception as e:
+                    why = str(e) if isinstance(e, ValueError) and not isinstance(e, json.JSONDecodeError) or type(e).__name__ in ("SignedOut", "Refused") else "It did not work this time. It tries again in two hours."; print("numbers:", type(e).__name__, flush=True)
+                if why: said.append({"tt": "TikTok: ", "yt": "YouTube: "}[site]+why)
+                with LOCK:
+                    use(n)
+                    try:
+                        have = {(x["meme"], x["site"]): x for x in numbers()}
+                        for i, place, views, watched in growth.counted(n, site, got, vs, why):      # one line a week for each video is enough to learn from
+                            old = have.get((i, place))
+                            if not old or (datetime.date.today()-growth.day(old["date"])).days >= 7: meme.log(i, place, views, watched)
+                    finally: use(meme.CATS)
+    finally: READS.release()
+    return said
+
+
+def numbers_daily():
+    time.sleep(20)
+    while True:
+        try: read_numbers()
+        except Exception as e: print("numbers:", type(e).__name__, e, flush=True)
+        time.sleep(600)
+
+
+def keep(kit, what):
+    """The picture of a channel goes into the Downloads folder, and Finder shows it. A file that is already there is never replaced."""
+    k = next((k for k in brands.kits() if k["id"] == kit), None); f = k and what in ("profile", "banner") and brands.art(kit, what)
+    if not f: raise ValueError("There is no such picture.")
+    d = Path.home()/"Downloads"; d.mkdir(exist_ok=True); n = 1
+    while (to := d/f"{k['handle']}-{what}{f'-{n}' if n > 1 else ''}{f.suffix}").exists() and to.read_bytes() != f.read_bytes(): n += 1
+    shutil.copyfile(f, to)
+    if sys.platform == "darwin": subprocess.run(["open", "-R", str(to)])
+    return to.name
+
+
 def send_soon():
     """Uploads run beside the app, so a click never waits for them."""
     with open(meme.HERE/"work/publisher.log", "a") as log:
@@ -264,7 +336,7 @@ def take_back(i):
 def do(what, n, q):
     """One button press. Runs under LOCK with the right channel selected."""
     i = str(q.get("id") or "")
-    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers", "posted", "stop_upload", "upload_again", "film_text"}
+    video = {"make", "finish", "better", "stop_story", "redo", "use", "save", "change", "describe", "approve", "unapprove", "reject", "bring_back", "show_file", "numbers", "posted", "stop_upload", "upload_again", "film_text", "script"}
     if what in video and q.get("kind") != "idea" and i not in meme.ids():
         raise ValueError("That video is not in this channel.")
     if what == "go":                          # the one box
@@ -346,7 +418,7 @@ def do(what, n, q):
         if at:
             publisher.schedule(i, at); send_soon()
             return {"at": at, "said": f"Approved. It goes out on YouTube and TikTok: {publisher.words(at)}."+("" if company.open_() else " Open the company, so it can check that it really went out.")}
-        return {"said": "Approved. Uploads are not connected yet, so upload it by hand or connect Buffer on the Company page."}
+        return {"said": "Approved. Uploads are not connected yet, so upload it by hand or connect Buffer in the settings."}
     elif what == "stop_upload":
         take_back(i); (meme.WORK/i/"approval.json").unlink(missing_ok=True); shutil.rmtree(meme.READY/i, ignore_errors=True)
     elif what == "upload_again":
@@ -406,6 +478,8 @@ def do(what, n, q):
         if sys.platform == "darwin":
             subprocess.run(["open", "-R", str(f)])
         return {"file": str(f)}
+    elif what == "script":                    # to read, with its sources
+        return {"film": one(i).get("film") or {}}
     elif what == "film_text":
         import film
         return {"text": film.texts(meme.load(i), json.loads((meme.WORK/i/"plan.json").read_text()))[0]}
@@ -481,7 +555,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif not self.visitor(): self.reply(403, phone.stranger(), html)
         elif path == "/hello": self.reply(200, phone.hello(agent), html)
         elif path == "/app.webmanifest": self.reply(200, json.dumps(phone.manifest(phone.token(self.headers.get("Cookie")))).encode(), "application/manifest+json")
-        elif path == "/" and "studio" not in urlsplit(self.path).query: self.reply(303, Location="/growth")
+        elif path == "/": self.reply(303, Location="/growth")
         else: return True
         return False
 
@@ -514,6 +588,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not brands.made(k) or k not in channels.names(): raise ValueError("Open the channel first, in the steps under Set it up.")
                 with LOCK: use(k); start("write", k, *(("The voices", ["film.py", "samples", *(["--again"] if q.get("again") else [])]) if what == "growth_voice" else ("Installing the own voice", ["film.py", "setup", "--own"])), "voices")
                 return self.reply(200, b'{"ok": true}', "application/json")
+            if what == "growth_read":
+                bad = read_numbers(str(q["kit"]))
+                if bad: raise ValueError(" ".join(bad))
+                return self.reply(200, b'{"ok": true}', "application/json")
+            if what == "growth_save":
+                return self.reply(200, json.dumps({"ok": True, "file": keep(str(q["kit"]), str(q["art"]))}).encode(), "application/json")
             if what.startswith("growth_"):
                 with LOCK: growth.do(what[7:], q)
                 return self.reply(200, b'{"ok": true}', "application/json")
@@ -543,7 +623,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not self.trusted():
                     return self.reply(403, b"Open this from the Channel Studio app.")
                 with LOCK: chans = [channel(n) for n in channels.names()]; use(meme.CATS)
-                out = growth.data(chans); out["team"] = growth.team(chans, {**company.state(), "diary": brain.read(company.DIARY, []), "times": brain.read(company.TIMES, {})}, jobs())
+                out = more(growth.data(chans), chans); out["team"] = growth.team(chans, {**company.state(), "diary": brain.read(company.DIARY, []), "times": brain.read(company.TIMES, {})}, jobs())
                 out["chat"], out["hermes"], out["phone"] = helper.state(), HERMES["state"], None if self.guest else phone.state()
                 out["voicing"] = next(({"channel": j["channel"], "state": j["state"], "line": (j["lines"] or ["It starts in a moment."])[-1].removeprefix("STOP: ")} for j in jobs() if j["about"] == "voices"), None)
                 out["adding"] = [{"id": j["id"], "label": j["label"], "state": j["state"], "line": (j["lines"] or ["It starts in a moment."])[-1].removeprefix("STOP: "), "at": j.get("ended") or j["since"]} for j in jobs() if j["about"] == "new-channel"][:3]
@@ -558,7 +638,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.file(f, "image/png" if m[2] == "profile" else "image/jpeg")
             m = re.fullmatch(r"/voice/([a-z0-9-]+)-(free|own)", path)
             if m and (f := meme.HERE/f"work/voices/{m[1]}-{m[2]}.m4a").exists(): return self.file(f, "audio/mp4")
-            files = {"/growth": ("growth.html", "text/html; charset=utf-8"), "/growth.js": ("growth.js", "text/javascript"), "/growth.css": ("growth.css", "text/css"), "/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css"), "/icon.png": ("icon.png", "image/png")}
+            files = {"/growth": ("growth.html", "text/html; charset=utf-8"), "/growth.js": ("growth.js", "text/javascript"), "/growth.css": ("growth.css", "text/css"), "/": ("growth.html", "text/html; charset=utf-8"), "/studio": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css"), "/icon.png": ("icon.png", "image/png")}
             if path in files:
                 b = (PAGE/files[path][0]).read_bytes()
                 if self.guest and b.startswith(b"<!doctype html>"): b = b.replace(b'<html lang="en">', b'<html lang="en" data-phone>', 1).replace(b"<title>", b'<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials"><link rel="apple-touch-icon" href="/icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Studio"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>', 1)
@@ -680,7 +760,7 @@ if __name__ == "__main__":
     with os.fdopen(os.open(note, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h:
         json.dump({"port": o.port, "key": KEY}, h)
     url = f"http://127.0.0.1:{o.port}/#{KEY}"
-    threading.Thread(target=ask_hermes, daemon=True).start()
+    threading.Thread(target=ask_hermes, daemon=True).start(); threading.Thread(target=numbers_daily, daemon=True).start()
     threading.Thread(target=s.serve_forever, daemon=True).start()
     print(f"Channel Studio: {url}", flush=True)
     if phone.saved()["on"]:
