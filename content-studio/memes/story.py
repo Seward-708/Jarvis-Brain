@@ -358,7 +358,7 @@ def idea(thought, say=print):
     typed(add=thought)
     if channels.info(meme.CHANNEL).get("kind") == "film":
         import filmbrain
-        i = filmbrain.quick(thought, say); became(thought, i); typed(done=thought); say(f"STORY {i}"); return i      # from here on the app knows which video it is, so "Try again" goes on with it
+        i = filmbrain.quick(thought, say); became(thought, i); say(f"STORY {i}"); typed(done=thought); return i      # from here on the app knows which video it is, so "Try again" goes on with it
     x = brain.room(thought, say)
     i = brain.accept(x, liked=False)
     became(thought, i); typed(done=thought)
