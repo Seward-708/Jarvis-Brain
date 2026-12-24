@@ -555,7 +555,7 @@ function setPage() {
       row(isFilm() ? "Film ideas" : "Write stories", isFilm() ? "Ask for new film ideas, or give the writer your rules." : "Ask for 8 new stories, or give the writer your rules.", "Open", () => go("write")),
       row("Numbers", "How many people watch, when you have posted videos.", "Open", () => go("numbers"))),
     el("section", { className: "glass rows" }, row("Something does not work?", "Copy the problem and paste it into the chat with Claude.", "Copy", async () => { const r = await send("report"); r && copy(r.text, "Copied. Paste it into the chat with Claude."); }),
-      row("Newest version", "Look if there is a newer Channel Studio.", "Look", async () => { const r = await send("update"); r && tell(r.new ? "New version is here. Close the app and open it again." : "You have the newest version."); }))];
+      row("Newest version", "Look if there is a newer Channel Studio.", "Look", async () => { const r = await send("update"); r && tell(r.said); }))];
 }
 const filmHome = f => { const c = f.from && f.video && D.channels.find(c => c.id === f.from.channel && !c.error), v = c?.videos.find(v => v.id === f.from.id && v.video); return v && !f.ask && f.now ? () => { useChan(c.id); go("watch:" + v.id); } : null; };   // a film of the film maker is answered and uploaded on its own page
 function filmPage(id) {
