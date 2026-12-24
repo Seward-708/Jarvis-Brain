@@ -154,17 +154,21 @@ def team_chooses():
 
 def todo(k, s, moments, made, byhand=lambda x: False):
     """What the owner has to do, and what the team has to do, with a day for each. byhand: this one is not uploaded by the team."""
-    m, today, out = s.get(k["id"], {}), now().date(), []
+    m, today, out, empty = s.get(k["id"], {}), now().date(), [], []
     first = day(start(k, s)); soon = first-datetime.timedelta(days=21)
     if today >= soon or m.get("done"):
         for n, (i, t, how, link) in enumerate(SETUP):
             if not (i in m.get("done", {}) or i == "open" and made): out.append({"id": i, "who": "you", "text": t, "how": how, "link": link, "by": max(today, first-datetime.timedelta(days=14 if i != "connect" else 7)).isoformat(), "kind": "setup"})
     for x in moments:
         left = next((q for q in x["steps"] if not q["done"]), None)
-        if left and day(left["by"]) <= today+datetime.timedelta(days=7) and made:
-            out.append({"id": "", "who": "you" if left["id"] == "yes" or left["id"] == "idea" and not team_chooses() or left["id"] == "post" and byhand(x) else "team", "text": left["text"]+(f": {x['title']}" if x["title"] else ""), "how": f"For {x['date']}.", "link": "", "by": left["by"], "kind": "video", "video": x["video"]})
+        if left and left["id"] == "idea":
+            if day(left["by"]) <= today+datetime.timedelta(days=7) and made: empty.append((left["by"], x["date"]))
+        elif left and day(left["by"]) <= today+datetime.timedelta(days=7) and made:
+            out.append({"id": "", "who": "you" if left["id"] == "yes" or left["id"] == "post" and byhand(x) else "team", "text": left["text"]+(f": {x['title']}" if x["title"] else ""), "how": f"For {x['date']}.", "link": "", "by": left["by"], "kind": "video", "video": x["video"]})
         for q in x["after"]:
             if not q["done"] and day(q["by"]) <= today: out.append({"id": q["id"], "who": "you", "text": f"{x['title']}: {q['text']}", "how": "", "link": "", "by": q["by"], "kind": "after", "video": x["video"]})
+    if empty:                                                  # one line, however many dates are free
+        n = len(empty); out.append({"id": "", "who": "team" if team_chooses() else "you", "text": "Choose the idea" if n == 1 else f"Choose {n} ideas", "how": f"For {empty[0][1]}." if n == 1 else f"The first date is {empty[0][1]}.", "link": "", "by": min(e[0] for e in empty), "kind": "video", "video": None})
     return out
 
 

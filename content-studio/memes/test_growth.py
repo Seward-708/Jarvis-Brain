@@ -26,6 +26,7 @@ try:
     ok("both channels start tonight: the space film and the first history video", first("space", "09:00:00", HB) == {"hubble": "2026-12-24T17:00"} and first("history", "09:00:00", SC) == {"scotland": "2026-12-24T20:00"})
     ok("a late yes tonight still goes out tonight, not days later", first("space", "21:40:30", HB) == {"hubble": "2026-12-24T21:55"} and first("history", "20:05:00", SC) == {"scotland": "2026-12-24T20:20"} and first("space", "23:50:00", HB) == {})
     on("2026-12-24"); c = get([C("space", HB)], "space"); ok("on the first day everything is due today, nothing is called late", {x["by"] for x in c["todo"] if x["kind"] == "setup"} == {"2026-12-24"} and not any(m["late"] for m in c["moments"]) and c["phase"]["days"] == 0, (c["todo"][:3], c["phase"]))
+    q = [x["text"] for x in c["todo"] if x["kind"] == "video"]; ok("many free dates are one line, not ten", len(q) == 2 and any(x.startswith("Choose ") and x.endswith(" ideas") for x in q), q)
     on("2026-12-23"); growth.do("start", {"kit": "space", "date": "2027-01-08"}); growth.do("start", {"kit": "history", "date": "2027-01-12"})      # the tests below count from their own dates
     ok("six kits, each with its own name, sign, voice and colours", len(ks) == 6 and all(len({json.dumps(k[q]) for k in ks}) == 6 for q in ("id", "name", "handle", "sign", "voice", "colors", "key")))
     ok("texts fit YouTube and TikTok", all(len(k["bio"]) <= 80 and len(k["about"]) <= 1000 and len(k["handle"]) <= 24 and len(k["ideas"]) == 10 for k in ks))
