@@ -416,7 +416,8 @@ def do(what, n, q):
         tell("approve", i, "--words", f"approve {i} ({'the owner told Hermes' if q.get('tell') else 'clicked in Channel Studio'})"); tell("pack", i)
         if at:
             publisher.schedule(i, at); send_soon()
-            return {"at": at, "said": f"Approved. It goes out on YouTube and TikTok: {publisher.words(at)}."+("" if company.open_() else " Open the company, so it can check that it really went out.")}
+            on = publisher.plan(i)["sites"]; hand = [publisher.LABEL[s] for s in meme.SITES if s not in on and s not in meme.posted(i)]
+            return {"at": at, "said": f"Approved. It goes out on {' and '.join(publisher.LABEL[s] for s in on)}: {publisher.words(at)}."+(f" {hand[0]} is not connected for this channel, so put it there by hand." if hand else "")+("" if company.open_() else " Open the company, so it can check that it really went out.")}
         return {"said": "Approved. Uploads are not connected yet, so upload it by hand or connect Buffer in the settings."}
     elif what == "stop_upload":
         take_back(i); (meme.WORK/i/"approval.json").unlink(missing_ok=True); shutil.rmtree(meme.READY/i, ignore_errors=True)

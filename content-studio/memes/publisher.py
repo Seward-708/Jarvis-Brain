@@ -121,7 +121,8 @@ def targets(n):
 
 
 def ready(n):
-    return KEY.exists() and len(targets(n)) == len(meme.SITES)
+    """One connected account is enough: the free plan takes three accounts, and two channels on both sites are four. The rest goes up another way."""
+    return KEY.exists() and bool(targets(n))
 
 
 # --- when ---
@@ -183,8 +184,10 @@ def schedule(i, at):
         raise ValueError("Uploads are not connected yet.")
     if any(s.get("post") or s["state"] != "new" for s in plan(i).get("sites", {}).values()):
         raise ValueError("It is already planned. Stop that upload first.")
-    out = meme.posted(i)
-    save(i, {"at": at, "print": meme.fingerprint(i), "sites": {s: {"state": "new", "channel": c} for s, c in targets(meme.CHANNEL).items() if s not in out}})
+    out = meme.posted(i); sites = {s: {"state": "new", "channel": c} for s, c in targets(meme.CHANNEL).items() if s not in out}
+    if not sites:
+        raise ValueError("It is already out everywhere Buffer can post for this channel.")
+    save(i, {"at": at, "print": meme.fingerprint(i), "sites": sites})
 
 
 # --- the work ---

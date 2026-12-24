@@ -124,6 +124,11 @@ try:
     ok("two videos a day for 40 days stay far below 250 questions a day", 2*len(asked) < 125, len(asked))
     ok("an account cannot serve two channels, or be made up", "not in Buffer" in fails(P.choose, "cats", "youtube", "other"))
 
+    P.choose("cats", "youtube", ""); ok("one account is enough to start", P.ready("cats") and P.targets("cats") == {"tiktok": "tt"})
+    video("eleven"); c = len(B["calls"]); P.schedule("eleven", P.next_time()); R(); ok("only the connected place gets it, and YouTube stays open for the owner", [x["channelId"] for x in B["calls"][c:]] == ["tt"] and set(P.plan("eleven")["sites"]) == {"tiktok"} and "youtube" not in meme.posted("eleven"), P.plan("eleven"))
+    meme.mark_posted("eleven", "tiktok"); P.save("eleven", {}); ok("nothing left for Buffer is said, not planned empty", "already out" in fails(P.schedule, "eleven", P.next_time()) and not P.plan("eleven"))
+    P.choose("cats", "tiktok", ""); ok("no account, no upload", not P.ready("cats")); P.choose("cats", "youtube", "yt"); P.choose("cats", "tiktok", "tt")
+
     # the team
     for i in meme.ids():
         if i not in ("job-interview",): (meme.WORK/i).mkdir(parents=True, exist_ok=True); (meme.WORK/i/"dropped.txt").write_text("test")
