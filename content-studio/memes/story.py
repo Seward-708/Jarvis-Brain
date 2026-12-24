@@ -354,7 +354,7 @@ def typed(add="", done=""):
 def idea(thought, say=print):
     import brain, channels
     i = load_json(meme.WORK/"became.json", {}).get(thought)
-    if i and (meme.QUEUE/f"{i}.json").exists(): say(f"STORY {i}"); return i           # the job was stopped and begins again: it goes on with its video and makes no second one
+    if i and (meme.QUEUE/f"{i}.json").exists() and not (meme.WORK/i/"dropped.txt").exists(): say(f"STORY {i}"); return i           # the job was stopped and begins again: it goes on with its video and makes no second one
     typed(add=thought)
     if channels.info(meme.CHANNEL).get("kind") == "film":
         import filmbrain

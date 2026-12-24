@@ -48,6 +48,7 @@ open(T+"/ltx.log", "a").write(json.dumps(a)+"\\n")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=gray:s=176x320:r=24:d={d}", "-f", "lavfi", "-i", f"sine=d={d}", "-shortest", "-pix_fmt", "yuv420p", "-preset", "ultrafast", g("-o")], check=True)''')
 tool("guard", '''if not os.path.exists(T+"/guarded"): open(T+"/guarded", "w").close(); print("gpu_guard: STOPPED the render: only 18 GB free"); sys.exit(75)
 os.execv(a[2], a[2:])''')
+tool("ffmpeg", f'''real = {shutil.which("ffmpeg")!r}; os.execv(real, [real]+["ultrafast" if x == "slow" else x for x in a[1:]])''')
 tool("launchctl", '''open(T+"/launch", "a").write(" ".join(a[1:])+"\\n")
 if a[1] == "print": print(open(T+"/loaded").read()) if os.path.exists(T+"/loaded") else sys.exit(113)''')
 # the main part of a program with a clock that runs quickly: a nap of five minutes takes a moment, and is written down
@@ -166,13 +167,21 @@ try:
             out([brain.nap(brain.Away("x"), 1800), round(brain.nap(late, 1800), -1), brain.nap(old, 1800), brain.nap(brain.Tired("x"), 1800), brain.nap(meme.Later("x"), 1800), brain.Tired("x").until])''')
         ok("the time to the next try: five minutes, until the plan is new, or the usual pause", r == [300, 600, 30, 1800, 1800, None], r)
 
+    @part("0002 thrown away")
+    def _():
+        films("a-film"); r = drive('''
+            (meme.WORK/"a-film").mkdir(parents=True, exist_ok=True); story.became("a thought", "a-film"); filmbrain.quick = lambda *a: "b-film"; a = story.idea("a thought", str)
+            story.became("a thought", "a-film"); (meme.WORK/"a-film/dropped.txt").write_text("no"); out([a, story.idea("a thought", str)])''')
+        ok("a thought whose video the owner threw away is a new wish", r == ["a-film", "b-film"], r)
+
     @part("49 lists")
     def _():
-        x = {"a": 1}; replies([x, x], x, [x], [x, {"b": 2}], [x, x], [x, x])
+        x = {"a": 1}; replies([x, x], x, [x], [x, {"b": 2}], [x, x], [x, x], [x, x], ["no object"])
         r = drive('''
-            a = brain.ask("one"); b = brain.ask("two"); c = brain.ask("three", many=True); d = fails(brain.ask, "four"); out([a, b, c, d])'''); q = asked()
+            a = brain.ask("one"); b = brain.ask("two"); c = brain.ask("three", many=True); d = fails(brain.ask, "four"); e = brain.ask("Answer with only a JSON list of all."); out([a, b, c, d, e, fails(brain.ask, "five")])'''); q = asked()
         ok("a list is asked again, a list with one object is that object, and who wants a list gets it", r[:3] == [x, x, [x, {"b": 2}]] and "Answer with only one JSON object" in q[1] and q[1].startswith("one") and q[2] == "two", (r, q))
-        ok("two lists in a row are a clear reason, not a word of Python", r[3] == ["RuntimeError", "Claude gave no usable answer"] and len(q) == 6, r)
+        ok("two lists in a row are a clear reason, not a word of Python", r[3] == r[5] == ["RuntimeError", "Claude gave no usable answer"] and len(q) == 8, r)
+        ok("a question that asks for a list in its own words gets it at once", r[4] == [x, x], r)
 
     @part("0005 long question")
     def _():

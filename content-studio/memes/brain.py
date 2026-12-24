@@ -158,10 +158,11 @@ def news():
 
 def ask(prompt, tools="", timeout=600, cwd=None, many=False):
     """One question to Claude, JSON back: one object, or whatever came for a caller that wants a list (many). No tools, except web search for research and Read for looking at a clip."""
+    many = many or "a JSON list" in prompt                     # the question says it itself
     got = once(prompt, tools, timeout, cwd)
     if not many and isinstance(got, list) and len(got) > 1: got = once(prompt+"\nYour last answer was a list. Answer with only one JSON object.", tools, timeout, cwd)
     if many or isinstance(got, dict): return got
-    if len(got) == 1: return got[0]
+    if len(got) == 1 and isinstance(got[0], dict): return got[0]
     raise RuntimeError("Claude gave no usable answer")
 
 
@@ -178,8 +179,10 @@ def once(prompt, tools, timeout, cwd):
     except subprocess.TimeoutExpired: raise silent(late(prompt, "Claude took too long to answer")) from None
     if r.returncode < 0 or r.returncode in (129, 130, 137, 143): raise silent(late(prompt, "Claude was stopped in the middle of its answer"))      # the Mac shuts down, or had no memory left
     if r.returncode or REFUSAL.match(r.stdout): raise silent(refused(r.stdout.strip()[-600:], r.stderr.strip()[-600:]))
-    AWAY.unlink(missing_ok=True)                               # it answers again
-    if LATE.exists() and (k := hashlib.sha256(prompt.encode()).hexdigest()[:12]) in (d := read(LATE, {})): d.pop(k); write(LATE, d)
+    try:
+        AWAY.unlink(missing_ok=True)                           # it answers again
+        if (k := hashlib.sha256(prompt.encode()).hexdigest()[:12]) in (d := read(LATE, {})): d.pop(k); write(LATE, d)
+    except OSError: pass                                       # a full disk must not cost the answer
     for m in re.finditer(r"[\[{]", r.stdout):              # the first real JSON in the answer
         try:
             x = json.JSONDecoder().raw_decode(r.stdout[m.start():])[0]
