@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests the server of Channel Studio with real servers in temporary copies: there is always one, nothing in the line gets lost, every end has its reason, and after an update the new program runs."""
-import concurrent.futures, fcntl, http.client, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
+import ast, concurrent.futures, fcntl, http.client, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
 from pathlib import Path
 for x in (signal.SIGINT, signal.SIGHUP): signal.signal(x, signal.default_int_handler if x == signal.SIGINT else signal.SIG_DFL)      # also when this test runs in the background: the servers must feel both
 SRC, T, PY = Path(__file__).resolve().parent, Path(tempfile.mkdtemp(prefix="servertest_")).resolve(), sys.executable
@@ -191,9 +191,9 @@ for j in app.WAIT["make"]:
     if j["about"] == "by-hand-2": j["came"] = time.time()-3*86400
 app.start("make", "history", "today-2", ["story.py", "finish", "today-2"], "today"); out.append(line())
 def broken(n, vs): raise KeyError("plan")
-app.growth.due = broken; app.start("make", "history", "x", ["story.py", "finish", "x"], "x"); out.append(len(line())); print(json.dumps(out))""")
+app.growth.due = broken; app.start("make", "history", "x", ["story.py", "finish", "x"], "x"); app.growth.due = lambda n, vs: {"y": "soon"}; app.start("make", "history", "y", ["story.py", "finish", "y"], "y"); out.append(len(line())); print(json.dumps(out))""")
     ok("a video without a day comes after today and tomorrow, before all that is later", r[0] == ["today", "tomorrow", "by-hand", "by-hand-2", "later", "far"] if isinstance(r, list) else 0, r)
-    ok("it never waits for ever: asked for three days ago, it goes before today's", r[1][0] == "by-hand-2" if isinstance(r, list) else 0, r); ok("a plan that can not be read stops nothing", r[2] == 8 if isinstance(r, list) else 0, r)
+    ok("it never waits for ever: asked for three days ago, it goes before today's", r[1][0] == "by-hand-2" if isinstance(r, list) else 0, r); ok("a plan or a day that can not be read stops nothing", r[2] == 9 if isinstance(r, list) else 0, r)
 
 
 # --- one server ---
@@ -318,11 +318,45 @@ def looks():
 import types
 prog, page, out = ["one"], [0], []
 app.program = lambda: prog[0]; app.marks = lambda files: page[0]; app.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0, stderr=""); app.RUNS = "old"
-def two(): app.look(); a = app.NEWER.is_set(); app.look(); return [a, app.NEWER.is_set()]
+def two(): app.new_files(); a = app.NEWER.is_set(); app.new_files(); return [a, app.NEWER.is_set()]
 out.append(two()); prog[0] = "two"; out.append(two()); page[0] = 1; out.append(two()); app.RUNS = "two"; page[0] = 2
 def gone(): raise FileNotFoundError("growth.js")
-real, app.shelf = app.shelf, gone; app.SHOWN.clear(); app.look(); app.look(); app.shelf = real; app.look(); out.append(len(app.SHOWN) > 5); print(json.dumps(out))""")
+real, app.shelf = app.shelf, gone; app.SHOWN.clear(); app.new_files(); app.new_files(); app.shelf = real; app.new_files(); out.append(len(app.SHOWN) > 5); print(json.dumps(out))""")
     ok("files change again while a new program waits: it starts only after they are complete and tried again", isinstance(r, list) and r[:3] == [[False, True]]*3, r); ok("a page that is just being replaced ends nothing, and it is shown a moment later", isinstance(r, list) and r[3] is True, r)
+
+
+def named():
+    r = Box("named").inside("""
+app.start("make", "history", "a cat sailor", ["-c", "import time; print('STORY film-1', flush=True); time.sleep(20)"], "typed:a cat sailor")
+for _ in range(200):
+    if app.LANES["make"]["about"] == "film-1": break
+    time.sleep(.03)
+time.sleep(.3); x = json.loads(app.LINE.read_text())[0]["about"]; app.ENDING.set(); app.hit(app.LANES["make"]["p"].pid); print(json.dumps(x))"""); ok("a typed sentence has become a film: the saved line knows it at once, so a crash does not throw it away", r == "film-1", r)
+    r = Box("shut").inside("""
+app.advance = lambda l: None
+for i in ("film-0", "film-1"): app.start("make", "history", i, ["story.py", "finish", i], i)
+def no(n): raise SystemExit("STOP: this channel can not be read")
+app.use = no
+try: app.plan_again()
+except BaseException: pass
+print(json.dumps([app.LOCK.locked(), len(app.WAIT["make"])]))"""); ok("a channel that can not be read does not lock the app", r == [False, 2], r)
+
+
+def sign_in():
+    b = Box("sign", pace=".02"); (b.s/"youtube.py").write_text((b.s/"youtube.py").read_text()+"""
+
+import http.server, os, threading, time
+SIGN["srv"] = http.server.HTTPServer(("127.0.0.1", 0), http.server.BaseHTTPRequestHandler)
+def _wait():
+    while not os.path.exists(os.environ["ACT"]+"/signed"): time.sleep(.05)
+    SIGN["srv"].server_close()
+threading.Thread(target=_wait, daemon=True).start()
+"""); b.start(); time.sleep(4.5); on = b.srv[-1].poll() is None; b.says("signed", ""); ok("the owner is just signing in to YouTube: the server waits for the answer of Google, and ends after it", on and until(lambda: b.srv[-1].poll() is not None, 9), (on, b.log()[-200:]))
+
+
+def bad_update():
+    b = Box("bad", pace=".02"); repo(b); b.start(); D = b.t/"dev/memes"; f = D/"growth.py"; f.write_text(f.read_text()+"\ndef half(:\n"); git(D, "commit", "-qam", "bad"); git(D, "push", "-q", "origin", "HEAD"); a = b.do("update"); tells = lambda: [x for x in b.told() if "does not start" in x]
+    until(tells, 12); time.sleep(.5); ok("the button brought a program that does not start: the owner gets one message with what to do, and the app runs on", a["ok"] and len(tells()) == 1 and "Tell Claude" in tells()[0] and isinstance(b.get("/data"), dict), (a, b.told()))
 
 
 def many():
@@ -332,6 +366,10 @@ def count(n, vs): seen.append(n); return due(n, vs)
 app.growth.due = count; app.advance = lambda l: None
 for k in range(20): app.start("make", "history", str(k), ["story.py", "finish", "film-0", str(k)], "film-0")
 seen.clear(); app.plan_again(); a = len(seen); app.WAIT["make"].clear(); seen.clear(); app.resume(); print(json.dumps([a, len(seen), len(app.WAIT["make"])]))"""); ok("twenty films wait: the plan of their channel is made once, not twenty times", r == [1, 1, 20], r)
+
+
+def names_once():
+    c = [n.name for n in ast.parse((SRC/"app.py").read_text()).body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]; ok("no name in app.py is used for two things (the second one would quietly replace the first)", len(c) == len(set(c)), sorted({x for x in c if c.count(x) > 1}))
 
 
 def small():
@@ -346,7 +384,7 @@ except ValueError as e: out.append(str(e))
 print(json.dumps(out))"""); ok("the Mac can not start a job at this moment: it stays in the line", r[0] == [True, ["waiting"]] if isinstance(r, list) else 0, r); ok("a line that belongs to nobody any more is empty afterwards, so no server is started for it again and again", r[1] == [] if isinstance(r, list) else 0, r); ok("a press in the moment of the end is refused, not lost", "once more" in r[2] if isinstance(r, list) else 0, r)
 
 
-ALL = (restarts, shutdown, ended, crashes, orphan, full, taken_out, deaf, messages, awake, order, twins, slow, notes, heals, reasons, kill_error, full_log, slept, update, broken, stuck, early, looks, many, small)
+ALL = (restarts, shutdown, ended, crashes, orphan, full, taken_out, deaf, messages, awake, order, twins, slow, notes, heals, reasons, kill_error, full_log, slept, update, broken, stuck, early, looks, many, named, sign_in, bad_update, names_once, small)
 def one(f):
     try: f()
     except Exception as e: ok(f.__name__, False, "".join(traceback.format_exception(e))[-600:])

@@ -30,7 +30,7 @@ def leaves(): return [f for f in PAGE.iterdir() if f.is_file() and f.name[0] != 
 def shelf(): return {f.name: f.read_bytes() for f in leaves()}
 
 
-SHOWN = shelf()                                # the pages that belong to the program that runs: new ones wait for the new program (look)
+SHOWN = shelf()                                # the pages that belong to the program that runs: new ones wait for the new program (new_files)
 
 
 def pages():
@@ -205,7 +205,7 @@ def day_of(j, plans=None):
     n, plans = j["channel"], {} if plans is None else plans
     try:
         if n not in plans: plans[n] = growth.due(n, [one(x) for x in meme.ids()])
-        return plans[n].get(j["about"]) or ""
+        d = plans[n].get(j["about"]) or ""; d and datetime.datetime.fromisoformat(d); return d      # a day that turn() could not read must fail here, not there
     except (Exception, SystemExit) as e: log(f"plan of {n}: {type(e).__name__}: {e}"); return ""      # that stops no work
 
 
@@ -226,14 +226,20 @@ def plan_again():
     try:
         plans = {}
         for j in list(WAIT["make"]): use(j["channel"]); j["due"] = day_of(j, plans)
+        use(meme.CATS)
     except (Exception, SystemExit) as e: log(f"plan: {type(e).__name__}: {e}")      # for example: the channel was deleted a moment ago
-    finally: use(meme.CATS); LOCK.release()
+    finally: LOCK.release()
     with JL: sort_line(); keep_line()
+
+
+def in_use():
+    """The assistant works, or the owner is just signing in to YouTube: the answer of Google comes back to this server. Then it must not end and not start again."""
+    s = youtube.SIGN.get("srv"); return helper.NOW["busy"] or bool(s) and s.socket.fileno() >= 0
 
 
 def takes_over(lane):
     """A new program waits to start. Then the lanes run empty: the maker begins no other film, and the writer goes on only as long as a film is being made anyway."""
-    return NEWER.is_set() and not helper.NOW["busy"] and (lane == "make" or not LANES["make"])
+    return NEWER.is_set() and not in_use() and (lane == "make" or not LANES["make"])
 
 
 def advance(lane):
@@ -306,7 +312,7 @@ def resume():
     This comes before the app can be reached: a button that is pressed before the line is read would write over it."""
     old, dead, saved, plans = [], [], [], {}
     try: saved = json.loads(LINE.read_text()) if LINE.exists() else []
-    except ValueError as e: shutil.copy(LINE, LINE.with_name("line-torn.json")); log(f"The saved line could not be read, a copy is in work/line-torn.json: {e}")
+    except ValueError as e: LINE.replace(LINE.with_name("line-torn.json")); log(f"The saved line could not be read, it is kept as work/line-torn.json: {e}")
     with LOCK, JL:
         for x in saved if isinstance(saved, list) else []:
             try:
@@ -348,7 +354,8 @@ def follow(lane, j):
         for line in p.stdout:
             if line.strip():
                 if line.startswith("STORY "):
-                    j["about"] = line.split()[1]
+                    j["about"] = line.split()[1]      # the sentence has become a film: the saved line must know that at once
+                    with JL: keep_line()
                 else:
                     j["lines"] = j["lines"][-30:]+[line.strip()[:400]]; j["at"] = time.time()
                     if line.startswith("Traceback (most recent"): broke.append(1)
@@ -370,6 +377,11 @@ def follow(lane, j):
     finally: advance(lane)
     if j["state"] == "failed" or j["tell"] and j["state"] != "stopped":
         ready(j)
+
+
+def tell_owner(t):
+    with LOCK: use(meme.CATS); say = helper.prepare(t)
+    say()
 
 
 def ready(j):
@@ -400,7 +412,7 @@ def jobs():
 
 # --- a new version ---
 def update():
-    """Takes a newer version when git can go forward by itself. look() then sees the new files, and the server starts itself again."""
+    """Takes a newer version when git can go forward by itself. new_files() then sees them, and the server starts itself again."""
     def git(*a):
         try: return subprocess.run(["git", *a], cwd=meme.HERE, capture_output=True, text=True, timeout=90, env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"})
         except FileNotFoundError: raise ValueError("A small free program is missing. Open Terminal, type xcode-select --install and press Enter. Then try again.")
@@ -414,7 +426,7 @@ def update():
         if program() == SEEN["tried"] and not SEEN["good"]: raise ValueError("The new version is here, but it does not start on this Mac. So the old one goes on. Tell Claude on your Mac: The new version of Channel Studio does not start.")
         return {"new": False, "said": "You have the newest version." if program() == RUNS else later}
     r = git("merge", "--ff-only", "FETCH_HEAD")
-    if not r.returncode: log("Update: a new version is here"); return {"new": True, "said": later}
+    if not r.returncode: SEEN["button"] = True; log("Update: a new version is here"); return {"new": True, "said": later}
     log("Update: "+" ".join((r.stderr or r.stdout).split())[-400:])
     if "would be overwritten" in r.stderr: raise ValueError("There is a newer version, but some files were changed on this Mac and are not saved yet. Nothing was changed. Tell Claude on your Mac: Save the changes in Channel Studio, then take the newest version.")
     raise ValueError("There is a newer version, but this Mac has changes of its own, and the button can not join the two. Nothing was changed. Tell Claude on your Mac: Join the newest version of Channel Studio with the changes on this Mac.")
@@ -425,10 +437,10 @@ def program(): return marks(f for f in meme.HERE.glob("*.py") if not f.name.star
 
 
 RUNS = program()                               # the files of the program that runs
-SEEN = {"files": None, "shown": False, "tried": None, "good": False}
+SEEN = {"files": None, "shown": False, "tried": None, "good": False, "button": False}      # button: the owner asked for the update and waits for it
 
 
-def look():
+def new_files():
     """Did an update change the files? Files that are still being written wait for the next look. New pages alone are shown at once. A new program must first prove that it
     starts. Then the lanes run empty, and the server starts itself again (main part). A program that does not start changes nothing."""
     try: now, new = program(), marks(leaves())
@@ -444,7 +456,9 @@ def look():
     try: r = subprocess.run([sys.executable, "-c", "import app"], cwd=meme.HERE, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL); why = r.stderr.strip()[-600:] if r.returncode else ""
     except (OSError, subprocess.TimeoutExpired) as e: why = str(e)
     SEEN["good"] = not why
-    if why: log("The new program does not start, so the old one goes on: "+why)
+    if why:
+        log("The new program does not start, so the old one goes on: "+why)
+        if SEEN["button"]: SEEN["button"] = False; threading.Thread(target=tell_owner, args=("The new version of Channel Studio does not start on this Mac. The old one goes on and nothing is lost. Tell Claude on your Mac: The new version of Channel Studio does not start.",), daemon=True).start()
     else: NEWER.set(); log("A new program is here. It starts as soon as nothing is being made")
 
 
@@ -1177,18 +1191,18 @@ if __name__ == "__main__":
             try: door_open(); DOOR["awake"] = phone.awake()
             except (ValueError, OSError) as e: log(f"The door for the phone stays shut: {e}")
         while True:
-            time.sleep(5*PACE); look()
+            time.sleep(5*PACE); new_files()
             if LAST["unsaved"]:
                 with JL: keep_line()
             for l in LANES:
                 if (j := LANES[l]) and j["state"] == "stopping" and time.monotonic() > j["until"]: hit(j["p"].pid, signal.SIGKILL)      # it does not listen
                 advance(l)                    # after a pause, and so that no lane ever stands still
-            if NEWER.is_set() and not any(LANES.values()) and not helper.NOW["busy"]:
+            if NEWER.is_set() and not any(LANES.values()) and not in_use():
                 LOCK.acquire()                # no button is in the middle of its work
                 with JL: new = not any(LANES.values())
                 if new: log("Starts again with the new program"); break
                 LOCK.release()
-            if o.serve and not DOOR["at"] and time.monotonic()-LAST["seen"] > 150*PACE and not any(LANES.values()) and not any(WAIT.values()) and not helper.NOW["busy"]:
+            if o.serve and not DOOR["at"] and time.monotonic()-LAST["seen"] > 150*PACE and not any(LANES.values()) and not any(WAIT.values()) and not in_use():
                 log("Ends: nothing left to do"); break
     except Exception as e:
         wrong = True; log(f"Ends because of a mistake in the program: {type(e).__name__}: {e}\n{traceback.format_exc()}")
