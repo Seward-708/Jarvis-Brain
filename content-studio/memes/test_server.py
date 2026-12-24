@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests the server of Channel Studio with real servers in temporary copies: there is always one, nothing in the line gets lost, every end has its reason, and after an update the new program runs."""
-import concurrent.futures, http.client, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
+import concurrent.futures, fcntl, http.client, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, traceback
 from pathlib import Path
 for x in (signal.SIGINT, signal.SIGHUP): signal.signal(x, signal.default_int_handler if x == signal.SIGINT else signal.SIG_DFL)      # also when this test runs in the background: the servers must feel both
 SRC, T, PY = Path(__file__).resolve().parent, Path(tempfile.mkdtemp(prefix="servertest_")).resolve(), sys.executable
@@ -210,6 +210,11 @@ def slow():
 
 def notes():
     b = Box("note"); p = b.run("--no-open"); until(b.ready); p.terminate(); p.wait(15); ok("the key never stands in the log", b.key and not [l for l in b.log().splitlines() if re.match(TIME, l) and b.key in l], b.log()); b.start(); (b.work/"app.json").write_text(json.dumps({"port": 1, "key": "x"*32})); b.end(); ok("the note of another server is never deleted", (b.work/"app.json").exists()); b.start(); b.end(); ok("the own one goes away at the end", not (b.work/"app.json").exists())
+    def held():
+        with open(b.work/"app.lock", "a") as h:
+            try: fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB); return False
+            except BlockingIOError: return True
+    b.start(); on = held(); b.srv[-1].kill(); b.srv[-1].wait(); ok("work/app.lock is held exactly as long as the server lives, also when it dies: by this the team sees that it must start it", on and not held(), (on, held()))
     r = b.inside("""
 import http.client
 s = app.Server(("127.0.0.1", 0), app.Handler); threading.Thread(target=s.serve_forever, daemon=True).start(); app.LOCK.acquire()
