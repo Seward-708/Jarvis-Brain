@@ -84,7 +84,6 @@ try:
         ok("emus, a truck and a man who rides on it are allowed", cbad(emus) == "" and "ride needs to" in cbad(lambda m: (emus(m), q0(m)["acts"][2].pop("to"))), cbad(emus))
         ok("a carried thing stays in the picture, and a big thing keeps a normal line", "X: inside(s," in js and "W - need" in js and "pen = 1 / Math.max(1, (p.size || 1) / 1.3)" in js and "grave: () =>" in js and "wall grave" not in js)
         # what the Animator takes away stays away: words from an older try can not come back by themselves
-        src = (S/"filmbrain.py").read_text(); ok("a second title that the Animator took away does not come back", 'if k not in ("heads", "note")' in src and src.count("got[\"shots\"]): c[\"shots\"][x-n-1]") == 1)
         c = film.cues([{"at": 1.0, "dur": 5, "show": {"type": "stage", "cast": [{"id": "g", "who": "goose"}, {"id": "me", "who": "hero"}], "acts": [{"who": "g", "at": 1, "do": "honk"}, {"who": "me", "at": 1.5, "do": "flee"}]}}]); ok("the goose is heard, then his feet", [1.0+1, "honk"] == c[0][:2] and [2.5, "bongo"] in [x[:2] for x in c], c)
         def stamps(): a = film.stamp(); t_ = film.TOON; film.TOON = (); b_ = film.stamp(); film.TOON = t_; return a != b_
         here = stamps(); film.brand = real_brand; ok("a new cartoon draws only the cartoon films again", here and not stamps()); film.brand = lambda: next(k for k in film.brands.built() if k["id"] == "history")
@@ -242,24 +241,25 @@ for x in q["lines"]:
     def look_ask(p, *a, **k):
         if "Read the picture" in p: return {"weak": [{"shot": n, "why": "too dark", "fix": "more light"} for n in looks.pop(0)]}
         fixed.append(p)
-        return {"title": "One", "mood": "calm", "shots": [{**film.shots(m)[2][1], "show": {**film.shots(m)[2][1]["show"], "bright": 1}}]}
+        return {"title": "One", "mood": "calm", "shots": [{**film.shots(m)[2][1], "show": {**film.shots(m)[2][1]["show"], "bright": len(fixed)}}]}
     filmbrain.brain.ask = look_ask; bad = fails(filmbrain.look, i, quiet); new = meme.load(i); ok("one weak picture is repaired alone, and the short keeps its length", bad == "" and not looks and film.shots(new)[2][1]["show"].get("bright") == 1 and len(film.shots(new)) == 10 and new["short"]["shots"] == [1, 10], (bad, looks))
     side = [film.shots(new)[n][1] for n in (1, 3)]; ok("a repair sees how the same things look in the shot before and after it", all(json.dumps(s["say"], ensure_ascii=False) in fixed[0].split("BEFORE AND AFTER")[1].split("AS THEY ARE")[0] for s in side) and [x["say"] for x in filmbrain.around(new, [1])] == [side[0]["say"]] and not any({"moves", "camera", "labels"} & set(x["show"]) for x in filmbrain.around(new, [3])), (len(fixed), [s["say"] in fixed[0] for s in side], "BEFORE AND AFTER" in fixed[0], filmbrain.around(new, [1])))
     def looked(*rounds, on=False):
         if not on: (meme.WORK/i/"mended.json").unlink(missing_ok=True)
-        left = [list(r) for r in rounds]; (meme.WORK/i/"looked.txt").unlink(missing_ok=True); (meme.WORK/i/"weak.json").unlink(missing_ok=True); (meme.WORK/i/"passed.json").unlink(missing_ok=True)
+        left = [list(r) for r in rounds]; (meme.WORK/i/"looked.txt").unlink(missing_ok=True); (meme.WORK/i/"weak.json").unlink(missing_ok=True); (meme.WORK/i/"passed.json").unlink(missing_ok=True); (meme.WORK/i/"remarks.json").unlink(missing_ok=True)
         def eyes(p, *a, **k): return {"weak": [{"shot": 3, "why": "w", "fix": "f", **({"kind": x} if x else {})} for x in left.pop(0)]} if "Read the picture" in p else look_ask(p, *a, **k)
         filmbrain.brain.ask = eyes; return filmbrain.look(i, quiet), len(left)
-    ok("a picture that could only be nicer does not stop a film after two repairs", looked(["nicer"], ["nicer"], ["nicer"], ["broken"]) == (True, 1))
-    ok("a broken picture is repaired until it is right, and one that stays broken needs the owner", looked(["nicer"], ["nicer"], ["broken", "nicer"], [""], []) == (True, 0) and looked(*[["broken"]]*5) == (False, 0) and "3" in brain.read(meme.WORK/i/"weak.json", {}))
-    looked(["nicer"], ["nicer"], ["nicer"]); ok("a stop does not begin the small wishes again", looked(["nicer"], ["broken"], on=True) == (True, 1) and looked(["broken"], [], on=True) == (True, 0), brain.read(meme.WORK/i/"mended.json", {}))
+    ok("a picture that could only be nicer sends nothing back", looked(["nicer"], ["broken"]) == (True, 1))
+    ok("a broken picture is repaired until it is right", looked(["broken", "nicer"], [""], []) == (True, 0) and not (meme.WORK/i/"look.json").exists())
+    ok("one that stays broken is repaired three times, then it is a note for the owner", looked(*[["broken"]]*5) == (True, 1) and [x["say"] for x in brain.read(meme.WORK/i/"look.json", [])] == ["W."] and not (meme.WORK/i/"weak.json").exists(), brain.read(meme.WORK/i/"look.json", []))
+    ok("a stop does not begin the repairs again", looked(["broken"], [], on=True) == (True, 1), brain.read(meme.WORK/i/"mended.json", {}))
     film.sheet, void = (lambda i, p, only, say, tall: ([], [])), []; film.hollow = lambda *a: void.append(1) or [f"shot 3: {film.HOLLOW} for 1.0 seconds"]; ok("an empty moment goes back twice at most, and no film fails for it", looked() == (True, 0) and len(void) == 3, void); film.hollow = lambda *a: []
-    film.sheet = lambda i, p, only, say, tall: ([], ["shot 3: the words leave the picture"]); ok("what the program measures is never a matter of taste", looked() == (False, 0)); (meme.WORK/i/"weak.json").unlink()
+    kept_ = meme.load(i); film.sheet = lambda i, p, only, say, tall: ([], ["shot 3: the words leave the picture"]); ok("what the program measures is never let through: the last way out is a plain card with the words", looked() == (True, 0) and film.shots(meme.load(i))[2][1]["show"] == {"type": "quote", "text": film.shots(kept_)[2][1]["say"], "who": "One"}, film.shots(meme.load(i))[2][1]); filmbrain.save(i, kept_)
     saw, heard = [], []; film.sheet = lambda i, p, only, say, tall: (saw.append((only, tall)) or [meme.WORK/i/"sheet1.jpg"], []); m_ = meme.load(i); film.shots(m_)[3][1]["slip"] = "bolt"; filmbrain.save(i, m_)
     def tired(p, *a, **k):
         if "Read the picture" in p: heard.append(p); return {"weak": [{"shot": 3, "why": "w", "fix": "f"}]}
         raise filmbrain.brain.Tired("the plan is used up")
-    (meme.WORK/i/"passed.json").unlink(missing_ok=True); filmbrain.brain.ask = tired; stop_ = fails(filmbrain.look, i, quiet); filmbrain.brain.ask = lambda p, *a, **k: heard.append(p) or {"weak": []}; again_ = filmbrain.look(i, quiet)
+    [(meme.WORK/i/f).unlink(missing_ok=True) for f in ("passed.json", "mended.json", "remarks.json")]; filmbrain.brain.ask = tired; stop_ = fails(filmbrain.look, i, quiet); filmbrain.brain.ask = lambda p, *a, **k: (heard.append(p) or {"weak": []}) if "Read the picture" in p else look_ask(p); again_ = filmbrain.look(i, quiet)
     ok("after a stop only the shots that did not pass are looked at again", "used up" in stop_ and again_ is True and saw == [(tuple(range(1, 11)), True), ((3,), True)], (stop_, again_, saw))
     ok("the checker knows the sign of the channel and never calls it a fault", "In shot 4 the picture breaks on purpose" in heard[0] and "breaks on purpose" not in heard[1], heard[0][:500])
     (meme.WORK/i/"looked.txt").unlink(); saw.clear(); ok("a film in which every shot passed goes on at once", filmbrain.look(i, quiet) is True and saw == [])
@@ -271,7 +271,7 @@ for x in q["lines"]:
         return {"title": "One", "mood": "calm", "shots": [scene("One small bolt was loose", camera=[{"eye": [0, 2, 8], "look": [0, 0, 0], "tall": {"eye": [0, 2, 20]}}])]}
     filmbrain.brain.ask = both; got_ = filmbrain.look("both", quiet); new = meme.load("both"); anim = [p for p in heard if "ANIMATOR" in p]
     ok("a film is looked at wide, and its Short upright", got_ and saw == [((1, 2, 3, 4), False), ((1, 2), True), ((1,), False), ((1,), True)], saw)
-    ok("what is wrong only upright is repaired only upright", len(anim) == 1 and filmbrain.PHONE+"cut off go back" in anim[0] and "ALSO SHOWN UPRIGHT" in anim[0] and s0(new)["show"]["camera"][0]["tall"] == {"eye": [0, 2, 20]}, [p[-900:] for p in anim])
+    ok("what is wrong only upright is repaired only upright", len(anim) == 1 and filmbrain.PHONE+"go back Why: cut off" in anim[0] and "ALSO SHOWN UPRIGHT" in anim[0] and s0(new)["show"]["camera"][0]["tall"] == {"eye": [0, 2, 20]}, [p[-900:] for p in anim])
     ok("the checker reads all spoken words of its shots", "shot 2: It was ten times too big here" in heard[0] and "shot 3" not in heard[1])
     ok("the Animator of a one minute video thinks upright from the start", "THIS VIDEO IS UPRIGHT" in next(p for p in asked if "ANIMATOR" in p) and filmbrain.frame(False) == "" and "ALSO SHOWN UPRIGHT" in filmbrain.frame(), [p[:80] for p in asked])
     (meme.QUEUE/"both.json").unlink()
@@ -310,10 +310,14 @@ for x in q["lines"]:
         filmbrain.toon = real_toon; ok("the Researcher of a cartoon looks for facts, not for photos that nobody sees", len(heard) == 2 and "real pictures" in heard[0] and '"pictures"' in heard[0] and "real pictures" not in heard[1] and '"pictures"' not in heard[1] and heard[1].count('"open"') == 1, [h[-700:] for h in heard])
     finally: urllib.request.urlopen, film.time.sleep = real_net, real_sleep; [(meme.QUEUE/f"photo{k}.json").unlink(missing_ok=True) for k in (1, 2)]
     two = {**copy.deepcopy(F), "chapters": [copy.deepcopy(F["chapters"][0]), {**copy.deepcopy(F["chapters"][0]), "title": "Two"}]}; two["chapters"][1]["shots"][0]["slip"] = "loose"; told = []
+    s0(two).update(heads=[{"text": "Loose bolt", "at": "bolt"}], note="A note")
     def animator(p, *a, **k):
-        s = scene("One small bolt was loose", moves=[{"part": "b", "at": "bolt" if '"title": "One"' in p else "never said", "by": [0, 1, 0]}]); return {"title": "x", "mood": "calm", "shots": [{**s, "slip": "bolt"}]}
-    filmbrain.brain.ask = animator; (meme.QUEUE/"twice.json").write_text(json.dumps(two)); filmbrain.redraw("twice", meme.load("twice"), {}, {1: ["it is dull"], 3: ["it is dull"]}, told.append); new = meme.load("twice"); s_ = [s for _, s in film.shots(new)]
+        n = p.split("THE CHAPTER: ")[1].split("THE SHOTS")[0].count('"say"'); left = 1 if "give only these 1 shots" in p else n
+        s = lambda cue: {**scene("One small bolt was loose", moves=[{"part": "b", "at": cue, "by": [0, 1, 0]}]), "slip": "bolt"}; asked2.append((n, left)); return {"title": "x", "mood": "calm", "shots": [s("bolt"), s("never said")][n-left:]}
+    asked2 = []; filmbrain.brain.ask = animator; (meme.QUEUE/"twice.json").write_text(json.dumps(two)); filmbrain.redraw("twice", meme.load("twice"), {}, {1: ["it is dull"], 3: ["it is dull"]}, told.append); new = meme.load("twice"); s_ = [s for _, s in film.shots(new)]
     ok("a repair that brings a second slip is kept, and the slip stays where it was", s_[0]["show"]["moves"][0]["by"] == [0, 1, 0] and [k for k, s in enumerate(s_) if "slip" in s] == [2] and film.check(new) == [], (s_[0], film.check(new)))
+    ok("a second title that the Animator took away does not come back", not {"heads", "note"} & set(s_[0]), s_[0])
+    ok("weak shots of two chapters go into one question, and only the wrong one is asked again", asked2 == [(2, 2), (2, 1), (2, 1), (2, 1)], asked2)
     ok("a repair that does not fit leaves the picture as it was, and the film goes on", s_[2] == two["chapters"][1]["shots"][0] and "did not fit" in told[-1], told)
     m = copy.deepcopy(two); s0(m)["slip"] = "bolt"; filmbrain.one_slip(m); ok("a new film slips at its first mistake", [k for k, (_, s) in enumerate(film.shots(m)) if "slip" in s] == [0]); (meme.QUEUE/"twice.json").unlink()
     filmbrain.brain.ask = real_ask; filmbrain.QUICK = False; story.typed(done="a bolt that flew to Mars")
