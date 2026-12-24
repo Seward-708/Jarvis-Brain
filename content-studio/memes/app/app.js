@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const { style, ...p } = props, e = Object.assign(document.createElement(tag), p); if (style) e.style.cssText = style; e.append(...kids.flat(9).filter(k => k != null && k !== false && k !== "")); return e; };
 const store = (k, v) => { try { return v === undefined ? sessionStorage[k] : sessionStorage[k] = v; } catch {} };
-if (location.hash.length > 9) { store("appkey", location.hash.slice(1)); history.replaceState(null, "", "/"); }
+if (location.hash.length > 9) { store("appkey", location.hash.slice(1)); history.replaceState(null, "", location.pathname); }
 const KEY = store("appkey") || "";
 let D = null, chan = store("chan") || "", view = store("view") ?? "home", open = {}, edit = null, drawn = "", timer, wait;
 // view: "home" (Home), "" (Videos), "agents", "chat", "set" (Settings), "films", "film:ID", "watch:ID", "company", or the studio behind it: "write", "numbers", "settings", "new", "idea:ID" or "video:ID"
