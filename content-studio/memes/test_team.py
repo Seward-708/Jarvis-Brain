@@ -18,15 +18,16 @@ def tool(name, code):
 
 # down: what Claude prints instead of an answer, "times" often. replies: the exact answers, one after the other. Else it answers like a good writer
 tool("claude", r'''
+def keep(f, x): open(f+".new", "w").write(json.dumps(x)); os.replace(f+".new", f)      # it can be stopped at any moment
 k = a.index("-p")+1; p = a[k] if k < len(a) and not a[k].startswith("--") else sys.stdin.read()
 open(T+"/asked", "a").write(json.dumps(p)+"\n")
 if os.path.exists(T+"/down"):
     d = json.load(open(T+"/down")); d["times"] = d.get("times", 10**6)-1
-    json.dump(d, open(T+"/down", "w")) if d["times"] > 0 else os.unlink(T+"/down")
+    keep(T+"/down", d) if d["times"] > 0 else os.unlink(T+"/down")
     time.sleep(d.get("sleep", 0)); sys.stdout.write(d.get("out", "")); sys.stderr.write(d.get("err", "")); sys.exit(d.get("code", 1))
 if os.path.exists(T+"/replies"):
     r = json.load(open(T+"/replies")); x = r.pop(0)
-    json.dump(r, open(T+"/replies", "w")) if r else os.unlink(T+"/replies")
+    keep(T+"/replies", r) if r else os.unlink(T+"/replies")
     print(x if isinstance(x, str) else json.dumps(x)); sys.exit()
 S = {**json.load(open(T+"/story.json")), "truth": "it is true", "share": "to a friend"}
 say = lambda x: print(json.dumps(x))
@@ -256,7 +257,7 @@ try:
             lines.append(l.strip())
             if "I go on by myself" in l: down("API Error: Connection error.", times=1)
             if "making clip 1" in l and "Scene 1" in l and len(lines) > 2: break
-        c, o = end(p); o = "\n".join(lines+[o]); n = len((T/"ltx.log").read_text().splitlines())
+        c, o = end(p, 200); o = "\n".join(lines+[o]); n = len((T/"ltx.log").read_text().splitlines())
         ok("a clip that was stopped for low memory waits and goes on, and nobody has to look at it", c == 0 and naps()[:1] == [1800] and "memory" in o and not (S/"work/job-interview/needs-you").exists() and "The video is joined" in o, (c, naps(), o))
         ok("a clip that nobody could look at is kept, not called bad and not made twice", n == 4 and "needs your eyes" not in o and naps() == [1800, 300], (n, naps(), o))
 
