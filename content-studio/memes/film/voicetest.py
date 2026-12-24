@@ -1,5 +1,5 @@
 """Lets the owner choose a voice by ear: the least brave man tells the same joke in each voice, with the number on the picture.
-MEME_CHANNEL=history python3 film/voicetest.py [--free]      Writes work/voicetest/voices.mp4 with voices 1 to 6. --more: 7 to 12. --free uses the simple voice, only to test the picture.
+MEME_CHANNEL=history python3 film/voicetest.py [--free]      Writes work/voicetest/voices.mp4 with voices 1 to 6. --more: 7 to 12. --toon: 13 to 18, silly cartoon voices that say TAKE in one go (N_take.wav and .json must be there). --free uses the simple voice, only to test the picture.
 The voices are made up from these words. No real person is copied."""
 import json, subprocess, sys, wave
 from pathlib import Path
@@ -21,7 +21,9 @@ VOICES = ["A nervous British man in his thirties with a slightly high, funny voi
 FREE = ["am_puck", "am_fenrir", "am_michael", "bm_george", "bm_lewis", "bm_daniel"]*2
 FIRST = "Listen. I was there. I was very brave. I stood in the first row, the whole time. All right, the second row. Fine! I was behind the barrel. But I saw everything, I promise you."
 SAY = ["I faced the whole enemy army. Alone.", "Well. From behind this barrel.", "Why did Rome never conquer Scotland? Ask me. I was there."]
+TAKE = "I faced the whole enemy army! Alone! Well... from behind this barrel. Wait! Is that a goose? A goose! Run!"          # one take, so the timing of the joke is acted, not cut
 PLACES = [("wall", "day"), ("hills", "mist"), ("camp", "dusk"), ("wall", "snow"), ("camp", "day"), ("hills", "day")]
+CAST = [{"id": "me", "who": "hero", "x": .4, "hold": "spear", "face": "proud", "arm": "heart"}, {"id": "goose", "who": "goose", "x": 1.3, "look": "left"}]
 COLORS = {"back": ["#17345a", "#0c1d36", "#060d1b"], "right": "#4d8f6a", "wrong": "#d8452e", "gold": "#b8821c"}
 
 
@@ -46,15 +48,31 @@ def shots(voices, first=1):
         for f, x in three: at.append((t, f, x["dur"])); words += [[w, a+t, b+t] for w, a, b in x["words"]]; t += x["dur"]+.4
         me = lambda s, **k: {"who": "me", "at": s, **k}; dur = round((t+.5)*film.FPS)/film.FPS
         acts = [me(at[0][0]+at[0][2]*.55, arm="out", face="happy"), me(at[1][0]-.1, face="scared", arm="rest"), me(at[1][0]+.5, arm="point"), me(at[2][0]-.1, face="proud", arm="heart"), {"who": "goose", "at": at[2][0]-.7, "do": "walk", "to": .9, "for": 1.2}, me(t-.1, face="scared", arm="rest")]
-        out.append({"n": n, "dur": dur, "at": sum(s["dur"] for s in out), "sounds": at, "words": words, "heads": [{"text": f"Voice {n}", "at": .05}], "note": "", "chapter": "", "first": False, "last": False, "colors": COLORS,
-                    "show": {"type": "stage", "place": place, "sky": sky, "cast": [{"id": "me", "who": "hero", "x": .4, "hold": "spear", "face": "proud", "arm": "heart"}, {"id": "goose", "who": "goose", "x": 1.3, "look": "left"}], "props": [{"id": "b", "what": "barrel", "x": .64, "size": 1.4}], "acts": acts}})
+        out.append(shot(n, dur, out, at, words, acts, place, sky))
     return out
+
+
+def takes(d):
+    """The cartoon voices: he boasts, sees the goose and runs. Every move hangs on a word."""
+    out = []
+    for n, (place, sky) in enumerate(PLACES, 13):
+        f = d/f"{n}_take.wav"; x = json.loads(f.with_suffix(".json").read_text()); t = .3; w = [[a, b+t, c+t] for a, b, c in x["words"]]; w = [[a, b, c] for a, b, c in w]
+        on = lambda word, k=0: [b for a, b, _ in w if a.strip(".,!?").lower() == word][k]; me = lambda s, **k: {"who": "me", "at": round(s, 3), **k}; end = on("run")
+        acts = [me(on("alone"), arm="out", face="happy"), me(on("well"), face="scared", arm="rest"), me(on("behind"), arm="point"), {"who": "goose", "at": max(.1, on("wait")-.9), "do": "walk", "to": .93, "for": 1.0},
+                me(on("wait"), face="calm", arm="rest"), me(on("goose"), face="scared"), me(on("goose", 1), face="scream", arm="up"), me(end+.1, do="flee"), {"who": "goose", "at": end+.75, "do": "honk"}]
+        dur = round((max(t+x["dur"], end+2.0)+.2)*film.FPS)/film.FPS; out.append(shot(n, dur, out, [(t, str(f), x["dur"])], w, sorted(acts, key=lambda a: a["at"]), place, sky))
+    return out
+
+
+def shot(n, dur, out, at, words, acts, place, sky):
+    return ({"n": n, "dur": dur, "at": sum(s["dur"] for s in out), "sounds": at, "words": words, "heads": [{"text": f"Voice {n}", "at": .05}], "note": "", "chapter": "", "first": False, "last": False, "colors": COLORS,
+             "show": {"type": "stage", "place": place, "sky": sky, "cast": CAST, "props": [{"id": "b", "what": "barrel", "x": .64, "size": 1.4}], "acts": acts}})
 
 
 if __name__ == "__main__":
     free, first = "--free" in sys.argv, 7 if "--more" in sys.argv else 1
     if meme.CHANNEL != "history": sys.exit("Run it with MEME_CHANNEL=history.")
-    d = meme.WORK/"voicetest"/("free" if free else "own"); d.mkdir(parents=True, exist_ok=True); s = shots(speak(d, free, first), first); print("Drawing him.", flush=True)
+    d = meme.WORK/"voicetest"/("free" if free else "own"); d.mkdir(parents=True, exist_ok=True); s = takes(d) if "--toon" in sys.argv else shots(speak(d, free, first), first); print("Drawing him.", flush=True)
     film.draw("voicetest", s, film.TALL, d/"pictures.mp4", lambda t: None)
     total, out = sum(x["dur"] for x in s), d.parent/"voices.mp4"; track = bytearray(round(total*48000)*2)
     for x in s:
