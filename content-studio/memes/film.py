@@ -74,7 +74,7 @@ KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
     "stage": "place:s sky:s cast:[one] props:[prop] acts:[act] bubbles:[bubble] labels:[label] camera:[seen]", "one": "id:s who:s x:n y:n n:i spread:n size:N wear:s face:s arm:s hold:s carry:s look:s color:s hair:s on:s", "prop": "id:s what:s x:n y:n size:N n:i rows:i turn:n text:t look:s on:s driver:s",
     "act": "who:s at:c do:s to:n y:n size:N for:n face:s arm:s look:s hold:s carry:s", "bubble": "who:s text:t at:c until:c",
     "map": "view:{globe} moves:[globe] lines:[way] areas:[way] spots:[spot] walker:{walker}", "globe": "at:c for:N lon:n lat:n span:N", "way": "pts:P2 at:c until:c for:N tone:s kind:s", "spot": "lon:n lat:n text:t at:c until:c dx:n dy:n tone:s", "walker": "pts:P2 at:c for:N size:N wear:s face:s show:n"}.items()}
-MUST = {"size": "name value label", "item": "text", "globe_": "lon lat span", "axis": "name range"}      # without these the picture says nothing
+MUST = {"size": "name value label", "item": "text", "globe_": "lon lat span", "axis": "name range", "walker": "pts at"}      # without these the picture says nothing
 
 
 def is_film(m):
@@ -135,7 +135,7 @@ def kinds(x, what, name=""):
             if not isinstance(v, list): bad.append(f"{k} of {who} must be a list [...]"); continue
             for n, z in enumerate(v): bad += kinds(z, how[1:-1], str(z.get("id") or f"{how[1:-1]} {n+1}") if isinstance(z, dict) else f"{how[1:-1]} {n+1}")
         elif how[0] == "{": bad += kinds(v, how[1:-1], f"{k} of {who}")
-        elif not TEST[how][0](v) and not (how == "s" and v == "" ): bad.append(f"{k} of {who} must be {TEST[how][1]}, not {json.dumps(v, ensure_ascii=False)[:60]}"+(". It needs size as a list" if (what, k) == ("part", "size") else ""))
+        elif not TEST[how][0](v) and not (how == "s" and v == "" ): bad.append(f"{k} of {who} must be {TEST[how][1]}, not {json.dumps(v, ensure_ascii=False)[:60]}"+("" if (what, k) != ("part", "size") else ": it needs size [length, thickness, width]" if x.get("shape") == "strip" else ": it needs size [x, y, z]"))
     return bad
 
 
@@ -1228,15 +1228,11 @@ def pictures(i, m, say=print):
 
 
 def noted(m, short=False):
-    """What stands small under the drawings of the wide film. An upright picture has no room for letters that one can read on a phone, so there the text under the video says it."""
+    """What stands small under the drawings of the wide film. An upright picture has no room for letters that one can read on a phone, so there the text under the video says it (filmbrain.py puts it into the text of the short)."""
     every = [s for _, s in shots(m)]; p = (m.get("short") or {}).get("shots"); every = every[p[0]-1:p[1]] if short and p else every
-    own = list(dict.fromkeys(" ".join(str(s["note"]).split()).rstrip(".")+"." for s in every if s.get("note") and s["show"].get("type") != "photo" and s["note"] != SCALED)); plain = any(s["show"].get("type") == "scene" and s.get("note") in (None, "", SCALED) for s in every)
+    said = [re.fullmatch(r"(?:drawing(?:, (not to scale))?[.,]\s*)?(.*?)[.\s]*", " ".join(str(s["note"]).split())+".", re.I) for s in every if s.get("note") and s["show"].get("type") != "photo"]
+    own = list(dict.fromkeys(g[2][:1].upper()+g[2][1:]+"." for g in said if g and g[2])); plain = any(g and g[1] for g in said) or any(s["show"].get("type") == "scene" and not s.get("note") for s in every)
     return "\n\n"+" ".join([*(["The drawings are not to scale."] if plain else []), *own])[:900] if plain or own else ""
-
-
-def under(m):
-    """The text under the short."""
-    s = m.get("short") or m; return str(s.get("description", ""))+(noted(m, True) if m.get("kind") == "film" and s.get("description") else "")
 
 
 def texts(m, plan_):
@@ -1246,7 +1242,7 @@ def texts(m, plan_):
     body = m["description"].strip()+("\n\nCHAPTERS\n"+"\n".join(f"{mmss(t)} {n}" for t, n in marks) if len(marks) > 2 else "")
     body += "\n\nSOURCES\n"+"\n".join(f"{k}. {s['title']} {s['url']}" for k, s in enumerate(m["sources"], 1))
     cr = sorted({p["credit"] for n, p in (m.get("pictures") or {}).items() if n in shown(m)})
-    body += noted(m)
+    if m.get("quick"): body += noted(m)
     body += "\n\nDrawings, animation, music and sounds are made by this channel. The voice is made by a computer."+(f" Pictures: {'; '.join(cr)}." if cr else "")
     def lines(s):                                          # one or two lone words join the line before them, or the line after
         got = subs(s, 9); k = 0
@@ -1294,7 +1290,7 @@ TITLE
 {s.get('title', '')}
 
 TEXT
-{under(m)}
+{s.get('description', '')}
 """
     (dest/"text-to-paste.txt").write_text(out)
 

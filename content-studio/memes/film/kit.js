@@ -619,7 +619,7 @@ async function frame(sh, t) {
   for (const h of sh.heads || []) if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", back: tall || !!box.plates?.[sh.heads.indexOf(h)], max: W * (tall ? .88 : .8) });
   if (sh.chapter) { const o = vis(t, .15, 3); text(sh.chapter, W - 60 * S, 90 * S, { size: 30, w: 500, color: TONE.gold, at: "right", back: true, o: tall ? 0 : o }); if (!tall && o > 0) { const L = 150 * S * tw(t, .3, .6), x = W - 60 * S, y = 122 * S; line(x - L, y + 5 * S, x, y + 5 * S, TONE.wrong, 3, o); line(x - 156 * S - L, y, x - 156 * S, y, TONE.right, 3, o); } }
   const note = real ? P.credit : sh.note; if (note && !tall) text(note, 60 * S, H - 48 * S, { size: 28, w: 500, color: "#c6d4e6", back: true, o: tw(t, sh.first ? .3 : 0, .3) });
-  if (note && tall && (real || sh.show.type === "photo")) text(note, W / 2, noteAt(sh), { size: 43, w: 500, color: "#c6d4e6", back: true, at: "center", max: W * .9 });   // a real picture always names its maker. What a drawing notes has no room here: it stands in the text under the video (film.under)
+  if (note && tall && (real || sh.show.type === "photo")) text(note, W / 2, noteAt(sh), { size: 43, w: 500, color: "#c6d4e6", back: true, at: "center", max: W * .9 });   // a real picture always names its maker. What a drawing notes has no room here: it stands in the text under the video (film.noted)
   if (tall) for (const c of sh.subs || []) if (t >= c.a && t < c.b) if (toon) say(c.text, W / 2, H * .795, 76, "#fff8ea", "center", 1, W * .84); else text(c.text, W / 2, H * .765, { size: 60, w: 700, at: "center", max: W * .86, back: true });
   if (t > .35 && t < d - .35) judge(sh);
   const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, toon ? "rgba(20,10,0,.16)" : "rgba(0,3,12,.45)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
@@ -648,7 +648,7 @@ function waiting(sh, w, d) {
     if (wq) { const y = w2.by[x.p.id]; if (!y || part(pointsOf(y, see(w2, wq, t0))) > 0 || part(pointsOf(y, see(w2, wq, t1))) < .5) continue; }
     else { pose(w, q, t1, d); if (part(pointsOf(x, w.cam)) < .98) continue; }
     pose(w, q, t0, d); const P = pointsOf(x, w.cam), seen = P.filter(inPicture), k = part(P); if (k < .03 || !wq && k > .6) continue;
-    const ys = seen.map(p => p[1]); if (Math.max(...ys) - Math.min(...ys) < .015 || Math.max(...seen.map(p => p[0])) - Math.min(...seen.map(p => p[0])) < .02) continue;
+    const long = n => { const v = P.filter(p => p[2]).map(p => clamp(p[n], -1, 1)); return Math.max(...v) - Math.min(...v); }; if (long(1) < .015 || long(0) < .02) continue;      // only a hair of it
     const eye = w.cam.position, others = w.sc.children.flatMap(c => { const L = []; c.traverse(o => solid(o) && L.push(o)); return L; }); let free = 0, asked = 0;      // not hidden behind another thing
     for (let i = 0; i < seen.length; i += Math.max(1, Math.floor(seen.length / 14))) { const v = seen[i][3], far = v.distanceTo(eye); ray.set(eye, v.clone().sub(eye).normalize()); ray.far = far * .995; asked++; const hit = ray.intersectObjects(others, false)[0]; let o = hit?.object; for (; o && o !== x.grp; o = o.parent); if (!hit || o) free++; }
     if (free < asked * .25) continue;

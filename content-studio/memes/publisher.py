@@ -214,7 +214,7 @@ def schedule(i, at, skip=()):
 # --- the work ---
 def body(i, s, at, asset):
     m = meme.load(i)
-    if m.get("kind") == "film": import film; m = {**m["short"], "description": film.under(m)}            # Buffer takes the short; the owner uploads the long film on YouTube
+    if m.get("kind") == "film": m = m["short"]            # Buffer takes the short; the owner uploads the long film on YouTube
     text, title = (re.sub(r"[<>]", "", m[k]).strip() for k in ("description", "title"))
     meta = {"youtube": {"title": title[:100], "categoryId": "24", "privacy": "public", "madeForKids": False, "isAiGenerated": True, "type": "short"}} if s["site"] == "youtube" else {"tiktok": {"isAiGenerated": True}}
     return {"channelId": s["channel"], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": at, "text": text, "assets": [{"video": {"id": asset}}], "metadata": meta}

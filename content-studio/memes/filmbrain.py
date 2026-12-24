@@ -155,6 +155,7 @@ def write(i, say=print):
     m = {**whole, "chapters": done}; one_slip(m)
     first = len(done[0]["shots"]); m["thumb"] = {"shot": 1, "words": " ".join(str(script.get("thumb") or idea["caption"]).split()[:5]), "tone": "wrong"}
     m["short"] = {"shots": [1, first], "title": m["title"], "description": idea["logline"]+("" if small() else " The whole story is on the channel.")+" "+" ".join("#"+t for t in channels.info(meme.CHANNEL).get("tags") or ["space", "engineering", "history"])}
+    m["short"]["description"] += film.noted(m, True)              # what the wide film says small under its drawings
     bad = film.check(m)
     if bad: raise RuntimeError("the film script is not complete: "+"; ".join(bad)[:600])
     save(i, m)
