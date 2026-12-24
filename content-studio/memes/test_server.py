@@ -24,6 +24,7 @@ if __name__ == "__main__":
         while act() in ("wait", "slow", "deaf"): time.sleep(.02)
         if act() == "killed": subprocess.Popen(["sleep", "40"]); os.kill(os.getpid(), 9)      # a helper stays behind and holds the pipe
         if act() == "fault": raise KeyError("shots")
+        if act() == "asks": meme.needs_owner(i, "One picture is not right yet. Look at it at 0:21, then press Try again."); meme.die("shot 4: scale 0.92 differs from the claim, redraw with arc(40)")
         if act() == "bad": meme.die("Six moments are not clear enough yet, the first one at 0:21.")
         print("The video is ready.", flush=True)
     except KeyboardInterrupt:
@@ -164,6 +165,7 @@ def deaf():
 def messages():
     b = Box("told", pace=".02"); b.says("film-0", "bad"); b.says("film-1", "fault"); b.start(); b.ask(*FILMS); until(lambda: b.running("film-2") and len(b.told()) > 1, 8); t = b.told()
     ok("every film that fails gives one message with its reason", len([x for x in t if "Film number 0" in x and "not clear enough yet, the first one at 0:21" in x and "STOP" not in x]) == 1, t)
+    b.says("film-2", "asks"); t = until(lambda: any("Film number 2" in x for x in b.told()), 8) and b.told(); ok("when the team has left a plain sentence for the owner, the message says that one", len([x for x in t or [] if "Film number 2" in x and "One picture is not right yet" in x and "redraw" not in x]) == 1, t)
     r = b.row("film-1", "failed"); m = [x for x in t if "Film number 1" in x]; ok("a mistake of the program is told in plain words, on the page and in the message", len(m) == 1 and "KeyError" not in m[0] and "Try again" in m[0] and r["lines"][-1] in m[0], (m, r))
 
 
@@ -275,6 +277,7 @@ def early():
     J = lambda i, pid=0: {"lane": "make", "channel": "history", "label": i, "about": i, "cmd": ["story.py", "finish", i], "tell": False, "again": 0, "pid": pid}
     b = Box("early"); (b.s/"home.py").write_text((b.s/"home.py").read_text()+"\n\ndef watch(): import sys; sys.modules['__main__'].start('make', 'history', 'at once', ['story.py', 'finish', 'film-2'], 'film-2')\n"); (b.s/"phone.py").write_text((b.s/"phone.py").read_text()+"\n\n_saved = saved\ndef saved(): time.sleep(.7); return _saved()\n")
     (b.work/"line.json").write_text(json.dumps([J("film-0", 999999), J("film-1")])); b.start(); until(lambda: b.made("film-0")); ok("a job that is asked for in the first moment does not push out the saved line", sorted(b.names()) == ["film-0", "film-1", "film-2"] and b.names()[0] == "film-0", b.names())
+    b = Box("before"); (b.work/"line.json").write_text(json.dumps([{**J("film-0", 999999), "again": 2}])); b.start(); ok("the program from before counted every end as a crash: its numbers do not stop a film", until(lambda: b.running("film-0"), 8) and not b.row("film-0", "failed"), b.names())
     b = Box("gone")
     (b.work/"line.json").write_text(json.dumps([J("film-0", 999999), J("film-1")])); r = b.inside("""
 def dark(n, i): raise SystemExit("STOP: the plan can not be read")

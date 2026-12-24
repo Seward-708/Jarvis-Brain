@@ -307,7 +307,7 @@ def resume():
                 n, cmd, pid, about = x["channel"], x["cmd"], x.get("pid") or 0, x["about"]
                 if x["lane"] not in LANES or cmd[0] not in ("brain.py", "story.py", "film.py", "brands.py") or n not in channels.names(): print(f"Not started again: {x['label']}", flush=True); continue
                 if about.startswith("typed:") and about[6:] not in brain.read(channels.meme.channel_dir(n)/"work/typed.json", []): continue      # answered or thrown away since
-                j = {**job(x["lane"], n, x["label"], cmd, about, x.get("tell") is True), "again": x.get("again", 0)+bool(pid and not x.get("asked"))}
+                j = {**job(x["lane"], n, x["label"], cmd, about, x.get("tell") is True), "again": x.get("again", 0)+bool(pid and not x.get("asked")) if "came" in x else 0}      # without "came" it is from the program that counted every end as a crash
                 j["came"] = x.get("came") or j["came"]
                 if pid or x.get("first"): j["first"] = True
                 if pid and runs(pid, cmd): old.append((pid, cmd)); j["old"] = pid
@@ -368,8 +368,8 @@ def follow(lane, j):
 
 def ready(j):
     v = channels.meme.channel_dir(j["channel"])/"work"/j["about"]/"final.mp4" if re.fullmatch(r"[a-z0-9][a-z0-9-]*", j["about"]) else None
-    good = j["state"] == "done"
-    t = (f"New stories are ready for {j['channel']}." if j["lane"] == "write" else f"Your video is ready: {j['about']} ({j['channel']}). Yes or no?") if good else f"This did not work: {j['label']}. {(j['lines'] or [''])[-1].removeprefix('STOP: ')}"
+    good = j["state"] == "done"; note = v and v.with_name("needs-you"); why = note.read_text().strip() if v and not good and note.exists() else ""      # the plain sentence of the team, if there is one
+    t = (f"New stories are ready for {j['channel']}." if j["lane"] == "write" else f"Your video is ready: {j['about']} ({j['channel']}). Yes or no?") if good else f"This did not work: {j['label']}. {why or (j['lines'] or [''])[-1].removeprefix('STOP: ')}"
     with LOCK:                                # helper.tell needs the right channel, but it must not hold up the app
         use(j["channel"]); say = helper.prepare(t, *([j["about"]] if good and v and v.exists() else []))
     say()
@@ -1189,5 +1189,7 @@ if __name__ == "__main__":
             if j: hit(j["p"].pid)             # no half-made work goes on unseen
         shutil.rmtree(POSTERS, ignore_errors=True); door_shut()
         if brain.read(note, {}).get("key") == KEY and brain.read(note, {}).get("port") == o.port: note.unlink(missing_ok=True)
-    if new: os.execv(sys.executable, [sys.executable, str(meme.HERE/"app.py"), "--serve" if o.serve else "--no-open", "--port", str(o.port)])
+    if new:
+        try: os.execv(sys.executable, [sys.executable, str(meme.HERE/"app.py"), "--serve" if o.serve else "--no-open", "--port", str(o.port)])
+        except OSError as e: wrong = True; log(f"Ends: the new program could not be started: {e}")
     sys.exit(wrong)
