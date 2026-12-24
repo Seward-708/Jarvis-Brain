@@ -23,7 +23,10 @@ print('{{"proof_visible": true, "ok": true, "why": "good"}}')
 ''')
 for x in ("ltx", "claude"): (T/x).chmod(0o755)
 (S/"config.local.json").write_text(json.dumps({"ltx": str(T/"ltx"), "reviewer": str(T/"claude"), "model": "/m"}))
-srv = subprocess.Popen([sys.executable, "-B", "app.py", "--no-open", "--port", str(P)], cwd=S, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, "HOME": str(T), "PYTHONDONTWRITEBYTECODE": "1"})
+B = T/"bin"; B.mkdir(); (B/"open").write_text(f'#!/bin/sh\necho "$@" >> "{T}/opened"\n'); (B/"open").chmod(0o755)      # on a Mac no window may pop up on the owner's screen
+TMP = Path(tempfile.mkdtemp(prefix="watchtmp_")); ENV = {**os.environ, "HOME": str(T), "PATH": f"{B}:{os.environ['PATH']}", "TMPDIR": str(TMP), "PYTHONDONTWRITEBYTECODE": "1"}
+left = lambda: [x.name for x in TMP.glob("channel-watch-*")]
+srv = subprocess.Popen([sys.executable, "-B", "app.py", "--no-open", "--port", str(P)], cwd=S, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ENV)
 KEY = ""
 def get(path, method="GET", **h):
     h.setdefault("X_Key", KEY); c = http.client.HTTPConnection("127.0.0.1", P, timeout=20); c.request(method, path, headers={k.replace("_", "-"): v for k, v in h.items()}); r = c.getresponse(); return r.status, r.read(), r
@@ -90,7 +93,10 @@ try:
     ok("nothing else can be saved this way", all(do("growth_save", kit=k, art=a)[0] == 400 for k, a in (("history", "../kits"), ("../x", "profile"), ("none", "banner"))))
     s, r = do("growth_read", kit="history"); D = json.loads(get("/growth-data")[1]); h = next(c for c in D["channels"] if c["id"] == "history"); ok("numbers: nothing is read before there is an account, and nobody has to type", s == 200 and h["reads"] == {"tt": False, "yt": False} and do("growth_count", kit="history", yt_subs="5")[0] == 400, (r, h["reads"]))
     ok("only the two upload pages can be opened", do("upload_page", site="https://evil.example")[0] == 400)
+    ok("on a Mac Finder shows each saved picture once, and in a test only on paper", sys.platform != "darwin" or (T/"opened").read_text().count("-R ") == 4, (T/"opened").exists())
+    subprocess.run([sys.executable, "-B", "-c", "import app"], cwd=S, env=ENV, check=True); ok("only the server with a picture has a folder for pictures", len(left()) == 1, left())
     js = (S/"app/app.js").read_text(); ok("text from files is never run as code", "innerHTML" not in js and "eval(" not in js)
 finally:
-    srv.terminate(); srv.wait(); shutil.rmtree(T)
+    srv.terminate(); srv.wait(); gone = left() == []; shutil.rmtree(T); shutil.rmtree(TMP, ignore_errors=True)
+ok("and it is gone when the server stops", gone)
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(not all(res))

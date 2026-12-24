@@ -12,7 +12,7 @@ from urllib.parse import unquote, urlsplit
 import auto, brain, brands, channels, company, counts, growth, helper, machine, meme, phone, publisher, story
 
 PAGE = meme.HERE/"app"
-POSTERS = Path(tempfile.mkdtemp(prefix="channel-watch-"))
+POSTERS = Path(tempfile.gettempdir())/f"channel-watch-{os.getpid()}-{secrets.token_hex(4)}"      # made with the first picture, gone with the server
 LOCK = threading.Lock()                       # meme.py works on one channel at a time
 HERMES = {"state": "checking"}
 KEY = secrets.token_urlsafe(24)              # only the window that this program opens knows it
@@ -518,6 +518,7 @@ def media(kind, n, i, scene=None, seed=None):
         return d/"thumbnail.jpg"
     p = POSTERS/f"{n}--{i}-{v.stat().st_mtime:.0f}.jpg"
     if not p.exists():
+        POSTERS.mkdir(mode=0o700, exist_ok=True)
         part = p.with_suffix(f".{threading.get_ident()}.jpg")
         meme.ff("-i", v, "-frames:v", 1, "-vf", "scale=540:-2", "-q:v", 3, part)
         part.rename(p)
