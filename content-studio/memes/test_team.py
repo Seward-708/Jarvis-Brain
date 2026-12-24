@@ -182,6 +182,16 @@ try:
             brain.write(brain.AWAY, {"told": [], "kind": "away", "since": now-4000, "text": "x", "until": None, "sure": now+60, "ends": now+9999}); out([fails(brain.ask, "q"), brain.read(brain.AWAY, {})["told"]])''')
         ok("a message that can not be sent does not turn the waiting into a fault", r[0] and r[0][0] == "Away" and r[1] == ["away"], r)
 
+    @part("12 replies")
+    def _():
+        r = drive('''
+            import youtube
+            box = {"read": time.time(), "later": 0, "why": "", "list": {}}
+            youtube.ready = lambda n: True; youtube.comments = lambda n: box; youtube.keep = lambda n, f: f(box)
+            def write(n): e = brain.Tired("The Claude plan is used up for now"); e.until = time.time()+7200; raise e
+            youtube.write = write; youtube.talk("history", print); out([box["why"], round((box["later"]-time.time())/3600)])''')
+        ok("replies to comments wait for the plan too, and the owner reads of no fault", r == ["", 2], r)
+
     @part("49 lists")
     def _():
         x = {"a": 1}; replies([x, x], x, [x], [x, {"b": 2}], [x, x], [x, x], [x, x], ["no object"])
