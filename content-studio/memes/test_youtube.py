@@ -313,7 +313,7 @@ ok("when it is public, only the YouTube mark is set, and TikTok is still open", 
 ok("a mark that the team set is not taken away by a button", "itself" in bad(app.do, "unposted", N, {"id": i, "site": "youtube"}) and "youtube" in meme.posted(i))
 wipe(); (meme.QUEUE/f"{i}.json").write_text(q0); yes()
 
-short_ = json.loads(q0)["short"]; sm = R/f"{i}-short.mp4"; film(); sm.exists() or sm.write_bytes(b"s"*1000); was = set(G["videos"]); (d/"approval.json").unlink(missing_ok=True); r = go_(); run(); sizes = sorted(G["videos"][k]["size"] for k in mine()); p, s_ = y.plan(i), y.plan(K); m_ = G["videos"][s_["video"]]
+short_ = json.loads(q0)["short"]; sm = R/f"{i}-short.mp4"; film(); [x.write_bytes(b"s"*1000) for x in (d/"short.mp4", sm)]; was = set(G["videos"]); (d/"approval.json").unlink(missing_ok=True); r = go_(); run(); sizes = sorted(G["videos"][k]["size"] for k in mine()); p, s_ = y.plan(i), y.plan(K); m_ = G["videos"][s_["video"]]
 ok("a film and its Short both go up, each from its own file, at the same time", len(mine()) == 2 and p["video"] != s_["video"] and p["at"] == s_["at"] == r["at"] and G["videos"][p["video"]]["size"] == (R/f"{i}.mp4").stat().st_size and m_["size"] == sm.stat().st_size, (sizes, p, s_))
 ok("the Short has its own title and text, and no thumbnail", m_["snippet"]["title"] == short_["title"][:100] and m_["snippet"]["description"] == y.plain(short_["description"]) and "extras" not in s_, m_["snippet"])
 r = app.do("stop_upload", N, {"id": i}); run(); ok("one Stop takes both back", all(quiet(k) for k in mine()) and not y.plan(i) and not y.plan(K) and not meme.approved(i), (r, [status(k) for k in mine()]))
