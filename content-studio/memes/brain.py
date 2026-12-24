@@ -10,8 +10,8 @@
 
 Add --channel NAME for another channel. It uses Claude and never makes, approves or posts anything.
 """
-import argparse, datetime, difflib, hashlib, json, os, re, shutil, subprocess, sys
-import channels, meme, story
+import argparse, datetime, difflib, fcntl, hashlib, json, os, re, shutil, signal, subprocess, sys, time, zoneinfo
+import channels, helper, meme, story
 
 TESTS = {"story": "Does something change? A question or wish, an action with a visible result, and a reaction",
          "turn": "Is the last line or act a surprise that still fits? 5 or less if one can guess it after the first scene",
@@ -28,7 +28,7 @@ SHAPE = """{"caption": "the short name of the story, at most 45 letters", "title
 "cast": [{"name": "The cat", "look": "full look, work clothing, where it sits"}, {"name": "The boss", "look": "age, hair, clothes, where they are", "voice": "a calm, low, tired voice"}],
 "scenes": [{"start": "new for the first scene, then last", "seconds": 4, "see": "exactly what happens from start to end: who moves, what touches what, where it lands", "who": "name from the cast, or empty", "line": "the spoken words without quote marks, or empty", "sound": "sounds in the room", "must": "what one must SEE in the pictures to know that the action really happened"}],
 "next": "two more jobs or stories this could lead to, short"}"""
-FIT = "Seconds: each scene 2 to 8, 12 to 20 in total; a line needs about half a second plus one second for every 2.7 words. Look and place must be complete, because the video model knows nothing else."
+FIT = "Seconds: each scene 2 to 8, 12 to 20 in total; a line needs about half a second plus one second for every 2.7 words. Look and place must be complete, because the video model knows nothing else. Room and furniture fit the people and the joke: an important boss has a good heavy table."
 KEEP = ("caption", "title", "description", "logline", "truth", "share", "place", "cast", "scenes", "next")
 
 
@@ -46,8 +46,8 @@ def read(f, empty):
 def write(f, x):
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_name(f".{f.name}.{os.getpid()}")
-    tmp.write_text(json.dumps(x, indent=1, ensure_ascii=False))
-    tmp.replace(f)
+    try: tmp.write_text(json.dumps(x, indent=1, ensure_ascii=False)); tmp.replace(f)
+    except BaseException: tmp.unlink(missing_ok=True); raise             # on a full disk the old file stays whole, and no half one is left beside it
 
 
 def key(idea):
@@ -55,22 +55,131 @@ def key(idea):
 
 
 class Tired(RuntimeError):
-    """The Claude plan has no room left for now. The video is fine; the work goes on later by itself."""
+    """The Claude plan has no room left for now. The video is fine; the work goes on later by itself. until: the moment when there is room again, or None when Claude did not say it."""
+    def __init__(self, text="", until=None): super().__init__(text); self.until = until
 
 
-def ask(prompt, tools="", timeout=600, cwd=None):
-    """One question to Claude, JSON back. No tools, except web search for research and Read for looking at a clip."""
+class Away(Tired):
+    """Claude can not be reached: no internet, a fault of its own server, no answer in time, or it is signed out. Whatever waits for the plan waits for this too."""
+
+
+def nap(e, pause):
+    """The seconds until the next try."""
+    until = getattr(e, "until", None)
+    return max(30, 300 if isinstance(e, Away) else until-time.time() if until else pause)
+
+
+def again(e, pause):
+    """The same for the owner to read: "in 30 minutes", "at 2:42 AM" or "as soon as it works again"."""
+    until = getattr(e, "until", None)
+    if isinstance(e, Away): return "as soon as it works again"
+    return f"at {datetime.datetime.fromtimestamp(until):{'%-I:%M %p' if until-time.time() < 20*3600 else '%-I:%M %p on %A, %B %-d'}}" if until else "in an hour" if pause == 3600 else f"in {pause//60} minutes"
+
+
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+
+
+def resets(text, now=None):
+    """The moment behind "resets 2:40am", "resets 3pm (Europe/Paris)" or "resets Dec 28 at 3pm", and two minutes more. None when it can not be read."""
+    now, zone, text = now or time.time(), None, " ".join(text.split())
+    if m := re.search(r"limit reached\|(\d{10})\b", text): return int(m[1])+120              # older versions give the seconds
+    m = re.search(r"\bresets?(?: at| on)? (?:([a-z]{3})[a-z]*\.? (\d{1,2}),?(?: (\d{4}),?)?(?: at)? )?(\d{1,2})(?::(\d\d))? ?([ap])\.?m\b\.?(?: \(([\w/+-]+)\))?", text, re.I)
+    if not m or not 1 <= int(m[4]) <= 12: return None
+    try: zone = zoneinfo.ZoneInfo(m[7]) if m[7] else None
+    except (zoneinfo.ZoneInfoNotFoundError, OSError, ValueError): pass                # an unknown place: then it is the time of this Mac
+    try:
+        t = datetime.datetime.fromtimestamp(now, zone).replace(hour=int(m[4]) % 12+12*(m[6].lower() == "p"), minute=int(m[5] or 0), second=0, microsecond=0)
+        if m[1]: t = t.replace(month=MONTHS.index(m[1].lower())+1, day=int(m[2]), year=int(m[3] or t.year))
+        if t.timestamp() < now-3600 and not m[3]: t = t.replace(year=t.year+1) if m[1] else t+datetime.timedelta(days=1)      # the next such moment. One that has just passed is meant as it is: the plan comes back any minute
+    except ValueError: return None
+    end = max(t.timestamp(), now)+120
+    return end if end-now < 35*86400 else None
+
+
+# What Claude prints when it can not answer. Only these are waited for. Everything else is a real fault and ends the job with its reason
+SIGNED_OUT = re.compile(r"please run /login|not logged in|login expired|oauth token|invalid api key|invalid (bearer|authentication)|failed to authenticate|authentication_error|API Error:? \(?401", re.I)
+WRONG = re.compile(r"API Error:? \(?4(?!08|29)\d\d")                                       # the question itself was refused
+SERVER = re.compile(r"API Error:? \(?5\d\d|internal server error|overloaded|api_error|high load|temporarily limiting|bad gateway|service unavailable|gateway time", re.I)
+USED_UP = re.compile(r"hit your .{0,40}limit|usage limit|limit reached|rate.?limit|out of (extra )?usage|API Error:? \(?429", re.I)
+OFFLINE = re.compile(r"connection error|(could not|unable to|can.t|cannot) (connect|reach)|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|ENETDOWN|EHOSTUNREACH|getaddrinfo|fetch failed|\bnetwork\b|socket hang up|timed out|connection (was )?(closed|lost|reset|refused)|\binternet\b", re.I)
+REFUSAL = re.compile(r"\s*(API Error|Not logged in|Login expired|Invalid API key|OAuth token|Please run /login|Failed to authenticate|You.ve hit your|You.re out of|Claude AI usage limit|Unable to connect|Request timed out)", re.I)      # some of them come without an error code
+AWAY, LATE = meme.HERE/"work/claude-away.json", meme.HERE/"work/claude-late.json"
+
+
+def refused(out, err):
+    """The right kind of error for what Claude printed instead of an answer."""
+    said = f"{out}\n{err}".strip()
+    line = lambda r: next((l for l in said.splitlines() if r.search(l)), said).strip()
+    if SIGNED_OUT.search(said): return Away("Claude is signed out. Open Terminal, type claude and sign in")
+    if WRONG.search(said): return RuntimeError((out or err)[-300:])
+    if USED_UP.search(said) and "not your usage limit" not in said:
+        until = resets(said); return Tired("The Claude plan is used up for now"+("" if until else f". Claude says: {line(USED_UP)[-120:]}"), until)
+    if SERVER.search(said): return Away("Claude has a problem on its own side")
+    if OFFLINE.search(said): return Away("There is no internet, or Claude can not be reached")
+    return RuntimeError((out or err)[-300:] or "Claude ended without an answer")
+
+
+def late(prompt, why):
+    """No answer in time is mostly the internet or a busy server. But a question that gets none three times is itself too large, and must not eat the plan for ever."""
+    k = hashlib.sha256(prompt.encode()).hexdigest()[:12]; d = read(LATE, {}); n = d.pop(k, 0)+1
+    try: write(LATE, {**dict(list(d.items())[-40:]), k: n})
+    except OSError: pass
+    return Away(why) if n < 3 else RuntimeError(f"{why}, {n} times. Try it again later")
+
+
+def silent(e):
+    """Writes down since when Claude gives no answer. The team and the app ask side by side, so they share this note: the owner gets one message, not one for each video."""
+    if not isinstance(e, Tired): return e
+    now, kind = time.time(), "plan" if not isinstance(e, Away) else "login" if "signed out" in str(e) else "away"
+    try:
+        AWAY.parent.mkdir(exist_ok=True)
+        with open(meme.HERE/"work/claude-away.lock", "w") as h:
+            fcntl.flock(h, fcntl.LOCK_EX); x = read(AWAY, {})
+            if x.get("ends", 0) < now: x = {"told": []}                  # an old note: nobody has asked since then
+            if x.get("kind") != kind: x.update(kind=kind, since=now)
+            write(AWAY, {**x, "text": str(e), "until": e.until, "sure": e.until or now+60, "ends": (e.until or now+3600)+600})
+    except OSError: pass
+    news(); return e
+
+
+def news():
+    """One message after half an hour. The team and everything that waits looks here every few minutes, because nobody asks Claude before the plan is new."""
+    x, now = read(AWAY, {}), time.time()
+    if not x.get("since") or now-x["since"] < 1800 or now > x["sure"] or x["kind"] in x["told"]: return
+    try:
+        with open(meme.HERE/"work/claude-away.lock", "w") as h:
+            fcntl.flock(h, fcntl.LOCK_EX); x = read(AWAY, {})
+            if not x or x["kind"] in x["told"]: return                   # it works again, or somebody else was quicker
+            write(AWAY, {**x, "told": x["told"]+[x["kind"]]})
+        until = f" {again(Tired('', x['until']), 0)}" if x["until"] else " as soon as "+("there is room again" if x["kind"] == "plan" else "you are signed in" if x["kind"] == "login" else "it works again")
+        helper.tell(f"{x['text'].rstrip('.')}. Nothing is lost: all work waits and goes on by itself{until}."+("" if x["kind"] == "login" else " You do not have to do anything."))
+    except OSError: pass
+
+
+def ask(prompt, tools="", timeout=600, cwd=None, many=False):
+    """One question to Claude, JSON back: one object, or whatever came for a caller that wants a list (many). No tools, except web search for research and Read for looking at a clip."""
+    got = once(prompt, tools, timeout, cwd)
+    if not many and isinstance(got, list) and len(got) > 1: got = once(prompt+"\nYour last answer was a list. Answer with only one JSON object.", tools, timeout, cwd)
+    if many or isinstance(got, dict): return got
+    if len(got) == 1: return got[0]
+    raise RuntimeError("Claude gave no usable answer")
+
+
+def once(prompt, tools, timeout, cwd):
     name = {"reviewer": "claude", **meme.config()}["reviewer"]
     exe = shutil.which(meme.path(name)) if name else None
     if not exe:
         raise RuntimeError("Claude is not available")
     meme.WORK.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run([exe, "-p", prompt, "--no-session-persistence", "--strict-mcp-config", *(["--allowedTools", tools] if tools else []), "--tools", tools],
-                       cwd=cwd or meme.WORK, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
-    if r.returncode:
-        why = (r.stderr or r.stdout).strip()[-300:]
-        if re.search(r"usage limit|hit your .{0,20}limit|limit reached|rate.?limit|overloaded|out of extra usage", why, re.I): raise Tired("The Claude plan is used up for now. The team goes on by itself later. "+why[-120:])
-        raise RuntimeError("Claude is signed out. Open Terminal, type claude and sign in." if "/login" in why or "Not logged in" in why else why)
+    long = len(prompt.encode()) > 100000                       # Linux takes at most 128 KB in one argument, so a very long question goes in like typed text
+    try:
+        r = subprocess.run([exe, "-p", *([] if long else [prompt]), "--no-session-persistence", "--strict-mcp-config", *(["--allowedTools", tools] if tools else []), "--tools", tools],
+                           cwd=cwd or meme.WORK, capture_output=True, text=True, timeout=timeout, **({"input": prompt} if long else {"stdin": subprocess.DEVNULL}))
+    except subprocess.TimeoutExpired: raise silent(late(prompt, "Claude took too long to answer")) from None
+    if r.returncode < 0 or r.returncode in (129, 130, 137, 143): raise silent(late(prompt, "Claude was stopped in the middle of its answer"))      # the Mac shuts down, or had no memory left
+    if r.returncode or REFUSAL.match(r.stdout): raise silent(refused(r.stdout.strip()[-600:], r.stderr.strip()[-600:]))
+    AWAY.unlink(missing_ok=True)                               # it answers again
+    if LATE.exists() and (k := hashlib.sha256(prompt.encode()).hexdigest()[:12]) in (d := read(LATE, {})): d.pop(k); write(LATE, d)
     for m in re.finditer(r"[\[{]", r.stdout):              # the first real JSON in the answer
         try:
             x = json.JSONDecoder().raw_decode(r.stdout[m.start():])[0]
@@ -154,7 +263,7 @@ def judge(ideas, skip=""):
     clean = [{k: v for k, v in x.items() if k not in ("judge", "action")} for x in ideas]
     got = ask(f"You are the JUDGE of ideas for a short-video channel. You did not write these. Most ideas are weak, and passing a weak one costs a night of work and makes the channel look bad. Be exact, not polite.\n\n{about()}\n{facts(skip)}\n"
               f"IDEAS\n{json.dumps(clean, ensure_ascii=False)}\n\nImagine watching each one on a phone with the sound off. First say to yourself what a bored stranger would think. Then give whole marks from 1 to 10. 5 is average, 7 is good, 9 is rare.\n"
-              f"{json.dumps(TESTS)}\nAnswer with only a JSON list in the same order, one object per idea: {{\"n\": 0, \"marks\": {{{', '.join(chr(34)+k+chr(34)+': 0' for k in TESTS)}}}, \"problem\": \"the biggest weakness, one plain sentence\", \"fix\": \"one concrete change that would solve it, or 'throw away'\"}}")
+              f"{json.dumps(TESTS)}\nAnswer with only a JSON list in the same order, one object per idea: {{\"n\": 0, \"marks\": {{{', '.join(chr(34)+k+chr(34)+': 0' for k in TESTS)}}}, \"problem\": \"the biggest weakness, one plain sentence\", \"fix\": \"one concrete change that would solve it, or 'throw away'\"}}", many=True)
     by = {}
     for g in got if isinstance(got, list) else [got]:
         try:
@@ -190,7 +299,7 @@ def tidy(got):
 def repair(ideas):
     todo = [{**{k: v for k, v in x.items() if k not in ("judge", "action")}, "judge_said": x["judge"]["problem"], "suggested_fix": x["judge"]["fix"]} for x in ideas]
     return tidy(ask(f"You are the WRITER fixing stories for a short-video channel after a hard judge read them.\n\n{about()}\n{facts()}\nSTORIES TO FIX\n{json.dumps(todo, ensure_ascii=False)}\n\n"
-                    f"Solve each stated problem properly. Change the action, the turn or the last line if needed; do not only change words. If a story cannot be saved, replace it with a better one. {FIT} Answer with only a JSON list of complete stories, each shaped like this: {SHAPE}", timeout=900))
+                    f"Solve each stated problem properly. Change the action, the turn or the last line if needed; do not only change words. If a story cannot be saved, replace it with a better one. {FIT} Answer with only a JSON list of complete stories, each shaped like this: {SHAPE}", timeout=900, many=True))
 
 
 def think(wish="", want=5, say=print):
@@ -201,7 +310,7 @@ def think(wish="", want=5, say=print):
     say("Writing 8 complete stories.")
     first = tidy(ask(f"You are the WRITER of funny, complete stories for a short-video channel.\n\n{about()}\n{facts()}\n" + (f"THE OWNER ASKS FOR: {wish}\n" if wish else "") +
                      f"First list for yourself 25 situations: a job, what the person asks out loud, a real cat habit that answers it, and the wrong but true conclusion the person draws. Throw away the ones that anyone would think of first. Then write 8 COMPLETE stories from the best, each with a different job, a different cat habit and a different kind of ending. Say every line aloud in your head; cut it until it is dry.\n"
-                     f"{FIT} Answer with only a JSON list of 8 stories, each shaped like this: {SHAPE}", timeout=900))
+                     f"{FIT} Answer with only a JSON list of 8 stories, each shaped like this: {SHAPE}", timeout=900, many=True))
     if not first:
         raise RuntimeError("no complete story came back")
     say(f"Judging {len(first)} stories.")
@@ -230,7 +339,7 @@ def complete(thought, say=print):
         import filmbrain
         return filmbrain.think(thought, 1, say, mine=True)
     say("Building your story.")
-    got = tidy(ask(f"You are the WRITER of funny, complete stories for a short-video channel. The owner has a rough thought. Keep its heart; build the story around it.\n\n{about()}\n{facts()}\nTHE OWNER'S THOUGHT: {thought}\n\nWrite 3 different complete versions of it. {FIT} Answer with only a JSON list of 3 stories, each shaped like this: {SHAPE}"))
+    got = tidy(ask(f"You are the WRITER of funny, complete stories for a short-video channel. The owner has a rough thought. Keep its heart; build the story around it.\n\n{about()}\n{facts()}\nTHE OWNER'S THOUGHT: {thought}\n\nWrite 3 different complete versions of it. {FIT} Answer with only a JSON list of 3 stories, each shaped like this: {SHAPE}", many=True))
     if not got:
         raise RuntimeError("no complete story came back")
     say("Judging the versions.")
@@ -251,7 +360,7 @@ def room(thought, say=print):
     say("Thinking of 15 different jokes.")
     who = f"{about()}\n{facts()}\nTHE OWNER TYPED: {thought}\n\n"
     jokes = ask(f"You are a comedy writer.\n\n{who}Write 15 very different jokes on this, each as a tiny story. The first five that come to mind are what everybody would write, so do not hand them in. Different means: another thing the person wants, another cat habit, another kind of ending. "
-                'The ending must be a surprise that makes sense one second later. Prefer a person who draws a wrong but painfully human conclusion. Answer with only a JSON list: [{"opening_line": "what the person says", "cat": "what the cat does, and what we then see", "ending": "the last line or act", "why_funny": "short"}]')
+                'The ending must be a surprise that makes sense one second later. Prefer a person who draws a wrong but painfully human conclusion. Answer with only a JSON list: [{"opening_line": "what the person says", "cat": "what the cat does, and what we then see", "ending": "the last line or act", "why_funny": "short"}]', many=True)
     if not isinstance(jokes, list) or not jokes:
         raise RuntimeError("no jokes came back")
     say(f"Choosing the funniest of {len(jokes)}.")
@@ -262,7 +371,7 @@ def room(thought, say=print):
     except (KeyError, TypeError, ValueError, IndexError):
         top = jokes[:3]
     say("Writing the full story.")
-    full = tidy(ask(f"You are the WRITER of funny, complete stories for a short-video channel.\n\n{who}Turn each of these 3 jokes into a complete story. Keep the joke; do not make it softer.\n{json.dumps(top, ensure_ascii=False)}\n{FIT} Answer with only a JSON list of 3 stories, each shaped like this: {SHAPE}", timeout=900))
+    full = tidy(ask(f"You are the WRITER of funny, complete stories for a short-video channel.\n\n{who}Turn each of these 3 jokes into a complete story. Keep the joke; do not make it softer.\n{json.dumps(top, ensure_ascii=False)}\n{FIT} Answer with only a JSON list of 3 stories, each shaped like this: {SHAPE}", timeout=900, many=True))
     if not full:
         raise RuntimeError("no complete story came back")
     say("A strict judge reads it.")
@@ -323,8 +432,6 @@ def change(kind, i, wish, say=print, note=True, only=0):
         new = {**body, "action": body["logline"], "scenes": [new["scenes"][n] if n == only-1 and n < len(new["scenes"]) else c for n, c in enumerate(body["scenes"])]}
         if faults(new):
             raise RuntimeError("the simpler scene did not fit the story")
-    if note:                                  # only the owner's own words are remembered
-        remember("changes", x, wish)
     if kind == "idea":
         new["judge"] = (judge([new], x["caption"]) or [None])[0]
         now = read(meme.WORK/"ideas.json", [])
@@ -332,6 +439,8 @@ def change(kind, i, wish, say=print, note=True, only=0):
     else:
         new.pop("action")
         write(meme.QUEUE/f"{i}.json", new)
+    if note:                                  # only the owner's own words are remembered, and once, also when Claude had to be asked again
+        remember("changes", x, wish)
     say(f"Changed: {new['logline']}")
 
 
@@ -389,16 +498,20 @@ if __name__ == "__main__":
     s.add_parser("research"); s.add_parser("show")
     o = a.parse_args()
     say = lambda t: print(t, flush=True)
+    import brain                             # this file runs under another name now. story.py and filmbrain.py know it as brain, so its errors must be the ones of brain
+    patient = lambda work: story.patient(work, say)      # the owner asked once: when Claude can not answer now, the question waits and is answered later
+    signal.signal(signal.SIGTERM, story.stop)
     try:
         if o.cmd == "think":
-            if not fresh_research():
-                try: research(say)
+            if not brain.fresh_research():
+                try: patient(lambda: brain.research(say))
                 except Exception as e: say(f"Web research did not work ({e}). Going on without it.")
-            think(o.wish, say=say)
-        elif o.cmd == "complete": complete(o.thought, say)
-        elif o.cmd == "change": change(o.kind, o.id, o.wish, say)
-        elif o.cmd == "describe": describe(o.id, say)
-        elif o.cmd == "research": research(say)
-        else: show()
+            patient(lambda: brain.think(o.wish, say=say))
+        elif o.cmd == "complete": patient(lambda: brain.complete(o.thought, say))
+        elif o.cmd == "change": patient(lambda: brain.change(o.kind, o.id, o.wish, say))
+        elif o.cmd == "describe": patient(lambda: brain.describe(o.id, say))
+        elif o.cmd == "research": patient(lambda: brain.research(say))
+        else: brain.show()
     except (RuntimeError, subprocess.TimeoutExpired) as e:
         meme.die(str(e))
+    except KeyboardInterrupt: story.stopped()
