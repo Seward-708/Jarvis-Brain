@@ -141,7 +141,28 @@ try:
     brain.think = lambda **k: (_ for _ in ()).throw(RuntimeError("no plan left")); (meme.WORK/"rest.json").unlink(); brain.write(meme.WORK/"ideas.json", []); company.one(); ok("a writer that fails rests and the maker still works", company.resting("ideas") and auto.state("next") == "waiting")
     for k in range(4): video(f"v{k}"); P.save(f"v{k}", {"at": P.now().isoformat(), "sites": {"youtube": {"state": "out", "stats": {"views": 10*k}, "post": "p1", "read": time.time()}}})
     (meme.WORK/"rest.json").unlink(); company.lessons(); ok("the analyst learns only from real numbers", brain.read(brain.file("lessons.json"), {}).get("lessons") == ["More bosses"] and "Bosses work." in told[-1], told[-2:])
-    brain.write(company.NOW, {"pid": 99999999, "who": "Maker"}); ok("a crash does not look like work", company.state()["now"] == {})
+    company.clear(); brain.write(company.NOW, {"pid": 99999999, "who": "Maker"}); ok("a crash does not look like work", company.state()["now"] == {} and company.state()["all"] == [])
+
+    # two channels at once
+    import filmbrain, threading
+    seen, most, real_run = [], [0], company.subprocess.run; names = ["cats", "space", "history"]
+    def slow(cmd, env=None, **k): seen.append(env["MEME_CHANNEL"]); most[0] = max(most[0], len(seen)-len(done)); time.sleep(.4); done.append(1); return type("r", (), {"returncode": 0})
+    done, real_active = [], channels.active; channels.active = lambda: names; company.subprocess = type("s", (), {**vars(subprocess), "run": staticmethod(slow)})
+    company.work(); company.subprocess, channels.active = subprocess, real_active; ok("two channels are worked on at the same time, never three, and none is forgotten", sorted(seen) == sorted(names) and most[0] == 2, (seen, most))
+    (meme.QUEUE/"fake-film.json").write_text(json.dumps({"kind": "film", "caption": "x"})); a_ = story.hold("fake-film"); said, got = [], []; ok("a film that somebody else is making is not made twice", a_ and story.claim("fake-film") is None)
+    t_ = threading.Thread(target=lambda: got.append(story.hold("fake-film", said.append))); t_.start(); time.sleep(.3); early = list(got); a_.close(); t_.join(5); ok("the app waits for the team's film and goes on after it", early == [] and got[0] and "Waits for the team" in said[0], (early, said)); got[0].close(); (meme.QUEUE/"fake-film.json").unlink()
+    order, words = [], []
+    def draw(n, wait):
+        time.sleep(wait)
+        with filmbrain.drawing(words.append): order.append(n+" on"); time.sleep(.4); order.append(n+" off")
+    ts = [threading.Thread(target=draw, args=x) for x in (("a", 0), ("b", .1))]; [x.start() for x in ts]; [x.join() for x in ts]
+    ok("the Mac draws one at a time, and the second one says that it waits", order == ["a on", "a off", "b on", "b off"] and len(words) == 1 and words[0].startswith("Waits for"), (order, words))
+    os.environ["MEME_HAS_MAC"] = "1"; h = story.locked()
+    with filmbrain.drawing(words.append): ok("the night job, which holds the Mac already, does not wait for itself", len(words) == 1)
+    h.close(); del os.environ["MEME_HAS_MAC"]
+    (meme.WORK/"next2").mkdir(exist_ok=True); (meme.QUEUE/"next2.json").write_text(json.dumps(story_)); f_ = story.finish; (meme.WORK/"rest.json").unlink(missing_ok=True); [(meme.WORK/i/"dropped.txt").write_text("x") for i in auto.by("waiting")]; brain.think = lambda **k: None
+    story.finish = lambda i, say: (_ for _ in ()).throw(brain.Tired("The Claude plan is used up for now.")); company.one(); story.finish = f_
+    ok("when the Claude plan is used up, no video is called bad and the team waits an hour", company.resting("claude") and not (meme.WORK/"next2/needs-you").exists() and auto.state("next2") in ("new", "takes"))
 finally:
     srv.shutdown(); shutil.rmtree(T)
 print(f"\n{sum(res)}/{len(res)} passed"); sys.exit(not all(res))

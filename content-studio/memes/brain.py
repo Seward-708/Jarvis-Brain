@@ -54,6 +54,10 @@ def key(idea):
     return hashlib.sha256(json.dumps([idea.get(k) for k in ("caption", "action", "scenes")]).encode()).hexdigest()[:12]
 
 
+class Tired(RuntimeError):
+    """The Claude plan has no room left for now. The video is fine; the work goes on later by itself."""
+
+
 def ask(prompt, tools="", timeout=600, cwd=None):
     """One question to Claude, JSON back. No tools, except web search for research and Read for looking at a clip."""
     name = {"reviewer": "claude", **meme.config()}["reviewer"]
@@ -65,6 +69,7 @@ def ask(prompt, tools="", timeout=600, cwd=None):
                        cwd=cwd or meme.WORK, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
     if r.returncode:
         why = (r.stderr or r.stdout).strip()[-300:]
+        if re.search(r"usage limit|hit your .{0,20}limit|limit reached|rate.?limit|overloaded|out of extra usage", why, re.I): raise Tired("The Claude plan is used up for now. The team goes on by itself later. "+why[-120:])
         raise RuntimeError("Claude is signed out. Open Terminal, type claude and sign in." if "/login" in why or "Not logged in" in why else why)
     for m in re.finditer(r"[\[{]", r.stdout):              # the first real JSON in the answer
         try:

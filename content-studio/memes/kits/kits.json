@@ -18,7 +18,7 @@
    "gold": "#f0c27a"
   },
   "bio": "True stories of space and engineering. One small thing changed everything.",
-  "about": "True stories of space and engineering, and the one small thing that changed everything.\n\nA lens in the wrong place. A bolt that did not fit. A number in the wrong unit. Each film follows one real event from the first clue to the answer, with moving 3D drawings, real photos and the original reports.\n\nA new film every two weeks. Sources are under every video.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
+  "about": "True stories of space and engineering, and the one small thing that changed everything.\n\nA lens in the wrong place. A bolt that did not fit. A number in the wrong unit. Each film follows one real event from the first clue to the answer, with moving 3D drawings, real photos and the original reports.\n\nTwo new films a week, and a one minute story every day. Sources are under every video.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
   "category": "Science & Technology",
   "tags": [
    "space",
@@ -35,9 +35,9 @@
   "look": "Navy background, brass and steel 3D drawings, blue for what is right, red for the mistake, cream words, real NASA photos.",
   "idea": "A question a curious person would ask, with a small physical cause that can be drawn, a real turn, and primary sources.",
   "format": "film",
-  "start": "2027-01-08",
-  "every": 7,
-  "mini": 2,
+  "start": "2026-12-24",
+  "every": 4,
+  "mini": 1,
   "time": "17:00",
   "ideas": [
    "Why was Hubble blurry?",
@@ -78,7 +78,7 @@
    "gold": "#e9bd78"
   },
   "bio": "I was there for all of history. Mostly behind something. True stories.",
-  "about": "Why did Rome never conquer Scotland? Why did the Vikings leave Greenland? Why did Napoleon sell Louisiana?\n\nI was there. I was very brave. Do not ask the goose.\n\nEvery film answers one real question from history as a cartoon. I am made up. The rest is true, and the sources are under every video. A new film every two weeks.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
+  "about": "Why did Rome never conquer Scotland? Why did the Vikings leave Greenland? Why did Napoleon sell Louisiana?\n\nI was there. I was very brave. Do not ask the goose.\n\nEvery film answers one real question from history as a cartoon. I am made up. The rest is true, and the sources are under every video. Two new films a week, and a one minute story every day.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
   "category": "Education",
   "tags": [
    "history",
@@ -95,8 +95,9 @@
   "look": "Bold cartoon with thick black lines and flat colours. The same man in every picture: big nose, two front teeth, odd striped socks. His clothes change with the century. His white goose with a bell. Real maps.",
   "idea": "One real question from history whose answer surprises and can be acted on a stage: money, mud, weather, a stubborn king. The man tells it as if he was there. He lies only about himself, never about history. Good sources, no suffering as a joke, no living people.",
   "format": "film",
-  "start": "2027-01-26",
-  "every": 7,
+  "start": "2026-12-24",
+  "lead": 2,
+  "every": 4,
   "mini": 1,
   "time": "17:00",
   "ideas": [
@@ -114,7 +115,7 @@
   "plan": [
    "He is in every video, with the same face and voice. People come back for him.",
    "The question goes in the title. The joke goes in the picture.",
-   "A new one minute story comes on every day without a long film. Each needs its own joke and its own trouble, never the same pattern twice."
+   "A new one minute story comes every day. Each needs its own joke and its own trouble, never the same pattern twice."
   ],
   "sound": "A cheerful British storyteller in his forties, a little vain, quick and warm, sounds surprised by his own courage"
  },
@@ -137,7 +138,7 @@
    "gold": "#ffd24d"
   },
   "bio": "Everyday things, cut open. See how they really work.",
-  "about": "You use it every day. Have you ever seen inside?\n\nA lock, a zipper, a pen that clicks. Every video opens one everyday thing in 3D and shows the small clever part that makes it work.\n\nA new Short every week. Sources are under every video.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
+  "about": "You use it every day. Have you ever seen inside?\n\nA lock, a zipper, a pen that clicks. Every video opens one everyday thing in 3D and shows the small clever part that makes it work.\n\nNew Shorts every week. Sources are under every video.\n\nDrawings, music and sounds are made by this channel. The voice is made by a computer.",
   "category": "Science & Technology",
   "tags": [
    "howitworks",

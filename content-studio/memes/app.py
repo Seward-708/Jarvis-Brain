@@ -221,8 +221,7 @@ def busy(i):
     j = LANES["make"]
     if j and j["about"] == i and j["channel"] == meme.CHANNEL:
         raise ValueError("This video is being made right now. Stop it first.")
-    c = company.state()["now"]
-    if c and c.get("video") == i and c["channel"] == meme.CHANNEL:
+    if any(c.get("video") == i and c["channel"] == meme.CHANNEL for c in company.state()["all"]):
         raise ValueError("The team is making this video right now. Wait until it is ready, or close the company first.")
 
 
@@ -631,7 +630,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == "/machine":
                 if not self.trusted():
                     return self.reply(403, b"Open this from the Channel Studio app.")
-                roots = [os.getpid(), (company.state()["now"] or {}).get("pid")]
+                roots = [os.getpid(), *(x.get("pid") for x in company.state()["all"])]
                 return self.reply(200, json.dumps(machine.look([r for r in roots if r])).encode(), "application/json")
             m = re.fullmatch(r"/kit/([a-z0-9-]+)-(profile|banner)", path)
             if m and (f := brands.art(m[1], m[2])):

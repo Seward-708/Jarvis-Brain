@@ -8,7 +8,7 @@
 
 Add --channel NAME. It uses Claude and never approves or posts anything.
 """
-import json, re, subprocess, sys
+import contextlib, fcntl, json, os, re, subprocess, sys
 import brain, channels, film, meme
 
 IDEA = ("caption", "title", "description", "logline", "question", "cause", "turn", "belief", "links", "next")
@@ -179,6 +179,17 @@ def draw_plan(whole, chapter, facts, before, say, wish="", old=None):
     raise RuntimeError(f"the pictures of '{chapter['title']}' were not right after 4 tries: "+"; ".join(bad)[:400])
 
 
+@contextlib.contextmanager
+def drawing(say=print):
+    """The Mac speaks and draws one film at a time. Research, writing and checking need no turn, so two films can be on their way at once."""
+    if os.environ.get("MEME_HAS_MAC"): yield; return                # the night job holds the Mac already
+    f = meme.HERE/"work/auto.lock"; f.parent.mkdir(exist_ok=True)
+    with open(f, "w") as h:
+        try: fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: say("Waits for its turn to draw. The Mac draws another video."); fcntl.flock(h, fcntl.LOCK_EX)
+        yield
+
+
 def look(i, say=print, rounds=3):
     """Test pictures of every shot, before the long render. Claude sees them as a viewer does and sends weak ones back."""
     m = meme.load(i); mode(m); facts = brain.read(notes(i), {}); seen = meme.WORK/i/"looked.txt"
@@ -186,7 +197,7 @@ def look(i, say=print, rounds=3):
     film.pictures(i, m, say); only = ()
     for r in range(rounds):
         say("Checker: looking at test pictures of "+("every shot." if not only else f"{len(only)} repaired shots."))
-        files, warn = film.sheet(i, film.plan(i, m, say), only, lambda t: None)
+        with drawing(say): files, warn = film.sheet(i, film.plan(i, m, say), only, lambda t: None)
         weak = {}
         for w in warn: weak.setdefault(int(re.match(r"shot (\d+)", w)[1]), []).append(w.split(": ", 1)[1])
         for f in files:
@@ -219,7 +230,7 @@ def finish(i, say=print):
     if film.fresh(i): return True
     write(i, say)
     if not look(i, say): (meme.WORK/i/"needs-you").touch(); return False
-    return film.make(i, say)
+    with drawing(say): return film.make(i, say)
 
 
 def change(i, wish, say=print):

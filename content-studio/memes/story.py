@@ -441,6 +441,22 @@ def locked(wait=False):
     return h
 
 
+def claim(i, wait=False):
+    """Holds one video, so the app and the team never make the same one twice. None when somebody else has it."""
+    d = meme.HERE/"work/claims"; d.mkdir(parents=True, exist_ok=True)
+    h = open(d/f"{meme.CHANNEL}-{i}", "w")
+    try: fcntl.flock(h, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB)); return h
+    except BlockingIOError: h.close()
+
+
+def hold(i, say=print):
+    """What the maker of this video needs for itself. A clip needs the whole Mac. A film only takes the Mac while it is drawn (filmbrain.drawing), so the next one can be written meanwhile."""
+    if meme.load(i).get("kind") != "film": return locked(wait=True)
+    h = claim(i)
+    if not h: say("Waits for the team, which is making this video."); h = claim(i, wait=True)      # then finish() sees a finished film and has nothing to do
+    return h
+
+
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = a.add_subparsers(dest="cmd", required=True)
@@ -466,7 +482,7 @@ if __name__ == "__main__":
                 import brain
                 brain.change("story", o.id, o.wish, out)
             i = idea(" ".join(o.thought.split()), out) if o.cmd == "idea" else o.id
-            lock = locked(wait=True)
+            lock = hold(i, out)
             sys.exit(0 if finish(i, out) else 3)
         except (RuntimeError, subprocess.TimeoutExpired) as e:
             meme.die(str(e))

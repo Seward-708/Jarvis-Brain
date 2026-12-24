@@ -12,8 +12,8 @@ BUILT, OWN, PICS = meme.HERE/"kits", meme.HERE/"work/kits.json", meme.HERE/"work
 VOICES = {"own": "Own voice, made for this channel", "am_michael": "Michael, American, calm", "am_fenrir": "Fenrir, American, strong", "am_puck": "Puck, American, lively", "af_heart": "Heart, American, warm", "af_bella": "Bella, American, clear", "bm_george": "George, British, serious", "bm_fable": "Fable, British, storyteller", "bf_emma": "Emma, British, clear"}
 SIGNS = {"ring": "The ring that does not fit", "spring": "The spring that jumps", "stone": "The stone on the rope", "depth": "The weight that sinks", "coins": "The coins that fall", "goose": "The brave man and the goose"}
 KEYS = {"ring": 0, "spring": 5, "stone": 3, "depth": -4, "coins": 2, "goose": 7}
-EVERY = {1: "Every day", 2: "Every two days", 3: "Every three days", 7: "Every week", 14: "Every two weeks", 28: "Every four weeks"}
-MINI = {0: "None", 1: "Every day", 2: "Every two days", 3: "Every three days"}      # one minute videos on the days between two long films
+EVERY = {1: "Every day", 2: "Every two days", 3: "Every three days", 4: "Twice a week", 7: "Every week", 14: "Every two weeks", 28: "Every four weeks"}
+MINI = {0: "None", 12: "Twice a day", 1: "Every day", 2: "Every two days", 3: "Every three days"}      # one minute videos of a channel with long films; 12 = every twelve hours
 LONG = {"name": (3, 26), "line": (5, 60), "bio": (5, 80), "about": (20, 1000), "look": (20, 600), "idea": (20, 600), "sound": (15, 300)}      # TikTok allows 80 letters in a bio, YouTube 1000 in a description
 SAID = {"name": "The name", "line": "The short line", "bio": "The TikTok bio", "about": "The YouTube description", "look": "The look", "idea": "What a video must be", "sound": "How the own voice sounds"}
 LISTS = {"words": 12, "tags": 5, "ideas": 20, "plan": 6}

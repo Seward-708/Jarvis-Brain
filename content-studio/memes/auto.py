@@ -118,7 +118,7 @@ def run():
         if len(todo) > 1:
             print(f"== {n}", flush=True)
         (HOME/"running.json").write_text(json.dumps({"pid": os.getpid(), "channel": n, "since": time.time()}))     # for app.py
-        r = subprocess.run([sys.executable, str(HERE/"auto.py"), "one"], env={**os.environ, "MEME_CHANNEL": n, "MEME_HOURS": f"{share:.3f}"},
+        r = subprocess.run([sys.executable, str(HERE/"auto.py"), "one"], env={**os.environ, "MEME_CHANNEL": n, "MEME_HOURS": f"{share:.3f}", "MEME_HAS_MAC": "1"},
                            stderr=subprocess.PIPE, text=True)
         if r.returncode:
             d = meme.channel_dir(n)/"work"; d.mkdir(exist_ok=True)

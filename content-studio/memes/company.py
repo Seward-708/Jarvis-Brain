@@ -8,7 +8,7 @@
 
 Researcher -> Writer -> Judge -> [owner: yes to the idea] -> Maker -> Checker -> [owner: yes to the video] -> Uploader -> Analyst
 """
-import datetime, fcntl, json, os, plistlib, re, shutil, signal, subprocess, sys, time
+import concurrent.futures, contextlib, datetime, fcntl, json, os, plistlib, re, shutil, signal, subprocess, sys, time
 from pathlib import Path
 import auto, brain, channels, growth, helper, meme, publisher, story
 
@@ -18,6 +18,7 @@ TIMES = HOME/"company-times.json"               # seconds that each video spent 
 DIARY = HOME/"company-diary.json"
 NOW, SET = HOME/"company-now.json", HOME/"company-settings.json"
 IDEAS_READY, VIDEOS_READY, STUCK = 3, 3, 2                # how much may wait for the owner before the team rests
+STORE, TOGETHER = 10, 2                                   # a channel that posts every day keeps a week in store; two channels are worked on at the same time
 
 
 def settings():
@@ -28,19 +29,37 @@ def open_():
     return PLIST.exists()
 
 
+def desk():
+    """What this worker does right now. Each channel has its own, because two are worked on at once."""
+    return HOME/f"company-now-{meme.CHANNEL}.json"
+
+
+@contextlib.contextmanager
+def calm():
+    """Two workers write in the same diary."""
+    HOME.mkdir(exist_ok=True)
+    with open(HOME/"company-note.lock", "w") as h: fcntl.flock(h, fcntl.LOCK_EX); yield
+
+
 def doing(who, what, video=""):
     m = re.match(r"(Researcher|Writer|Fact checker|Animator|Checker|Judge): (.*)", what); who, what = m.groups() if m else (who, what)
-    x = {"pid": os.getpid(), "who": who, "what": what, "channel": meme.CHANNEL, "video": video, "since": time.time()}; old = brain.read(NOW, {})
+    x = {"pid": os.getpid(), "who": who, "what": what, "channel": meme.CHANNEL, "video": video, "since": time.time()}; old = brain.read(desk(), {})
     if video and all(old.get(k) == x[k] for k in ("pid", "channel", "video")): spent(old, x)
     same = all(old.get(k) == x[k] for k in ("pid", "who", "channel", "video")) and re.sub(r"\d+", "", old.get("what", "")) == re.sub(r"\d+", "", what)
-    brain.write(NOW, {**x, "began": old.get("began", x["since"]) if same else x["since"]})
+    brain.write(desk(), {**x, "began": old.get("began", x["since"]) if same else x["since"]})
     note(who, what, video, same)
     print(f"{datetime.datetime.now():%H:%M} {meme.CHANNEL} {who}: {what}", flush=True)
 
 
 def spent(old, x):
     """Adds the time since the last message to the step it belonged to. The app learns from it how long a video takes."""
+    if old["what"].startswith("Waits for"): return                    # waiting for the Mac is not work
+    with calm(): spent_(old, x)
+
+
+def spent_(old, x):
     t = brain.read(TIMES, {}); v = t.setdefault(f"{x['channel']}/{x['video']}", {}); n = growth.step(old["what"])
+    if "quick" not in v: v["quick"] = (meme.QUEUE/f"{x['video']}.json").exists() and meme.load(x["video"]).get("quick") is True
     n = v.get("at", 1) if n is None else n
     v[str(n)] = round(v.get(str(n), 0)+x["since"]-old["since"], 1); v["at"] = n; v["last"] = x["since"]
     if growth.step(x["what"]) == 8: v["done"] = True
@@ -49,20 +68,22 @@ def spent(old, x):
 
 def note(who, what, video="", same=False):
     """The diary the owner reads. A counter that goes up stays one line."""
-    d = brain.read(DIARY, [])
-    if same and d and d[-1]["who"] == who and d[-1]["channel"] == meme.CHANNEL: d[-1]["what"] = what
-    else: d.append({"at": time.time(), "who": who, "what": what, "channel": meme.CHANNEL, "video": video})
-    brain.write(DIARY, d[-80:])
+    with calm():
+        d = brain.read(DIARY, []); mine = next((x for x in reversed(d) if x["channel"] == meme.CHANNEL), None)
+        if same and mine and mine["who"] == who: mine["what"] = what
+        else: d.append({"at": time.time(), "who": who, "what": what, "channel": meme.CHANNEL, "video": video})
+        brain.write(DIARY, d[-80:])
 
 
 def state():
     """Who works right now, for the app. A leftover note from a crash does not count."""
-    x = brain.read(NOW, {})
-    try:
-        os.kill(x["pid"], 0)
-    except (OSError, KeyError, TypeError):
-        x = {}
-    return {"open": open_(), "now": x, "beat": brain.read(HOME/"company-beat.json", {}).get("at", 0), "make": settings()["make"], "choose": settings()["choose"]}
+    all_ = []
+    for f in HOME.glob("company-now*.json"):
+        x = brain.read(f, {})
+        try: os.kill(x["pid"], 0); all_.append(x)
+        except (OSError, KeyError, TypeError): pass
+    all_.sort(key=lambda x: -x.get("since", 0))
+    return {"open": open_(), "now": all_[0] if all_ else {}, "all": all_, "beat": brain.read(HOME/"company-beat.json", {}).get("at", 0), "make": settings()["make"], "choose": settings()["choose"]}
 
 
 def rest(name, hours):
@@ -89,9 +110,14 @@ def to_make():
 
 
 def most():
-    """How many videos may wait. A channel that posts almost every day needs a few more in store."""
+    """How many videos may wait. A channel that posts every day needs about a week in store."""
     k = next((k for k in growth.kits() if k["id"] == meme.CHANNEL), None)
-    return VIDEOS_READY*2 if k and growth.often(k) else VIDEOS_READY
+    return STORE if k and growth.often(k) else VIDEOS_READY
+
+
+def ideas_ready():
+    """How many judged ideas may lie ready. Two weeks of a channel that posts every day would be too long a list, three ideas too short."""
+    return IDEAS_READY*2 if most() == STORE else IDEAS_READY
 
 
 def planned():
@@ -125,10 +151,23 @@ def questions():
     return "A true, well sourced story behind one of these questions, if there is one: "+" / ".join(q)+". Other subjects are welcome too." if q else ""
 
 
+def grab():
+    """The next video of this channel, held so that nobody else makes it too: (video, hold)."""
+    if channels.info(meme.CHANNEL).get("kind") != "film":
+        h = story.locked(wait=True); todo = to_make()             # it may have changed while waiting for the Mac
+        if todo: return todo[0], h
+        h.close(); return "", None
+    for i in to_make():
+        h = story.claim(i)
+        if h: return i, h
+    return "", None
+
+
 def one():
     """All work of one channel that can be done without the owner."""
     n = meme.CHANNEL
     meme.WORK.mkdir(exist_ok=True)
+    if resting("claude"): return
     before = brain.read(meme.WORK/"ideas.json", [])
     if auto.PICKED.exists() and not resting("picked"):
         doing("Writer", "Writing the ideas you chose")
@@ -137,7 +176,7 @@ def one():
             rest("picked", 2)
     ideas = brain.read(meme.WORK/"ideas.json", [])
     miss = planned()
-    if (len(ideas) < IDEAS_READY if miss is None else sum(1 for x in ideas if brain.good(x.get("judge"))) < min(len(miss), IDEAS_READY)) and not resting("ideas"):          # words before pictures: the owner gets something to read early
+    if (len(ideas) < ideas_ready() if miss is None else sum(1 for x in ideas if brain.good(x.get("judge"))) < min(len(miss), ideas_ready())) and not resting("ideas"):          # words before pictures: the owner gets something to read early
         try:
             if not brain.fresh_research() and not resting("research"):
                 doing("Researcher", "Looking for real moments on the web")
@@ -158,16 +197,14 @@ def one():
     if not resting("lessons"):
         lessons()
     while may_make() and len(auto.by("waiting"))-len(half_done()) < most() and to_make():
-        lock = story.locked(wait=True)
+        i, lock = grab()
+        if not i: break
         try:
-            todo = to_make()                                       # it may have changed while waiting for the Mac
-            if not todo:
-                break
-            i = todo[0]
             say = lambda t: doing("Checker" if "check" in t.lower() or "Watching" in t else "Maker", t, i)
             doing("Maker", f"Making {i}", i)
             try:
                 good = story.finish(i, say)
+            except brain.Tired as e: rest("claude", 1); note("Writer", "The Claude plan is used up for now. It goes on by itself.", i); print(f"{i}: {e}", flush=True); return      # nothing is wrong with the video
             except (Exception, SystemExit) as e:
                 good = False; (meme.WORK/i/"needs-you").touch(); print(f"{i}: {e}", flush=True)
             note("Checker", "The video is ready. It waits for your answer." if good else "The video is not good enough. It needs you.", i)
@@ -202,12 +239,15 @@ def work():
     try:
         todo = channels.active()
         k = datetime.date.today().toordinal() % max(1, len(todo))
-        for n in todo[k:]+todo[:k]:
+        def channel(n):
             r = subprocess.run([sys.executable, str(meme.HERE/"company.py"), "one"], env={**os.environ, "MEME_CHANNEL": n})
-            if r.returncode:
-                print(f"{n}: stopped with an error", flush=True)
-    finally:
-        NOW.unlink(missing_ok=True)
+            if r.returncode: print(f"{n}: stopped with an error", flush=True)
+        with concurrent.futures.ThreadPoolExecutor(TOGETHER) as pool: list(pool.map(channel, todo[k:]+todo[:k]))
+    finally: clear()
+
+
+def clear():
+    for f in HOME.glob("company-now*.json"): f.unlink(missing_ok=True)
 
 
 def tick():
@@ -228,13 +268,11 @@ def wake():
 def off(quiet=False):
     auto.ctl("bootout", f"gui/{os.getuid()}/{LABEL}")
     PLIST.unlink(missing_ok=True)
-    try:                                         # the team stops in the middle; finished clips are kept
-        pid = brain.read(NOW, {})["pid"]
-        if "company.py" in subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout:
-            os.killpg(os.getpgid(pid), signal.SIGTERM)
-    except (OSError, KeyError):
-        pass
-    NOW.unlink(missing_ok=True)
+    for x in state()["all"]:                     # the team stops in the middle; finished clips are kept
+        try:
+            if "company.py" in subprocess.run(["ps", "-o", "command=", "-p", str(x["pid"])], capture_output=True, text=True).stdout: os.killpg(os.getpgid(x["pid"]), signal.SIGTERM)
+        except OSError: pass
+    clear()
     if not quiet:
         print("The company is closed. Videos that are already with Buffer still go out at their time.")
 
@@ -268,7 +306,7 @@ def on():
 
 def status():
     s = state()
-    print("The company is "+("open" if s["open"] else "closed")+(f". {s['now']['who']}: {s['now']['what']}" if s["now"] else ". Nobody works right now."))
+    print("The company is "+("open" if s["open"] else "closed")+("".join(f"\n{x['channel']}: {x['who']}: {x['what']}" for x in s["all"]) or ". Nobody works right now."))
 
 
 if __name__ == "__main__":
