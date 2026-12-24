@@ -238,11 +238,14 @@ def own_ready():
 
 
 def own_ref(again=False):
-    """The recording that defines the voice. New words for how it sounds, or "another one", make a new voice."""
+    """The recording that defines the voice. New words for how it sounds, or "another one", make a new voice. The one before is put aside, never deleted.
+    A voice the owner chose has "locked" in its note: then only the owner's own "another one" changes it, never a changed text."""
     ref = SPOKEN/f"{meme.CHANNEL}.wav"; note, sound = ref.with_suffix(".json"), brand().get("sound") or "A calm narrator with a clear, warm voice"
     old = json.loads(note.read_text()) if note.exists() else {}
-    if again or old.get("sound") != sound:
-        SPOKEN.mkdir(parents=True, exist_ok=True); ref.unlink(missing_ok=True); old = {"seed": old.get("seed", 0)+1, "sound": sound}; note.write_text(json.dumps(old))
+    if again or old.get("sound") != sound and not (old.get("locked") and ref.exists()):
+        SPOKEN.mkdir(parents=True, exist_ok=True)
+        if ref.exists(): ref.replace(next(f for n in range(1, 10**6) if not (f := SPOKEN/f"{meme.CHANNEL}-before-{n}.wav").exists()))
+        old = {"seed": old.get("seed", 0)+1, "sound": sound}; note.write_text(json.dumps(old))
     return ref, old
 
 

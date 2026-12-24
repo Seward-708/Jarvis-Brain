@@ -113,7 +113,8 @@ for x in q["lines"]:
     V(); ok("a finished line is not spoken twice", len(jobs()) == 3)
     mine_["sound"] = "A young woman with a bright voice"; r2 = V(); ok("other words for the sound make a new voice", r2[0][0] != r[0][0] and "young woman" in jobs()[-1]["sound"], jobs()[-1])
     say_ = []; film.samples(say=say_.append); a = film.SPOKEN/"space-own.m4a"; ok("both voices can be compared by ear", a.exists() and (film.SPOKEN/"space-free.m4a").exists() and set(brands.sounds("space")) == {"free", "own"} and not list(film.SPOKEN.glob("new-*")), say_)
-    old = (film.SPOKEN/"space.wav").read_text(); film.samples(again=True, say=quiet); ok("another own voice on request", (film.SPOKEN/"space.wav").read_text() != old)
+    old = (film.SPOKEN/"space.wav").read_text(); film.samples(again=True, say=quiet); ok("another own voice on request", (film.SPOKEN/"space.wav").read_text() != old); ok("the voice before is put aside, not deleted", (film.SPOKEN/"space-before-2.wav").read_text() == old and (film.SPOKEN/"space-before-1.wav").exists())
+    note = film.SPOKEN/"space.json"; note.write_text(json.dumps({**json.loads(note.read_text()), "locked": True, "sound": "other words"})); old = (film.SPOKEN/"space.wav").read_text(); film.own_ref(); ok("a voice the owner chose stays when the words about it change", (film.SPOKEN/"space.wav").read_text() == old and json.loads(note.read_text())["locked"])
     (meme.QUEUE/"v.json").write_text(json.dumps({**F, "voice": "bm_george", "voice_wish": True})); n = len(jobs()); V(); ok("another voice for one film only stays possible", len(jobs()) == n)
     brands.kits, story.hear, film.listener = real_kits, real_hear, real_l; (meme.QUEUE/"v.json").unlink(); shutil.rmtree(meme.WORK/"v", ignore_errors=True)
     # the owner's own idea, made fast: one minute on a channel of long films
