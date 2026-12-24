@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Tests Channel Studio in a temporary copy: right data, buttons that do what they say, and nobody else can press them."""
-import http.client, json, os, re, shutil, subprocess, sys, tempfile, time
+import http.client, json, os, re, shutil, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 import film
-T = Path(tempfile.mkdtemp(prefix="watchtest_")); S = T/"studio/memes"; P = 8797
+T = Path(tempfile.mkdtemp(prefix="watchtest_")); S = T/"studio/memes"
+with socket.socket() as s: s.bind(("127.0.0.1", 0)); P = s.getsockname()[1]      # a free entrance, so that two copies can test at the same time
 shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", ".ownvoice", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", "hubble*"))
 for f in (S/"queue").glob("*.json"):              # only in this copy: the owner's own videos must not change the test
     if f.stem not in {"bank-account", "boss-walks-by", "friday-459", "job-interview", "last-day", "meeting", "quick-question"}: f.unlink()
