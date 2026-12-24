@@ -175,6 +175,13 @@ try:
             story.became("a thought", "a-film"); (meme.WORK/"a-film/dropped.txt").write_text("no"); out([a, story.idea("a thought", str)])''')
         ok("a thought whose video the owner threw away is a new wish", r == ["a-film", "b-film"], r)
 
+    @part("1 no message")
+    def _():
+        down("API Error: Connection error."); r = drive('''
+            brain.helper.tell = lambda t: 1/0; now = time.time(); brain.AWAY.parent.mkdir(exist_ok=True)
+            brain.write(brain.AWAY, {"told": [], "kind": "away", "since": now-4000, "text": "x", "until": None, "sure": now+60, "ends": now+9999}); out([fails(brain.ask, "q"), brain.read(brain.AWAY, {})["told"]])''')
+        ok("a message that can not be sent does not turn the waiting into a fault", r[0] and r[0][0] == "Away" and r[1] == ["away"], r)
+
     @part("49 lists")
     def _():
         x = {"a": 1}; replies([x, x], x, [x], [x, {"b": 2}], [x, x], [x, x], [x, x], ["no object"])

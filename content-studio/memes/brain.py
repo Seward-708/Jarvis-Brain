@@ -153,7 +153,7 @@ def news():
             write(AWAY, {**x, "told": x["told"]+[x["kind"]]})
         until = f" {again(Tired('', x['until']), 0)}" if x["until"] else " as soon as "+("there is room again" if x["kind"] == "plan" else "you are signed in" if x["kind"] == "login" else "it works again")
         helper.tell(f"{x['text'].rstrip('.')}. Nothing is lost: all work waits and goes on by itself{until}."+("" if x["kind"] == "login" else " You do not have to do anything."))
-    except OSError: pass
+    except Exception: pass                                     # a message that can not be sent must not turn the waiting into a fault
 
 
 def ask(prompt, tools="", timeout=600, cwd=None, many=False):
