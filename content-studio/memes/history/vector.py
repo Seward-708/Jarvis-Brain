@@ -1,5 +1,6 @@
 """Turns the cut picture of the soldier and his goose into lines, so that he stays sharp at every size and can change clothes.
-vector.py PARTS.npz OUT.json      PARTS.npz comes from parts.py"""
+vector.py PARTS.npz OUT.json      PARTS.npz comes from parts.py
+Only the goose (gbeak, gneck, gbody, gfeet) is still used from here. The man is drawn in film/cartoon.js, with real joints."""
 import json, sys
 import cv2, numpy as np
 P = np.load(sys.argv[1]); Z = 4; N = 1022
