@@ -148,7 +148,8 @@ def orphan():
 
 def full():
     b = Box("full"); (b.s/"brain.py").write_text((b.s/"brain.py").read_text()+"\n\n_write = write\ndef write(f, x):\n    if (meme.Path(os.environ['ACT'])/'full').exists() and f.name in ('jobs.json', 'line.json'): raise OSError(28, 'No space left on device')\n    _write(f, x)\n")
-    b.start(); b.ask(*FILMS); b.says("full", ""); b.says("film-0", "done"); one = until(lambda: b.made("film-1"), 8); (b.act/"full").unlink(); b.says("film-1", "done")
+    b.start(); b.ask(*FILMS); b.says("full", ""); b.says("film-0", "done"); one = until(lambda: b.made("film-1"), 8); (b.act/"full").unlink(); again = until(lambda: b.names() == ["film-1", "film-2"], 5); b.says("film-1", "done")
+    ok("as soon as there is room again, the saved line is written by itself", again, b.names())
     ok("the disk is full when a film ends: the next one starts, and the line is right again later", one and until(lambda: b.running("film-2"), 8) and b.names() == ["film-2"], (b.made(), b.names()))
 
 
@@ -182,15 +183,15 @@ def order():
     b.says("film-0", "done"); ok("and the line takes them in this order", until(lambda: b.running(W[0]), 8), b.line())
     r = Box("rule").inside("""
 now = datetime.datetime.now().astimezone(); D = lambda n: (now+datetime.timedelta(days=n)).isoformat(); days = {"today": D(.001), "tomorrow": D(1), "later": D(3), "far": D(30)}
-app.planned_day = lambda n, i: days.get(i); app.advance = lambda lane: None
+app.growth.due = lambda n, vs: days; app.advance = lambda lane: None
 for i in ("far", "by-hand", "later", "by-hand-2", "tomorrow", "today"): app.start("make", "history", i, ["story.py", "finish", i], i)
 line = lambda: [j["about"] for j in app.WAIT["make"]]
 out = [line()]
 for j in app.WAIT["make"]:
     if j["about"] == "by-hand-2": j["came"] = time.time()-3*86400
 app.start("make", "history", "today-2", ["story.py", "finish", "today-2"], "today"); out.append(line())
-def broken(n, i): raise KeyError("plan")
-app.planned_day = broken; app.start("make", "history", "x", ["story.py", "finish", "x"], "x"); out.append(len(line())); print(json.dumps(out))""")
+def broken(n, vs): raise KeyError("plan")
+app.growth.due = broken; app.start("make", "history", "x", ["story.py", "finish", "x"], "x"); out.append(len(line())); print(json.dumps(out))""")
     ok("a video without a day comes after today and tomorrow, before all that is later", r[0] == ["today", "tomorrow", "by-hand", "by-hand-2", "later", "far"] if isinstance(r, list) else 0, r)
     ok("it never waits for ever: asked for three days ago, it goes before today's", r[1][0] == "by-hand-2" if isinstance(r, list) else 0, r); ok("a plan that can not be read stops nothing", r[2] == 8 if isinstance(r, list) else 0, r)
 
@@ -233,6 +234,20 @@ def reasons():
 
 def kill_error():
     b = Box("perm", LAME="kill"); b.start(); b.ask("film-0"); j = b.row("film-0", "working"); a = b.do("stop", job=j["id"]); c = b.end(); ok("macOS does not let the app stop a job that has just ended: Stop answers well, and the end is clean", a["ok"] and c == 0 and not (b.work/"app.json").exists() and "Traceback" not in b.log(), (a, c, b.log()[-300:]))
+
+
+def full_log():
+    r = Box("log").inside("""
+import io
+class Full(io.StringIO):
+    def write(self, x): raise OSError(28, "No space left on device")
+def no(f, x): raise OSError(28, "No space left on device")
+import sys, builtins
+real, was = builtins.open, sys.stdout; app.brain.write = no
+builtins.open = lambda f, m="r", *a, **k: Full() if str(f).endswith("app.log") else real(f, m, *a, **k); sys.stdout = Full(); app.advance = lambda l: None; out = []
+try: app.start("make", "history", "x", ["story.py", "finish", "film-0"], "film-0"); app.stop(app.WAIT["make"][0]["id"]); out = ["fine", len(app.WAIT["make"]), app.DONE[0]["state"], app.LAST["unsaved"]]
+except OSError as e: out = [str(e)]
+sys.stdout = was; print(json.dumps(out))"""); ok("the disk is so full that not even the log takes a line: the buttons and the line work on", r == ["fine", 0, "stopped", True], r)
 
 
 def slept():
@@ -278,10 +293,12 @@ def early():
     b = Box("early"); (b.s/"home.py").write_text((b.s/"home.py").read_text()+"\n\ndef watch(): import sys; sys.modules['__main__'].start('make', 'history', 'at once', ['story.py', 'finish', 'film-2'], 'film-2')\n"); (b.s/"phone.py").write_text((b.s/"phone.py").read_text()+"\n\n_saved = saved\ndef saved(): time.sleep(.7); return _saved()\n")
     (b.work/"line.json").write_text(json.dumps([J("film-0", 999999), J("film-1")])); b.start(); until(lambda: b.made("film-0")); ok("a job that is asked for in the first moment does not push out the saved line", sorted(b.names()) == ["film-0", "film-1", "film-2"] and b.names()[0] == "film-0", b.names())
     b = Box("before"); (b.work/"line.json").write_text(json.dumps([{**J("film-0", 999999), "again": 2}])); b.start(); ok("the program from before counted every end as a crash: its numbers do not stop a film", until(lambda: b.running("film-0"), 8) and not b.row("film-0", "failed"), b.names())
+    b = Box("torn"); (b.work/"line.json").write_text('[{"lane": "make", "chan'); b.start(); ok("a saved line that is torn is kept aside, and the log says it", any(f.read_text() == '[{"lane": "make", "chan' for f in b.work.glob("line*")) and re.search(TIME+".*line.*could not be read", b.log()) and b.srv[-1].poll() is None, [f.name for f in b.work.glob("line*")])
+    b = Box("door"); (b.s/"phone.py").write_text((b.s/"phone.py").read_text()+"\n\nsaved = lambda: {'on': True}\n"); (b.s/"app.py").write_text((b.s/"app.py").read_text().replace("\ndef door_shut():", "\ndef door_open(): raise OSError(48, 'Address already in use')\n\n\ndef door_shut():", 1)); b.start(); ok("the door for the phone can not open: the app runs all the same", isinstance(b.get("/data"), dict) and b.srv[-1].poll() is None, b.log()[-300:])
     b = Box("gone")
     (b.work/"line.json").write_text(json.dumps([J("film-0", 999999), J("film-1")])); r = b.inside("""
-def dark(n, i): raise SystemExit("STOP: the plan can not be read")
-app.planned_day = dark; real = app.subprocess.run
+def dark(n, vs): raise SystemExit("STOP: the plan can not be read")
+app.growth.due = dark; real = app.subprocess.run
 def no(*a, **k): raise OSError(35, "Resource temporarily unavailable")
 app.subprocess.run = no; app.advance = lambda l: None; app.resume(); print(json.dumps([[j["about"] for j in app.WAIT["make"]], [j["about"] for j in json.loads(app.LINE.read_text())]]))"""); ok("a plan or a list of programs that can not be read loses nothing", r == [["film-0", "film-1"]]*2, r)
     r = b.inside("""
@@ -289,6 +306,27 @@ s, seen = [], []
 app.LINE.write_text(json.dumps([{"lane": "make", "channel": "history", "label": "film-0", "about": "film-0", "cmd": ["story.py", "finish", "film-0"], "tell": False, "again": 0, "pid": 0}]))
 p = app.subprocess.Popen(["sleep", "30"], start_new_session=True); app.LANES["make"] = {**app.job("make", "history", "film-1", ["story.py", "finish", "film-1"], "film-1"), "p": p, "state": "working"}; app.keep_line(); before = json.loads(app.LINE.read_text())
 app.stop(app.LANES["make"]["id"]); print(json.dumps([len(before), json.loads(app.LINE.read_text())]))"""); ok("a stopped film is out of the saved line at once, also when the app dies in that moment", r == [1, []], r)
+
+
+def looks():
+    r = Box("looks").inside("""
+import types
+prog, page, out = ["one"], [0], []
+app.program = lambda: prog[0]; app.marks = lambda files: page[0]; app.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0, stderr=""); app.RUNS = "old"
+def two(): app.look(); a = app.NEWER.is_set(); app.look(); return [a, app.NEWER.is_set()]
+out.append(two()); prog[0] = "two"; out.append(two()); page[0] = 1; out.append(two()); app.RUNS = "two"; page[0] = 2
+def gone(): raise FileNotFoundError("growth.js")
+real, app.shelf = app.shelf, gone; app.SHOWN.clear(); app.look(); app.look(); app.shelf = real; app.look(); out.append(len(app.SHOWN) > 5); print(json.dumps(out))""")
+    ok("files change again while a new program waits: it starts only after they are complete and tried again", isinstance(r, list) and r[:3] == [[False, True]]*3, r); ok("a page that is just being replaced ends nothing, and it is shown a moment later", isinstance(r, list) and r[3] is True, r)
+
+
+def many():
+    r = Box("many").inside("""
+due, seen = app.growth.due, []
+def count(n, vs): seen.append(n); return due(n, vs)
+app.growth.due = count; app.advance = lambda l: None
+for k in range(20): app.start("make", "history", str(k), ["story.py", "finish", "film-0", str(k)], "film-0")
+seen.clear(); app.plan_again(); a = len(seen); app.WAIT["make"].clear(); seen.clear(); app.resume(); print(json.dumps([a, len(seen), len(app.WAIT["make"])]))"""); ok("twenty films wait: the plan of their channel is made once, not twenty times", r == [1, 1, 20], r)
 
 
 def small():
@@ -303,7 +341,7 @@ except ValueError as e: out.append(str(e))
 print(json.dumps(out))"""); ok("the Mac can not start a job at this moment: it stays in the line", r[0] == [True, ["waiting"]] if isinstance(r, list) else 0, r); ok("a line that belongs to nobody any more is empty afterwards, so no server is started for it again and again", r[1] == [] if isinstance(r, list) else 0, r); ok("a press in the moment of the end is refused, not lost", "once more" in r[2] if isinstance(r, list) else 0, r)
 
 
-ALL = (restarts, shutdown, ended, crashes, orphan, full, taken_out, deaf, messages, awake, order, twins, slow, notes, heals, reasons, kill_error, slept, update, broken, stuck, early, small)
+ALL = (restarts, shutdown, ended, crashes, orphan, full, taken_out, deaf, messages, awake, order, twins, slow, notes, heals, reasons, kill_error, full_log, slept, update, broken, stuck, early, looks, many, small)
 def one(f):
     try: f()
     except Exception as e: ok(f.__name__, False, "".join(traceback.format_exception(e))[-600:])
