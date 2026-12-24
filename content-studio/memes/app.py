@@ -202,7 +202,7 @@ def day_of(j):
     """The planned day of its video, or nothing. It needs LOCK and the right channel. A plan that can not be read stops no work."""
     if j["lane"] != "make": return ""
     try: return planned_day(j["channel"], j["about"]) or ""
-    except Exception as e: print(f"plan of {j['channel']}: {type(e).__name__}: {e}", flush=True); return ""
+    except (Exception, SystemExit) as e: print(f"plan of {j['channel']}: {type(e).__name__}: {e}", flush=True); return ""
 
 
 def turn(j):
@@ -221,7 +221,7 @@ def plan_again():
     if len(WAIT["make"]) < 2 or not LOCK.acquire(timeout=20): return      # the app is busy: then the order stays as it is
     try:
         for j in list(WAIT["make"]): use(j["channel"]); j["due"] = day_of(j)
-    except SystemExit: pass                    # the channel was deleted a moment ago
+    except (Exception, SystemExit) as e: print(f"plan: {type(e).__name__}: {e}", flush=True)      # for example: the channel was deleted a moment ago
     finally: use(meme.CATS); LOCK.release()
     with JL: sort_line(); keep_line()
 
@@ -290,12 +290,15 @@ def hit(pid, how=signal.SIGTERM):
 
 def runs(pid, cmd):
     """Is this job still there? The number alone can belong to another program by now."""
-    s = subprocess.run(["ps", "-ww", "-o", "stat=", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
-    return bool(s) and s[0] != "Z" and f"{cmd[0]} {cmd[1]}" in s
+    for _ in range(9):
+        try: s = subprocess.run(["ps", "-ww", "-o", "stat=", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout.strip(); return bool(s) and s[0] != "Z" and " ".join(cmd[:2]) in s
+        except OSError: time.sleep(.2)         # the Mac has no room for another program at this moment
+    return False
 
 
 def resume():
-    """Goes on with the work that ran or waited when the app ended. An end on purpose counts for nothing. Work during which the app died three times stops, and the owner reads why."""
+    """Takes over the work that ran or waited when the app ended. An end on purpose counts for nothing. Work during which the app died three times stops, and the owner reads why.
+    This comes before the app can be reached: a button that is pressed before the line is read would write over it."""
     old, dead = [], []
     with LOCK, JL:
         for x in brain.read(LINE, []):
@@ -307,19 +310,29 @@ def resume():
                 j["came"] = x.get("came") or j["came"]
                 if pid or x.get("first"): j["first"] = True
                 if pid and runs(pid, cmd): old.append((pid, cmd)); j["old"] = pid
-                if j["again"] >= CRASHES: gives_up(j, "The app ended three times during this film."); dead.append(j); continue
-                if any(w["cmd"] == cmd and w["channel"] == n for w in WAIT[j["lane"]]): continue
-                use(n); j["due"] = day_of(j); WAIT[j["lane"]].append(j)
-            except (KeyError, IndexError, TypeError, ValueError, AttributeError, OSError) as e: print(f"Not started again: {type(e).__name__}: {e}", flush=True)
+            except (KeyError, IndexError, TypeError, ValueError, AttributeError) as e: print(f"Not started again: {type(e).__name__}: {e}", flush=True); continue      # no job at all
+            if j["again"] >= CRASHES: gives_up(j, "The app ended three times during this film."); dead.append(j); continue
+            if any(w["cmd"] == cmd and w["channel"] == n for w in WAIT[j["lane"]]): continue
+            try: use(n); j["due"] = day_of(j)
+            except (Exception, SystemExit) as e: print(f"{n}: {type(e).__name__}: {e}", flush=True)
+            WAIT[j["lane"]].append(j)
         use(meme.CATS); sort_line(); keep_line()
         for l in HOLD: HOLD[l] = float("inf")
-    for pid, _ in old: hit(pid)                # nobody listens to the old one any more. It must be gone first: as long as it holds the film, the new one would go away again
-    end = time.monotonic()+20
-    while old := [x for x in old if runs(*x)]:
-        if time.monotonic() > end: [hit(pid, signal.SIGKILL) for pid, _ in old]
-        time.sleep(.2)
-    for l in LANES: HOLD[l] = 0; advance(l)
-    for j in dead: threading.Thread(target=ready, args=(j,), daemon=True).start()      # a message can take a while
+    threading.Thread(target=go_on, args=(old, dead), daemon=True).start()
+
+
+def go_on(old, dead):
+    """Nobody listens to the old jobs any more. They must be gone before the line moves: as long as one of them holds its film, the new one would go away again."""
+    try:
+        for n in range(150):                   # half a minute at most
+            for pid, _ in old:
+                if n in (0, 100): hit(pid, signal.SIGKILL if n else signal.SIGTERM)
+            old = [x for x in old if runs(*x)]
+            if not old: break
+            time.sleep(.2)
+    finally:
+        for l in LANES: HOLD[l] = 0; advance(l)
+    for j in dead: ready(j)
 
 
 def follow(lane, j):
@@ -369,7 +382,7 @@ def stop(ident):
                     WAIT[lane].remove(j); over(j, "stopped", "Taken out of the line by you."); keep_line(); return log(f"Taken out of the line by the owner: {j['label']} ({j['channel']})")
             j = LANES[lane]
             if j and j["id"] == ident and j["p"].poll() is None:
-                j["state"], j["until"] = "stopping", time.monotonic()+60*PACE; hit(j["p"].pid); log(f"Stopped by the owner: {j['label']} ({j['channel']})")
+                j["state"], j["until"] = "stopping", time.monotonic()+60*PACE; hit(j["p"].pid); keep_line(); log(f"Stopped by the owner: {j['label']} ({j['channel']})")
 
 
 def jobs():
@@ -1085,7 +1098,8 @@ def stay(note, port):
     """The open window keeps the server awake, and brings it back when it ended: at the same address and with the same key, so the window goes on."""
     while True:
         time.sleep(20*PACE)
-        if not alive(note): serve(port)
+        try: alive(note) or serve(port)
+        except OSError as e: print(f"The server could not be started: {e}", flush=True)      # the next round tries it again
 
 
 def window(url):
@@ -1142,6 +1156,8 @@ if __name__ == "__main__":
     try:
         faulthandler.enable()                 # a crash inside Python leaves its place in the log
         if note.exists(): log("The server before this one was cut off: it crashed, or the Mac went off without warning")
+        try: resume()
+        except BaseException: ENDING.set(); raise      # not read to its end: then the saved line stays on disk as it is
         for f, x in ((stays, {"key": KEY}), (note, {"port": o.port, "key": KEY})):
             f.unlink(missing_ok=True)
             with os.fdopen(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h: json.dump(x, h)
@@ -1151,7 +1167,6 @@ if __name__ == "__main__":
         if phone.saved()["on"]:
             try: door_open(); DOOR["awake"] = phone.awake()
             except ValueError as e: print(e, flush=True)
-        resume()
         while True:
             time.sleep(5*PACE); look()
             for l in LANES:

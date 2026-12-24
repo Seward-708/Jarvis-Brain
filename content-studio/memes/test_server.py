@@ -271,6 +271,23 @@ def stuck():
     git(s, "remote", "set-url", "origin", "http://127.0.0.1:9/x.git"); a = b.do("update"); ok("no internet: it says so", not a["ok"] and "internet" in a["why"] and "fatal" not in a["why"], a)
 
 
+def early():
+    J = lambda i, pid=0: {"lane": "make", "channel": "history", "label": i, "about": i, "cmd": ["story.py", "finish", i], "tell": False, "again": 0, "pid": pid}
+    b = Box("early"); (b.s/"home.py").write_text((b.s/"home.py").read_text()+"\n\ndef watch(): import sys; sys.modules['__main__'].start('make', 'history', 'at once', ['story.py', 'finish', 'film-2'], 'film-2')\n"); (b.s/"phone.py").write_text((b.s/"phone.py").read_text()+"\n\n_saved = saved\ndef saved(): time.sleep(.7); return _saved()\n")
+    (b.work/"line.json").write_text(json.dumps([J("film-0", 999999), J("film-1")])); b.start(); until(lambda: b.made("film-0")); ok("a job that is asked for in the first moment does not push out the saved line", sorted(b.names()) == ["film-0", "film-1", "film-2"] and b.names()[0] == "film-0", b.names())
+    b = Box("gone")
+    (b.work/"line.json").write_text(json.dumps([J("film-0", 999999), J("film-1")])); r = b.inside("""
+def dark(n, i): raise SystemExit("STOP: the plan can not be read")
+app.planned_day = dark; real = app.subprocess.run
+def no(*a, **k): raise OSError(35, "Resource temporarily unavailable")
+app.subprocess.run = no; app.advance = lambda l: None; app.resume(); print(json.dumps([[j["about"] for j in app.WAIT["make"]], [j["about"] for j in json.loads(app.LINE.read_text())]]))"""); ok("a plan or a list of programs that can not be read loses nothing", r == [["film-0", "film-1"]]*2, r)
+    r = b.inside("""
+s, seen = [], []
+app.LINE.write_text(json.dumps([{"lane": "make", "channel": "history", "label": "film-0", "about": "film-0", "cmd": ["story.py", "finish", "film-0"], "tell": False, "again": 0, "pid": 0}]))
+p = app.subprocess.Popen(["sleep", "30"], start_new_session=True); app.LANES["make"] = {**app.job("make", "history", "film-1", ["story.py", "finish", "film-1"], "film-1"), "p": p, "state": "working"}; app.keep_line(); before = json.loads(app.LINE.read_text())
+app.stop(app.LANES["make"]["id"]); print(json.dumps([len(before), json.loads(app.LINE.read_text())]))"""); ok("a stopped film is out of the saved line at once, also when the app dies in that moment", r == [1, []], r)
+
+
 def small():
     r = Box("small").inside("""
 real, out = app.subprocess.Popen, []
@@ -283,7 +300,7 @@ except ValueError as e: out.append(str(e))
 print(json.dumps(out))"""); ok("the Mac can not start a job at this moment: it stays in the line", r[0] == [True, ["waiting"]] if isinstance(r, list) else 0, r); ok("a line that belongs to nobody any more is empty afterwards, so no server is started for it again and again", r[1] == [] if isinstance(r, list) else 0, r); ok("a press in the moment of the end is refused, not lost", "once more" in r[2] if isinstance(r, list) else 0, r)
 
 
-ALL = (restarts, shutdown, ended, crashes, orphan, full, taken_out, deaf, messages, awake, order, twins, slow, notes, heals, reasons, kill_error, slept, update, broken, stuck, small)
+ALL = (restarts, shutdown, ended, crashes, orphan, full, taken_out, deaf, messages, awake, order, twins, slow, notes, heals, reasons, kill_error, slept, update, broken, stuck, early, small)
 def one(f):
     try: f()
     except Exception as e: ok(f.__name__, False, "".join(traceback.format_exception(e))[-600:])
