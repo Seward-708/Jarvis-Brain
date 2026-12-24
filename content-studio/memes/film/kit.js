@@ -28,12 +28,15 @@ function text(s, x, y, how = {}) {
   const h = size * S * line, y0 = y - (rows.length - 1) * h / 2, wd = Math.max(...rows.map(q => g.measureText(q).width)), p = 14 * S, m = g.getTransform(), bx = at === "center" ? x - wd / 2 : at === "right" ? x - wd : x;
   if (late && (bx - p) * m.a + m.e < W / 2 && (bx + wd + p) * m.a + m.e > W / 2) { g.restore(); const a = g.globalAlpha; late.push(() => { g.save(); g.setTransform(m); g.globalAlpha = a; text(s, x, y, how); g.restore(); }); return rows.length * h; }
   if (back) { g.fillStyle = "rgba(5,10,22,.9)"; g.beginPath(); g.roundRect(bx - p, y0 - h / 2 - p * .4, wd + 2 * p, rows.length * h + p * .8, 6 * S); g.fill(); }
+  if (o * g.globalAlpha > .3) { const z = size * S * Math.hypot(m.a, m.b) / H; if (z > (letters.get(String(s)) || 0)) letters.set(String(s), z); }
   if (o * g.globalAlpha > .3) boxed.push([String(s), bx * m.a + m.e, (y0 - h * .36) * m.d + m.f, wd * m.a, ((rows.length - 1) * h + h * .72) * m.d]);
   if (!clean) { g.shadowColor = "rgba(4,9,20,.85)"; g.shadowBlur = 16 * S; } if (!clean) g.shadowOffsetY = 2 * S; g.fillStyle = color;
   rows.forEach((q, n) => g.fillText(q, x, y0 + n * h));
   g.restore();
   return rows.length * h;
 }
+/** like text, but y is the middle of the first line, and more lines grow down */
+const below = (s, x, y, how) => { face(how.size, how.w); let n = 1, r = ""; for (const p of String(s).split(/\s+/)) { const q = r ? r + " " + p : p; if (r && g.measureText(q).width > how.max) { n++; r = p; } else r = q; } text(s, x, y + (n - 1) / 2 * how.size * S * 1.18, how); };
 const wide = (s, size, w = 600) => { face(size, w); return g.measureText(s).width; };
 function line(x1, y1, x2, y2, c, w = 3, o = 1, dash) { if (o <= 0) return; g.save(); g.globalAlpha *= o; g.strokeStyle = c; g.lineWidth = w * S; g.lineCap = "round"; if (dash) g.setLineDash(dash.map(d => d * S)); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore(); }
 function dot(x, y, r, c, o = 1) { g.save(); g.globalAlpha *= clamp(o); g.fillStyle = c; g.beginPath(); g.arc(x, y, r * S, 0, 7); g.fill(); g.restore(); }
@@ -43,6 +46,7 @@ function backdrop(t) {
 }
 const STARS = (() => { const r = noise(7); return Array.from({ length: 260 }, () => [r(), r(), .4 + 1.5 * r() ** 3, .25 + .75 * r()]); })();
 function starry(t, o = 1) { g.fillStyle = "#050a16"; g.fillRect(0, 0, W, H); for (const [x, y, r, a] of STARS) dot(((x * W * 1.1 + t * 5 * r * S) % (W * 1.1)) - W * .05, y * H, r, "#dfeaff", a * o); }
+const LEAST = .022, high = n => tall ? Math.max(n, 43) : n;                    // smaller letters nobody can read on a phone: 2.2 percent of the height
 const LABEL = () => tall ? 48 : 38;                                            // a phone shows the upright picture small, so its labels are bigger
 function sideOf(x, dx, words) {                                              // left or right of the thing, where the words have room
   const need = Math.abs(dx) * S + 40 * S + wide(words, LABEL()), L = x > need, R = W - x > need; return dx >= 0 ? (R || !L ? 1 : -1) : (L || !R ? -1 : 1);
@@ -65,7 +69,7 @@ function mark(x, y, dx, dy, words, c, t, a, b, side) {                     // a 
 const MAT = { steel: [0x9ea8b8, 1, .27], brass: [0xc78a3c, 1, .27], silver: [0xc4d4ea, .85, .26], mirror: [0xe6eef8, 1, .07], gold: [0xe3a93c, 1, .22], copper: [0xb8693c, 1, .28], black: [0x0c0d10, .1, .8], dark: [0x1a2436, .4, .5],
   white: [0xe6e6e2, 0, .5], grey: [0x7d8797, .1, .6], glass: [0xa8dcff, 0, .04], orange: [0xc4602a, 0, .7], concrete: [0xa39c90, 0, .92], rock: [0x5c4c42, 0, .95], wood: [0x7a4e2c, 0, .7], water: [0x1c5a8a, .1, .5], earth: [0x2a5f9e, .05, .45], moon: [0x9a9791, 0, .95], skin: [0xd9a27e, 0, .6], cloth: [0x3d5a80, 0, .85], linen: [0xe8dfcc, 0, .95], paper: [0xefe6d2, 0, .8], plastic: [0xdcebfa, 0, .2] };
 const GLOW = { right: 0x8fd6ff, wrong: 0xff7a5c, light: 0xfff3d6, goldray: 0xf5c469 };
-let gl, boxed = [], warn = new Set();
+let gl, boxed = [], warn = new Set(), letters = new Map();                   // letters: how high the letters of every text were at most, as a part of the picture
 function renderer() {
   if (gl) return gl;
   gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -329,9 +333,26 @@ function pose(w, q, t, d) {
   w.at = on => { const p = w.spot(on).project(v); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   return [c, dist];
 }
+/** where the words of a measure stand. 0: as always, beside the line, over or under one from left to right. 1 right, 2 left, 3 over, 4 under: far enough from every part of the line */
+function beside(m, a, b, how) {
+  const wd = wide(m.text, 60, 700), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, run = Math.abs(b[0] - a[0]), rise = Math.abs(b[1] - a[1]), left = how ? how === 2 : m.side === "left";
+  if (how > 2) { const x = clamp(mx, wd / 2 + 40 * S, W - wd / 2 - 40 * S), at = u => mix(a[1], b[1], run ? clamp((u - a[0]) / (b[0] - a[0])) : 0), Y = run < 1 ? [a[1], b[1]] : [at(x - wd / 2 - 24 * S), at(x + wd / 2 + 24 * S)]; return [x, how === 3 ? Math.min(...Y) - 58 * S : Math.max(...Y) + 58 * S, "center"]; }
+  if (!how && run > rise) { const far = Math.max(58 * S + Math.min(wd, run) / 2 * rise / run, Math.abs(m.dy || 0) * S); return [clamp(mx, wd / 2 + 40 * S, W - wd / 2 - 40 * S), my + (m.dy > 0 ? far : -far), "center"]; }      // a line from left to right: the words stand over its middle, or under it
+  const lx = mx + (left ? -1 : 1) * (34 * S + (how ? 44 * S * Math.min(1, run / (rise || 1)) : 0)); return [left ? Math.max(lx, wd + 40 * S) : Math.min(lx, W - wd - 40 * S), my + (how ? 0 : m.dy || 0) * S, left ? "right" : "left"];
+}
+/** does a line go through a box? */
+function through(a, b, [l, o, r, u]) { let lo = 0, hi = 1; for (const [p, d, x, y] of [[a[0], b[0] - a[0], l, r], [a[1], b[1] - a[1], o, u]]) { if (Math.abs(d) < 1e-6) { if (p < x || p > y) return false; continue; } const k = [(x - p) / d, (y - p) / d].sort((x, y) => x - y); lo = Math.max(lo, k[0]); hi = Math.min(hi, k[1]); } return lo <= hi; }
+/** one place for the whole time of a measure: the usual one, or the first at which the line never runs through its own words and the picture does not cut them */
+function besides(q, d, w) {
+  return (q.dims || []).map(m => {
+    const from = Math.max(m.at, 0), to = Math.min(m.until ?? d, d), wd = wide(m.text, 60, 700), T = [0, .25, .5, .75, 1].map(k => { pose(w, q, mix(from, Math.max(from, to), k), d); return [w.at(m.a), w.at(m.b)]; });
+    const cost = how => T.reduce((sum, [a, b]) => { const [x, y, side] = beside(m, a, b, how), l = side === "center" ? x - wd / 2 : side === "right" ? x - wd : x, B = [l - 8 * S, y - 36 * S, l + wd + 8 * S, y + 36 * S]; return sum + (through(a, b, B) ? 100 : 0) + (B[0] < 10 * S || B[2] > W - 10 * S || B[1] < 20 * S || B[3] > H * (tall ? .74 : .97) ? 60 : 0); }, 0);
+    const all = [0, 1, 2, 3, 4].map(cost); return through(...T[2], [-1, -1, -1, -1]) || !all[0] || !all.some((c, i) => i && c < all[0] && c < 100) ? 0 : all.indexOf(Math.min(...all));
+  });
+}
 DRAW.scene = (t, d, q, box) => {
   if (!box.w) {                                                              // a label stays on one side, chosen for the middle of its time
-    box.w = build(q); box.w.sides = (q.labels || []).map(m => { const a = Math.max(m.at, 0), b = Math.min(m.until ?? d, d); pose(box.w, q, (a + Math.max(a, b)) / 2, d); return sideOf(box.w.at(m.on)[0], m.dx ?? 130, m.text); });
+    box.w = build(q); box.w.beside = besides(q, d, box.w); box.w.sides = (q.labels || []).map(m => { const a = Math.max(m.at, 0), b = Math.min(m.until ?? d, d); pose(box.w, q, (a + Math.max(a, b)) / 2, d); return sideOf(box.w.at(m.on)[0], m.dx ?? 130, m.text); });
   }
   const w = box.w; q.stars ? starry(t) : backdrop(t);
   const [c, dist] = pose(w, q, t, d), v = w.cam, at = w.at;
@@ -342,9 +363,7 @@ DRAW.scene = (t, d, q, box) => {
   w.sc.updateMatrixWorld(true); gl.setClearAlpha(0); gl.render(w.sc, v); g.drawImage(gl.domElement, 0, 0);
   for (const m of q.dims || []) { const o = vis(t, m.at, m.until); if (o <= 0) continue; const a = at(m.a), b = at(m.b), k = tw(t, m.at, .6, io), c1 = tone(m.tone); const e = [mix(a[0], b[0], k), mix(a[1], b[1], k)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * 14 * S, ny = (b[0] - a[0]) / l * 14 * S;
     line(...a, ...e, c1, 4, o); line(a[0] - nx, a[1] - ny, a[0] + nx, a[1] + ny, c1, 4, o); line(e[0] - nx, e[1] - ny, e[0] + nx, e[1] + ny, c1, 4, o);
-    const left = m.side === "left", wd = wide(m.text, 60, 700), my = (a[1] + b[1]) / 2, run = Math.abs(b[0] - a[0]), how = { size: 60, w: 700, color: c1, back: true, o: o * tw(t, m.at + .3, .4) };
-    if (run > Math.abs(b[1] - a[1])) { const far = Math.max(58 * S + Math.min(wd, run) / 2 * Math.abs(b[1] - a[1]) / run, Math.abs(m.dy || 0) * S); text(m.text, clamp((a[0] + b[0]) / 2, wd / 2 + 40 * S, W - wd / 2 - 40 * S), my + (m.dy > 0 ? far : -far), { ...how, at: "center" }); continue; }      // a line from left to right: the words stand over its middle, or under it
-    const lx = (a[0] + b[0]) / 2 + (left ? -34 : 34) * S; text(m.text, left ? Math.max(lx, wd + 40 * S) : Math.min(lx, W - wd - 40 * S), my + (m.dy || 0) * S, { ...how, at: left ? "right" : "left" }); }
+    const [x, y, side] = beside(m, a, b, w.beside[q.dims.indexOf(m)]); text(m.text, x, y, { size: 60, w: 700, color: c1, back: true, o: o * tw(t, m.at + .3, .4), at: side }); }
   (q.labels || []).forEach((m, i) => mark(...at(m.on), m.dx ?? 130, m.dy ?? -60, m.text, tone(m.tone), t, m.at, m.until, w.sides[i]));
 };
 
@@ -380,7 +399,7 @@ DRAW.share = (t, d, q) => {
   g.restore();
   for (let i = 0; i < n - 1 && i < k; i++) line(x + (i + 1) * s, y0, x + (i + 1) * s, mix(y0, y1, clamp(k - i)), "#071021", 2.5);
   if (lit > 0) { g.save(); g.globalAlpha = lit; g.shadowColor = "#4fc0ff"; g.shadowBlur = 26 * S; g.fillStyle = TONE.right; g.fillRect(x + pick * s, y0, Math.max(s, 3 * S), y1 - y0); g.restore(); }
-  if (tall) { text(q.whole, W / 2, H * .17, { at: "center", size: 46, o: tw(t, .3) }); text(q.big, W / 2, H * .67, { at: "center", size: 96, w: 700, color: TONE.right, o: lit }); text(q.small, W / 2, H * .72, { at: "center", o: lit }); }
+  if (tall) { text(q.whole, W / 2, H * .17, { at: "center", size: 46, o: tw(t, .3) }); text(q.big, W / 2, H * .67, { at: "center", size: 96, w: 700, color: TONE.right, o: lit }); text(q.small, W / 2, H * .72, { size: high(40), at: "center", o: lit }); }
   else { text(q.whole, x - 50 * S, H / 2, { at: "right", o: tw(t, .3), max: x - 90 * S }); text(q.big, x + w + 50 * S, H * .46, { size: 84, w: 700, color: TONE.right, o: lit }); text(q.small, x + w + 50 * S, H * .54, { o: lit, max: W - x - w - 80 * S }); }
 };
 // --- test stripes: straight = right shape, bent = wrong shape ---
@@ -393,7 +412,7 @@ DRAW.stripes = (t, d, q, box) => {
     for (let j = 0; j < N; j++) for (let m = 0; m < N; m++) { const u = (m + .5) / N * 2 - 1, v = (j + .5) / N * 2 - 1, z = u * u + v * v, r = Math.sqrt(z), p = (j * N + m) * 4; if (r > 1 || r < .16) continue; const I = .5 + .5 * Math.cos(6.2832 * (4.5 * v + bend * (6 * z * z - 6 * z + 1) + t * .22 + i * .31)), L = .05 + .95 * I ** 1.3; for (let a = 0; a < 3; a++) im.data[p + a] = col[a] * L; im.data[p + 3] = 255 * Math.min(1, (1 - r) * N / 3, (r - .16) * N / 3); }
     cx.putImageData(im, 0, 0); g.save(); g.globalAlpha = o; g.drawImage(c, x - big, y - big, big * 2, big * 2); g.restore();
     const lo = vis(t, k.at + .3) * (1 - .5 * aside);
-    if (tall) { text(k.name, x + big + 40 * S, y - 26 * S, { size: 40, color: tone(k.tone, "right"), o: lo, max: W - x - big - 130 * S }); text(k.says, x + big + 40 * S, y + 40 * S, { size: 32, w: 500, o: lo, max: W - x - big - 130 * S }); }
+    if (tall) { text(k.name, x + big + 40 * S, y - 26 * S, { size: high(40), color: tone(k.tone, "right"), o: lo, max: W - x - big - 130 * S }); below(k.says, x + big + 40 * S, y + 40 * S, { size: high(32), w: 500, o: lo, max: W - x - big - 130 * S }); }
     else { text(k.name, x, y + big + 60 * S, { at: "center", size: 42, color: tone(k.tone, "right"), o: lo }); text(k.says, x, y + big + 114 * S, { at: "center", size: 33, w: 500, o: lo, max: W / n - 30 * S }); }
   }); g.restore();
 };
@@ -402,21 +421,21 @@ DRAW.sizes = (t, d, q) => {
   backdrop(t); const m = Math.max(...q.items.map(i => i.value)), n = q.items.length, x = W * (tall ? .08 : .1), full = Math.min(W * (tall ? .84 : .74), ...q.items.map(i => (W * .93 - x - 40 * S - wide(i.label, 44, 700)) * m / i.value)), top = H * (tall ? .24 : .3), step = H * (tall ? .4 : .5) / Math.max(1, n - 1 || 1);
   closer(t, d); text(q.title, x, H * (tall ? .15 : .16), { size: 46, o: vis(t, -.5), max: W * .84 });
   q.items.forEach((i, k) => { const y = top + k * step, o = vis(t, i.at), w = full * i.value / m * tw(t, i.at + .1, i.for || 1.6, io), c = tone(i.tone, k ? "wrong" : "right"); if (o <= 0) return;
-    text(i.name, x, y - 44 * S, { size: 36, w: 500, o }); g.save(); g.globalAlpha = o; g.fillStyle = c; g.beginPath(); g.roundRect(x, y - 8 * S, Math.max(w, 3 * S), 46 * S, Math.min(4 * S, w / 2)); g.fill(); g.restore();
+    text(i.name, x, y - 44 * S, { size: high(36), w: 500, o }); g.save(); g.globalAlpha = o; g.fillStyle = c; g.beginPath(); g.roundRect(x, y - 8 * S, Math.max(w, 3 * S), 46 * S, Math.min(4 * S, w / 2)); g.fill(); g.restore();
     text(i.label, x + w + 24 * S, y + 15 * S, { size: 44, w: 700, color: c, o: tw(t, i.at + .5) }); }); g.restore();   // there is always room for the number after the bar
 };
 // --- a curve that is drawn while the voice explains it ---
 DRAW.graph = (t, d, q) => {
   backdrop(t); const x0 = W * (tall ? .12 : .14), x1 = W * (tall ? .92 : .8), y0 = H * (tall ? .62 : .8), y1 = H * (tall ? .26 : .2), a = q.x.range, b = q.y.range, X = v => mix(x0, x1, (v - a[0]) / (a[1] - a[0])), Y = v => mix(y0, y1, (v - b[0]) / (b[1] - b[0])), k = tw(t, 0, .8, io);
-  text(q.title, x0, y1 - 86 * S, { size: 46, o: vis(t, -.5), max: x1 - x0 }); line(x0, y0, mix(x0, x1, k), y0, TONE.soft, 3); line(x0, y0, x0, mix(y0, y1, k), TONE.soft, 3); text(q.x.name, x1, y0 + 46 * S, { size: 30, w: 500, color: TONE.soft, at: "right", o: k }); text(q.y.name, x0 + 18 * S, y1 - 22 * S, { size: 30, w: 500, color: TONE.soft, o: k });
-  for (const v of q.x.ticks || []) text(String(v), X(v), y0 + 46 * S, { size: 28, w: 500, color: TONE.soft, at: "center", o: X(v) < x1 - wide(q.x.name, 30) - 60 * S ? k : 0 });
-  for (const l of q.lines) { const c = tone(l.tone, "right"), P = l.pts.map(p => [X(p[0]), Y(p[1]), 0]), u = (l.even ? clamp : io)((t - l.at) / (l.for || 2)); if (u <= 0) continue; const p = cut(P, u); g.save(); g.strokeStyle = c; g.lineWidth = 7 * S; g.lineJoin = g.lineCap = "round"; if (l.dash) g.setLineDash([22 * S, 16 * S]); g.beginPath(); p.forEach(z => g.lineTo(z[0], z[1])); g.stroke(); g.restore(); const e = p.at(-1); dot(e[0], e[1], 10, c); text(l.name, e[0] + 26 * S, e[1] + (l.dy || 0) * S, { size: 36, color: c, o: tw(t, l.at + (l.for || 2) * .7), max: W - e[0] - 40 * S }); }
+  text(q.title, x0, y1 - (tall ? 110 : 86) * S, { size: 46, o: vis(t, -.5), max: x1 - x0 }); line(x0, y0, mix(x0, x1, k), y0, TONE.soft, 3); line(x0, y0, x0, mix(y0, y1, k), TONE.soft, 3); text(q.x.name, x1, y0 + (tall ? 112 : 46) * S, { size: high(30), w: 500, color: TONE.soft, at: "right", o: k }); text(q.y.name, x0 + 18 * S, y1 - (tall ? 32 : 22) * S, { size: high(30), w: 500, color: TONE.soft, o: k });
+  for (const v of q.x.ticks || []) text(String(v), X(v), y0 + 46 * S, { size: high(28), w: 500, color: TONE.soft, at: "center", o: tall || X(v) < x1 - wide(q.x.name, 30) - 60 * S ? k : 0 });
+  for (const l of q.lines) { const c = tone(l.tone, "right"), P = l.pts.map(p => [X(p[0]), Y(p[1]), 0]), u = (l.even ? clamp : io)((t - l.at) / (l.for || 2)); if (u <= 0) continue; const p = cut(P, u); g.save(); g.strokeStyle = c; g.lineWidth = 7 * S; g.lineJoin = g.lineCap = "round"; if (l.dash) g.setLineDash([22 * S, 16 * S]); g.beginPath(); p.forEach(z => g.lineTo(z[0], z[1])); g.stroke(); g.restore(); const e = p.at(-1); dot(e[0], e[1], 10, c); text(l.name, e[0] + 26 * S, e[1] + (l.dy || 0) * S, { size: high(36), color: c, o: tw(t, l.at + (l.for || 2) * .7), max: W - e[0] - 40 * S }); }
 };
 // --- dates on one line, at their true distance ---
 DRAW.time = (t, d, q) => {
   backdrop(t); const n = q.events.length, a = q.from, b = q.to, p = v => (v - a) / (b - a); let now = 0; for (const e of q.events) now = mix(now, p(e.when), tw(t, e.at - .3, .9, io));
   text(q.title, W * .08, H * .14, { size: 46, o: vis(t, -.5), max: W * .84 });
-  if (tall) { const x = W * .16, y0 = H * .22, y1 = H * .7; line(x, y0, x, y1, "#33507a", 5); line(x, y0, x, mix(y0, y1, now), TONE.right, 7); for (const e of q.events) { const y = mix(y0, y1, p(e.when)), o = vis(t, e.at); dot(x, y, 13 * tw(t, e.at, .4), tone(e.tone, "right"), o); text(e.label, x + 46 * S, y - 22 * S, { size: 42, w: 700, color: tone(e.tone, "right"), o }); text(e.text, x + 46 * S, y + 26 * S, { size: 32, w: 500, o, max: W * .72 }); } }
+  if (tall) { const x = W * .16, y0 = H * .22, y1 = H * .7; line(x, y0, x, y1, "#33507a", 5); line(x, y0, x, mix(y0, y1, now), TONE.right, 7); for (const e of q.events) { const y = mix(y0, y1, p(e.when)), o = vis(t, e.at); dot(x, y, 13 * tw(t, e.at, .4), tone(e.tone, "right"), o); text(e.label, x + 46 * S, y - 22 * S, { size: high(42), w: 700, color: tone(e.tone, "right"), o }); below(e.text, x + 46 * S, y + 28 * S, { size: high(32), w: 500, o, max: W * .72 }); } }
   else { const x0 = W * .08, x1 = W * .92, y = H * .54; line(x0, y, x1, y, "#33507a", 5); line(x0, y, mix(x0, x1, now), y, TONE.right, 7); q.events.forEach((e, i) => { const x = mix(x0, x1, p(e.when)), o = vis(t, e.at), up = i % 2 ? 1 : -1, len = 90 * S * tw(t, e.at, .4), w = 380 * S, side = x > W * .75 ? "right" : x < W * .25 ? "left" : "center"; line(x, y, x, y + up * len, tone(e.tone, "right"), 3, o); dot(x, y, 13 * tw(t, e.at, .4), tone(e.tone, "right"), o); text(e.label, x, y + up * 122 * S, { size: 44, w: 700, at: side, color: tone(e.tone, "right"), o }); text(e.text, x, y + up * (up > 0 ? 184 : 196) * S, { size: 32, w: 500, at: side, o, max: w }); }); }
 };
 // --- things that are checked one after another ---
@@ -424,7 +443,7 @@ DRAW.list = (t, d, q) => {
   backdrop(t); const n = q.items.length, x = W * (tall ? .08 : .2), y0 = H * (tall ? .28 : .34), s = Math.min(130 * S, H * (tall ? .4 : .5) / n); text(q.title, x, H * (tall ? .18 : .2), { size: 50, w: 700, o: vis(t, -.5), max: W * .84 });
   q.items.forEach((i, k) => { const y = y0 + k * s, o = vis(t, i.at), c = tone(i.tone || (i.ok ? "right" : "wrong")), u = tw(t, i.mark ?? i.at + .6, .45, io), r = 26 * S, X = x + r; if (o <= 0) return; g.save(); g.globalAlpha = o; g.strokeStyle = u > 0 ? c : TONE.soft; g.lineWidth = 4 * S; g.beginPath(); g.arc(X, y, r, 0, 7); g.stroke(); g.restore();
     const P = i.ok ? [[X - 11 * S, y + 1 * S, 0], [X - 3 * S, y + 10 * S, 0], [X + 13 * S, y - 10 * S, 0]] : null; if (u > 0) { if (P) { const p = cut(P, u); for (let z = 1; z < p.length; z++) line(p[z - 1][0], p[z - 1][1], p[z][0], p[z][1], c, 6); } else { line(X - 10 * S, y - 10 * S, mix(X - 10 * S, X + 10 * S, u), mix(y - 10 * S, y + 10 * S, u), c, 6); if (u > .5) line(X + 10 * S, y - 10 * S, mix(X + 10 * S, X - 10 * S, u * 2 - 1), mix(y - 10 * S, y + 10 * S, u * 2 - 1), c, 6); } }
-    text(i.text, x + 84 * S + 24 * S * (1 - tw(t, i.at)), y, { size: 42, o, max: W * (tall ? .78 : .66), color: u > 0 && !i.ok ? c : INK }); });
+    text(i.text, x + 84 * S + 24 * S * (1 - tw(t, i.at)), y, { size: high(42), o, max: W * (tall ? .78 : .66), color: u > 0 && !i.ok ? c : INK }); });
 };
 // --- one number that counts up ---
 DRAW.number = (t, d, q) => {
@@ -435,7 +454,7 @@ DRAW.number = (t, d, q) => {
 DRAW.quote = (t, d, q, box, sh) => {
   backdrop(t); const size = tall ? 58 : 64, max = W * (tall ? .84 : .68), x = W * (tall ? .08 : .16), words = q.text.split(/\s+/); face(size, 600); let cx = x, cy = 0; const L = 1.35 * size * S, P = words.map(w => { const n = g.measureText(w + " ").width; if (cx + n > x + max) { cx = x; cy += L; } const p = [cx, cy]; cx += n; return p; }), y = H * (tall ? .4 : .46) - cy / 2;
   line(x - 40 * S, y - 40 * S, x - 40 * S, mix(y - 40 * S, y + cy + 40 * S, tw(t, .1, .8, io)), TONE.gold, 6); const at = q.words || []; words.forEach((w, i) => text(w, x + P[i][0] - x, y + P[i][1], { size, o: .28 * tw(t, .2) + .72 * tw(t, at[i] ?? .2 + i * .22, .25) }));
-  text(q.who, x, y + cy + 100 * S, { size: 36, w: 500, color: TONE.gold, o: tw(t, .8), max });
+  text(q.who, x, y + cy + 100 * S, { size: high(36), w: 500, color: TONE.gold, o: tw(t, .8), max });
 };
 
 // --- our own opening and closing: a steel ring in two halves that do not meet exactly ---
@@ -570,11 +589,27 @@ function judge(sh) {                                                           /
     for (const [q, a, b, c, d] of boxed.slice(i + 1)) if (q !== s && x < a + c && a < x + w && y < b + d && b < y + h) warn.add(`"${s}" lies on "${q}"`);
   });
 }
+/** a title that lies on a bright or busy part of a wide picture gets the dark plate by itself. Decided once for its whole time, from the picture without words */
+function plates(sh, box, d) {
+  const [w0, l0, b0] = [new Set(warn), late, boxed], small = new OffscreenCanvas(120, 12), c = small.getContext("2d", { willReadFrequently: true }), light = p => p.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); late = null;
+  const got = sh.heads.map(h => {
+    const from = Math.max(h.at, 0) + .2, to = Math.max(from, Math.min(h.until ?? d, d) - .2), own = light(rgb(tone(h.tone))), wd = Math.min(W * .8, wide(h.text, 46)); let worst = 0;
+    for (const k of [0, .5, 1]) { const t = Math.min(mix(from, to, k), d - .05), P = sh.show.type === "scene" && sh.show.photo; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = "none"; DRAW[sh.show.type](t, d, { ...sh.show, labels: [], dims: [] }, box, sh); if (P) cover(t, d, P, box.photo);
+      c.drawImage(cv, 60 * S, 66 * S, wd, 48 * S, 0, 0, 120, 12); const D = c.getImageData(0, 0, 120, 12).data; let bad = 0; for (let i = 0; i < D.length; i += 4) { const b = light([D[i], D[i + 1], D[i + 2]]); if ((Math.max(own, b) + .05) / (Math.min(own, b) + .05) < 2.6) bad++; } worst = Math.max(worst, bad / 1440); }
+    return worst > .12;
+  });
+  warn = w0; late = l0; boxed = b0; return got;
+}
+const toonNote = sh => { let y = H * .13; for (const h of sh.heads || []) { face(84, 700); const n = Math.max(1, Math.ceil(g.measureText(h.text).width * 1.08 / (W * .88))); y = Math.max(y, H * .13 + (n * 47 + 14) * S + 40 * S); } return y; };
+/** where a note stands in an upright picture: under the title. film.py leaves out what every drawing says */
+function noteAt(sh) { if (isToon(sh)) return toonNote(sh); let y = H * .16; for (const h of sh.heads || []) { face(54); const n = Math.max(1, Math.ceil(g.measureText(h.text).width * 1.05 / (W * .88))); y = Math.max(y, H * .1 + n * 32 * S + 48 * S); } return y; }
 async function frame(sh, t) {
   boxed = [];
   const look = sh.colors || HOME; BACK = look.back; for (const k of ["right", "wrong", "gold"]) { TONE[k] = look[k]; if (k !== "gold") GLOW[k] = parseInt(look[k].slice(1), 16); } if (!sh.colors) GLOW.wrong = 0xff7a5c;
   if (!boxes.has(sh)) { const b = {}; boxes.set(sh, b); await READY[sh.show.type]?.(sh.show, b); }
   const box = boxes.get(sh), d = sh.dur, title = tall && !isToon(sh) ? (sh.heads || []).map(h => [h.at, h.until ?? 1e9, H * .1 - 38 * S, H * .1 + 38 * S, 1]) : []; kept = tall && !isToon(sh) && sh.subs?.length ? [...title, [-1e9, 1e9, H * .765 - 41 * S, H * .765 + 41 * S, -1]] : title;
+  if (tall && sh.note && !isToon(sh) && sh.show.type !== "photo") kept = [...kept, [-1e9, 1e9, noteAt(sh) - 34 * S, noteAt(sh) + 34 * S, 1]];
+  if (!tall && !box.plates && !isToon(sh) && sh.heads?.length && ["scene", "photo"].includes(sh.show.type)) { if (sh.show.type === "scene" && !box.w) DRAW.scene(0, d, sh.show, box, sh); box.plates = plates(sh, box, d); boxed = []; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = "none"; late = t >= sh.slip ? [] : null; const P = sh.show.type === "scene" && sh.show.photo, [from, to] = wiped(t, P), real = to - from > W / 2; if (from > 0 || to < W || !P) DRAW[sh.show.type](t, d, sh.show, box, sh); if (P) cover(t, d, P, box.photo); const words = late || []; late = null;
   if (t >= sh.slip) {                                                         // the moment of the mistake: the picture itself breaks
     const c = box.copy ||= new OffscreenCanvas(W, H), u = t - sh.slip, x = Math.round(W / 2), dy = 17 * S * spring(u); c.getContext("2d").drawImage(cv, 0, 0);
@@ -583,10 +618,10 @@ async function frame(sh, t) {
   const k = Math.max(sh.first ? 0 : 1 - tw(t, 0, .27), sh.last ? 0 : clamp((t - d + .2) / .2) ** 2);      // the cut hides inside a short push
   if (k > .01) { const c = box.copy ||= new OffscreenCanvas(W, H); c.getContext("2d").drawImage(cv, 0, 0); const z = 1 + (t > d / 2 ? .16 : .1) * k; g.filter = `blur(${14 * k * S}px) brightness(${1 + .25 * k})`; g.drawImage(c, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z); g.filter = "none"; }
   const toon = isToon(sh), say = (s, x, y, size, color, at, o, max) => { g.save(); g.translate(x, y); loud(s, size, color, at, o, max); g.restore(); };
-  for (const h of sh.heads || []) if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", back: tall, max: W * (tall ? .88 : .8) });
+  for (const h of sh.heads || []) if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", back: tall || !!box.plates?.[sh.heads.indexOf(h)], max: W * (tall ? .88 : .8) });
   if (sh.chapter) { const o = vis(t, .15, 3); text(sh.chapter, W - 60 * S, 90 * S, { size: 30, w: 500, color: TONE.gold, at: "right", back: true, o: tall ? 0 : o }); if (!tall && o > 0) { const L = 150 * S * tw(t, .3, .6), x = W - 60 * S, y = 122 * S; line(x - L, y + 5 * S, x, y + 5 * S, TONE.wrong, 3, o); line(x - 156 * S - L, y, x - 156 * S, y, TONE.right, 3, o); } }
   const note = real ? P.credit : sh.note; if (note && !tall) text(note, 60 * S, H - 48 * S, { size: 28, w: 500, color: "#c6d4e6", back: true, o: tw(t, sh.first ? .3 : 0, .3) });
-  if (note && tall && (real || sh.show.type === "photo")) text(note, W / 2, H * .16, { size: 36, w: 500, color: "#c6d4e6", back: true, at: "center", max: W * .9 });   // a real picture always names its maker
+  if (note && tall) text(note, W / 2, noteAt(sh), { size: 43, w: 500, color: "#c6d4e6", back: true, at: "center", max: W * .9 });   // a real picture always names its maker, and a drawing says what nobody knows
   if (tall) for (const c of sh.subs || []) if (t >= c.a && t < c.b) if (toon) say(c.text, W / 2, H * .795, 76, "#fff8ea", "center", 1, W * .84); else text(c.text, W / 2, H * .765, { size: 60, w: 700, at: "center", max: W * .86, back: true });
   if (t > .35 && t < d - .35) judge(sh);
   const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, toon ? "rgba(20,10,0,.16)" : "rgba(0,3,12,.45)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
@@ -599,6 +634,54 @@ async function frame(sh, t) {
 }
 function free(sh) { const b = boxes.get(sh); if (b?.w) b.w.sc.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); boxes.delete(sh); }
 
+// --- what the program measures before anybody looks at the test pictures. Only what is surely wrong: a measured fault always goes back ---
+const shownIn = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+function pointsOf(x, cam) {                                                      // some points of a thing: where they are in the picture of this camera (from -1 to 1), and in the world
+  const P = []; x.grp.traverse(o => { if (!o.isMesh || !shownIn(o) || o.material.opacity < .3) return; const a = o.geometry.attributes.position, step = Math.max(1, Math.floor(a.count / 160)); for (let i = 0; i < a.count; i += step) { const v = new T.Vector3().fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld), p = v.clone().project(cam); P.push([p.x, p.y, p.z < 1, v, o]); } }); return P;
+}
+const inPicture = p => p[2] && Math.abs(p[0]) < 1 && Math.abs(p[1]) < 1, solid = o => o.isMesh && shownIn(o) && o.material.opacity > .5;
+/** in an upright picture a thing that waits for its word must not be seen before. The wide picture shows less above and below, so there it is outside */
+function waiting(sh, w, d) {
+  const q = sh.show, wq = sh.wide?.type === "scene" ? sh.wide : null; if (!(q.moves || []).some(m => m.at > .5 && (m.pos || m.by))) return; const same = wq && JSON.stringify(wq) === JSON.stringify(q), w2 = !wq || same ? w : build(structuredClone(wq)), ray = new T.Raycaster();
+  const see = (v, qq, t) => { const [c] = pose(v, qq, t, d), cam = v.cam.clone(); if (wq) { cam.aspect = 16 / 9; cam.fov = 2 * Math.atan(12 / c.lens) * 180 / Math.PI; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); return cam; };
+  for (const x of w.all) {
+    const go = x.moves.filter(m => (m.pos || m.by) && m.at > .3).sort((a, b) => a.at - b.at)[0]; if (!go || go.at <= .5 || go.at > d - .3 || x.moves.some(m => m.swing || m.circle) || x.p.in && w.by[x.p.in].moves.some(m => m.at < go.at + go.for)) continue;
+    const t0 = go.at - .08, t1 = Math.min(d - .05, go.at + go.for), part = P => P.length ? P.filter(inPicture).length / P.length : 0;
+    if (wq) { const y = w2.by[x.p.id]; if (!y || part(pointsOf(y, see(w2, wq, t0))) > 0 || part(pointsOf(y, see(w2, wq, t1))) < .5) continue; }
+    else { pose(w, q, t1, d); if (part(pointsOf(x, w.cam)) < .98) continue; }
+    pose(w, q, t0, d); const P = pointsOf(x, w.cam), seen = P.filter(inPicture), k = part(P); if (k < .03 || !wq && k > .6) continue;
+    const ys = seen.map(p => p[1]); if (Math.max(...ys) - Math.min(...ys) < .015 || Math.max(...seen.map(p => p[0])) - Math.min(...seen.map(p => p[0])) < .02) continue;
+    const eye = w.cam.position, others = w.sc.children.flatMap(c => { const L = []; c.traverse(o => solid(o) && L.push(o)); return L; }); let free = 0, asked = 0;      // not hidden behind another thing
+    for (let i = 0; i < seen.length; i += Math.max(1, Math.floor(seen.length / 14))) { const v = seen[i][3], far = v.distanceTo(eye); ray.set(eye, v.clone().sub(eye).normalize()); ray.far = far * .995; asked++; const hit = ray.intersectObjects(others, false)[0]; let o = hit?.object; for (; o && o !== x.grp; o = o.parent); if (!hit || o) free++; }
+    if (free < asked * .25) continue;
+    warn.add(`"${x.p.id}" waits for its word ${wq ? "outside the wide picture, but the upright picture shows more above and below and one sees it there from the beginning" : "at the edge of the picture, and one sees a piece of it there from the beginning"}. Give it "fade": 0 and let it appear with its move, or let it wait farther away${wq ? ', in "tall"' : ""}`);
+  }
+  if (w2 !== w) w2.sc.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
+}
+/** nobody stands on open water or in the air */
+function feet(sh, w, d) {
+  const q = sh.show, seaOf = o => { for (; o; o = o.parent) { const x = w.all.find(x => x.grp === o); if (x) return x.p.mat === "water" && x.p.shape === "box" && Math.min(x.p.size[0], x.p.size[2]) >= 14 ? x : null; } }, down = new T.Raycaster();
+  for (const x of w.all) {
+    if (x.p.shape !== "person" || !["stand", "kneel"].includes(x.p.pose || "stand") || x.moves.some(m => m.swing || m.circle)) continue; let wet = 0, air = 0, n = 0;
+    for (const t of [.25, .5, .75, .95].map(k => k * d)) {
+      if (x.moves.some(m => (m.pos || m.by) && t > m.at - .05 && t < m.at + m.for + .05)) continue; pose(w, q, t, d); if (x.s.fade < .5 || !pointsOf(x, w.cam).some(inPicture)) continue; n++;
+      const h = (x.p.h || 1.75) * x.s.scale, foot = new T.Vector3().applyMatrix4(x.grp.matrixWorld), list = []; w.sc.traverse(o => { if (!solid(o)) return; for (let p = o; p; p = p.parent) if (w.all.some(y => y.grp === p && MAN[y.p.shape])) return; list.push(o); });
+      down.set(foot.clone().add(new T.Vector3(0, .3 * h, 0)), new T.Vector3(0, -1, 0)); down.far = 1e4; const [a, b] = down.intersectObjects(list.filter(o => o.material.type !== "ShadowMaterial" && o.material.type !== "MeshBasicMaterial" || seaOf(o)), false), ground = q.floor ?? -1e9;
+      if (a && seaOf(a.object) && Math.abs(foot.y - a.point.y) < .06 * h && !(b && a.point.y - b.point.y < .35 * h && !seaOf(b.object)) && a.point.y - ground > .35 * h) wet++;
+      if (!a && q.floor !== undefined && foot.y - q.floor > .3 * h) air++;
+    }
+    if (n && wet === n) warn.add(`"${x.p.id}" stands on open water. Put a boat, a pier or the shore under the feet`);
+    if (n && air === n) warn.add(`"${x.p.id}" stands on nothing, high over the floor. Put the feet on the floor or on a thing`);
+  }
+}
+async function more(sh) {
+  const box = boxes.get(sh), d = sh.dur, q = sh.show;
+  if (isToon(sh)) { const was = new Set(warn); for (let t = d - .08; t > .4 && [...letters.values()].some(z => z < LEAST); t -= .35) await frame(sh, t); warn = was; }      // a word that is small while it pops up, or far away at first, may be large at another moment
+  if (q.type === "stage") for (const x of TOON.wrong(q, d, sh, box)) warn.add(x);
+  if (q.type === "scene" && box.w) { feet(sh, box.w, d); if (tall) waiting(sh, box.w, d); }
+  for (const [s, z] of letters) if (z < LEAST) warn.add(`the words "${s}" are too small to read, ${(z * 100).toFixed(1)} percent of the height. Make the thing larger, go closer, or write them as a label`);
+}
+
 async function main() {
   const me = new URLSearchParams(location.search).get("me");
   await document.fonts.load(`600 40px ${FONT}`); await document.fonts.load(`700 40px ${FONT}`);
@@ -606,9 +689,10 @@ async function main() {
     const r = await fetch("next?me=" + me); if (r.status === 204) break;
     job = await r.json(); W = job.w; H = job.h; tall = H > W; S = tall ? W / 1080 : H / 1080;
     if (!cv || cv.width !== W || cv.height !== H) { cv = document.createElement("canvas"); cv.width = W; cv.height = H; document.body.replaceChildren(cv); g = cv.getContext("2d", { alpha: false }); gl?.setSize(W, H, false); }
-    warn = new Set();
+    warn = new Set(); letters = new Map();
     try {
       for (const f of job.frames) { await frame(job.shot, f / job.fps); const b = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .95)); const p = await fetch(`frame?job=${job.id}&f=${f}`, { method: "POST", body: b }); if (!p.ok) throw new Error("the frame was refused"); }
+      if (job.check) await more(job.shot);
       await fetch("done?job=" + job.id, { method: "POST", body: JSON.stringify([...warn]) });
     } catch (e) { await fetch("bad?job=" + job.id, { method: "POST", body: String(e?.stack || e).slice(0, 1500) }); }
     free(job.shot);

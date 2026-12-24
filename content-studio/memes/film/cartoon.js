@@ -6,7 +6,12 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) 
 const pop = u => u <= 0 ? 0 : 1 - Math.exp(-u * 11) * Math.cos(u * 24);         // comes quickly, goes a little too far, settles
 const paths = {};
 export async function load(kit) { K = kit; if (!PARTS) { PARTS = await (await fetch("cartoon/parts.json")).json(); for (const n in PARTS) paths[n] = PARTS[n].map(([c, d]) => [c, new Path2D(d)]); } }
-export async function loadMap(kit) { await load(kit); LAND ||= await (await fetch("cartoon/land.json")).json(); }
+export async function loadMap(kit) { await load(kit); LAND ||= (await (await fetch("cartoon/land.json")).json()).map(coast); }
+export function coast(r) {                                                       // a line that goes over the 180th meridian goes on there, and does not jump back around the whole world. Around the South Pole it is closed at the pole
+  const p = []; let add = 0; for (let i = 0; i < r.length; i += 2) { const d = i ? r[i] + add - p.at(-1)[0] : 0; if (Math.abs(d) > 18000) add -= 36000 * Math.sign(d); p.push([r[i] + add, r[i + 1]]); }
+  if (Math.abs(p.at(-1)[0] - p[0][0]) > 18000) { const pole = 9000 * Math.sign(p[0][1]), end = p[0][0] + 36000 * Math.sign(p.at(-1)[0] - p[0][0]); p.push([end, p[0][1]], [end, pole], [p[0][0], pole]); }
+  const x = p.map(a => a[0]), y = p.map(a => a[1]), min = a => a.reduce((m, v) => Math.min(m, v)), max = a => a.reduce((m, v) => Math.max(m, v)); return { p, a: min(x), o: max(x), e: min(y), f: max(y) };
+}
 function begin() { ({ g, W, H, S, tall } = K.now()); }
 const part = (n, swap = {}) => { for (const [c, p] of paths[n]) { g.fillStyle = swap[c] || C[c] || c; g.fill(p, "evenodd"); } };
 const at = (x, y, deg, f, sx = 1, sy = sx) => { g.save(); g.translate(x, y); g.rotate(deg * PI / 180); g.scale(sx, sy); f(); g.restore(); };
@@ -406,8 +411,9 @@ function bubble(b, a, t, c) {
   else { const k = Math.sign(mx) || 1, py = clamp(my, -h / 2 + 34 * S, h / 2 - 34 * S); q.moveTo(k * (w / 2 - 3 * S), py - 18 * S); q.lineTo(k * (w / 2 + 40 * S), py + 10 * S); q.lineTo(k * (w / 2 - 3 * S), py + 20 * S); }
   shape(q, null, 14 * S); shape(q, "#fffdf6", 0); g.shadowColor = "transparent"; K.plain(b.text, 0, 0, size, "#16120e", max); g.restore();
 }
+const LETTER = () => tall ? 43 : 38;                                             // the letters of a label: 2.2 percent of the height is the least one can read on a phone
 function mark(x, y, dx, dy, s, col, t, a, b) {                                   // a paper label with a line to the thing
-  const o = K.vis(t, a, b); if (o <= 0) return; const size = tall ? 40 : 38, w = K.wide(s, size, 700) + 44 * S, h = 66 * S, X = clamp(x + dx * S, w / 2 + 16 * S, W - w / 2 - 16 * S), Y = clamp(y + dy * S, h / 2 + 16 * S, H * (tall ? .74 : .97) - h / 2), k = pop(t - a) || .01;
+  const o = K.vis(t, a, b); if (o <= 0) return; const size = LETTER(), w = K.wide(s, size, 700) + 44 * S, h = 66 * S, X = clamp(x + dx * S, w / 2 + 16 * S, W - w / 2 - 16 * S), Y = clamp(y + dy * S, h / 2 + 16 * S, H * (tall ? .74 : .97) - h / 2), k = pop(t - a) || .01;
   g.save(); g.globalAlpha = o; ink([[x, y], [mix(x, X, clamp(k)), mix(y, Y, clamp(k))]], 7 * S, INK, false); shape(oval(x, y, 9 * S), col, 5 * S); g.translate(X, Y); g.scale(k, k); shape(box(-w / 2, -h / 2, w, h, 9 * S), "#fff8e6", 7 * S); K.plain(s, 0, 2 * S, size, "#1a140e", 0); g.restore();
 }
 // --- who stands where, without drawing it. The cameraman and the words need it before anything is drawn ---
@@ -427,8 +433,8 @@ function folk(q, t, b) {
   return all;
 }
 const rows = (s, size, max) => Math.max(1, Math.ceil(K.wide(s, size, 700) * 1.08 / max));
-const roofs = sh => (sh.heads || []).map(h => ({ a: h.at, b: h.until ?? 1e9, y: tall ? H * .13 + (rows(h.text, 84, W * .88) * 47 + 14) * S : 134 * S }));      // how far down a title comes
-const cloudOf = s => { const size = tall ? 42 : 40, max = (tall ? .52 : .3) * W, n = rows(s, size, max); return { size, max, w: Math.min(max, K.wide(s, size, 700)) + 56 * S, h: (n * size * 1.18 + 44) * S }; };                           // the size of a bubble
+const roofs = sh => (sh.heads || []).map(h => ({ a: h.at, b: h.until ?? 1e9, y: tall ? H * .13 + (rows(h.text, 84, W * .88) * 47 + 14) * S : 134 * S, r: tall ? W : Math.min(W * .8, K.wide(h.text, 60, 700)) + 80 * S }));      // how far down a title comes
+const cloudOf = s => { const size = tall ? 43 : 40, max = (tall ? .52 : .3) * W, n = rows(s, size, max); return { size, max, w: Math.min(max, K.wide(s, size, 700)) + 56 * S, h: (n * size * 1.18 + 44) * S }; };                           // the size of a bubble
 function framed(q, d, sh, b) {                                                   // the cameraman: whoever stands in the picture is whole at the sides, and his hat is under the title
   if (b.cam) return b.cam; const keys = [], top = roofs(sh); let v = { x: .5, y: .5, w: 1 };
   for (const [j, c] of (q.camera?.length ? q.camera : [{}]).entries()) { const w = clamp(c.w ?? v.w, .25, 1); v = { x: clamp(c.x ?? v.x, w / 2, 1 - w / 2), y: clamp(c.y ?? v.y, w / 2, 1 - w / 2), w }; keys.push({ ...v, at: j ? c.at : 0, for: j ? c.for || 1.2 : 0 }); }
@@ -459,7 +465,7 @@ function spots(q, d, sh, b) {                                                   
   if (b.spots) return b.spots; const out = b.spots = new Map(), T = [], top = roofs(sh), n = Math.max(4, Math.ceil(d / .2));
   for (let i = 0; i <= n; i++) { const t = d * i / n, v = view(q, t, b.cam), P = ([a, e, c, f]) => [(a - v.x * W) / v.w + W / 2, (e - v.y * H) / v.w + H / 2, (c - v.x * W) / v.w + W / 2, (f - v.y * H) / v.w + H / 2];
     T.push({ t, v, folk: folk(q, t, b).map(f => ({ id: f.c.id, i: f.i, c: f.c, tip: f.tip, face: P(f.face), head: P(f.head), body: P(f.body) })), where: Object.fromEntries((q.props || []).map(p => [p.id, lay(p, t)])), used: [], roof: Math.max(tall ? .12 * H : 0, ...top.filter(h => t >= h.a - .1 && t < h.b + .1).map(h => h.y)) }); }
-  const words_ = [...(q.bubbles || []).map(x => ({ x, bubble: 1, on: x.who, ...cloudOf(x.text) })), ...(q.labels || []).slice().sort((a, z) => a.at - z.at).map(x => ({ x, on: x.on, w: K.wide(x.text, tall ? 40 : 38, 700) + 44 * S, h: 66 * S }))];
+  const words_ = [...(q.bubbles || []).map(x => ({ x, bubble: 1, on: x.who, ...cloudOf(x.text) })), ...(q.labels || []).slice().sort((a, z) => a.at - z.at).map(x => ({ x, on: x.on, w: K.wide(x.text, LETTER(), 700) + 44 * S, h: 66 * S }))];
   for (const x of words_) {
     x.T = T.filter(m => m.t >= x.x.at - .1 && m.t <= (x.x.until ?? d) + .1).map(m => { const f = typeof x.on === "string" && m.folk.find(f => f.id === x.on && f.i === mid(f.c)), L = !f && (typeof x.on === "string" ? m.where[x.on] : under(x.on[0] * W, x.on[1] * H, m.where)), p = f ? f.tip : L && !(L.o < .05) ? L : null; return p && { m, own: f, x: (p.x - m.v.x * W) / m.v.w + W / 2, y: (p.y - m.v.y * H) / m.v.w + H / 2, u: (p.u || U()) / m.v.w, dir: p.dir || 1 }; }).filter(p => p && p.x > -30 * S && p.x < W + 30 * S && p.y > -30 * S && p.y < H); if (!x.T.length) continue;
     const wish = x.bubble ? null : [x.x.dx ?? 130, x.x.dy ?? -60], set = x.bubble ? talks : stands, first = set(x.T[0], x, wish), wx = (first[0] - x.T[0].x) / S, wy = (first[1] - x.T[0].y) / S;
@@ -513,18 +519,68 @@ export function stage(t, d, q, b, sh) {
   for (const l of q.labels || []) { const p = typeof l.on === "string" ? where[l.on]?.o > .05 && X(where[l.on]) : X(under(l.on[0] * W, l.on[1] * H, where)); if (p && p.x > -30 * S && p.x < W + 30 * S && p.y > -30 * S && p.y < H) mark(p.x, p.y, ...((at_ && at_.get(l)) || [l.dx ?? 130, l.dy ?? -60]), l.text, K.tone(l.tone), t, l.at, l.until); }
 }
 
+// --- faults of the stage that a program can measure. Only what is surely wrong: a measured fault always goes back to the Animator ---
+const WATER = { sea: 170, shore: 210, venice: 90 }, EDGE = { hills: 300, camp: 300, farm: 300, mountains: 420, ice: 420, dunes: 170, desert: 170, field: 200, forest: 200, wall: 270 };      // how high over the ground the water ends, and how high land can lie behind the people. Above it is only sky
+const SINKS = new Set("house tent table throne grave tree wheat bush post fence gun truck train cart wall sign fire barrel crate chest".split(" ")), FIRM = new Set([...SINKS, "ship", "block"]), LOW = new Set("barrel crate sack chest table cart bucket suitcase cat".split(" "));
+export function wrong(q, d, sh, b) {
+  begin(); ready(q); const found = new Set(), hit = new Map(), n = Math.max(6, Math.ceil(d / .25)), cam = framed(q, d, sh, b), z = S * (tall ? .95 : 1), G = GY(), water = WATER[q.place], open = q.place === "sea", props = q.props || [];
+  const busy = (c, t) => c.acts.some(a => t >= a.at - .02 && t < a.at + (a.for ?? { drop: .45, move: 1.4, pop: .5, fall: .6, build: 3, rise: 1, ride: 1.4 }[a.do] ?? .4) + .1 && a.do && a.do !== "shake"), count = (k, say) => { const x = hit.get(k) || { n: 0, say }; x.n++; hit.set(k, x); };
+  for (let i = 1; i < n; i++) {
+    const t = d * i / n, v = view(q, t, cam), sees = (l, o, r, u) => { const X = x => (x - v.x * W) / v.w + W / 2, Y = y => (y - v.y * H) / v.w + H / 2; return X(r) > 0 && X(l) < W && Y(u) > 0 && Y(o) < H * (tall ? .74 : 1); };
+    const lays = new Map(props.map(p => [p, lay(p, t)])), box_ = L => [L.X - L.half, L.y, L.X + L.half, L.Y];
+    const held = (X, Y, half, me) => props.some(p => { const L = lays.get(p); return p !== me && !SHOTS[p.what] && L.o > .3 && Math.abs(L.X - X) < L.half + half * .5 && Y > L.y - .06 * H && Y < L.Y + .06 * H; });      // something is there under him, or he is in it
+    const ends = Math.max(EDGE[q.place] || 26, water || 0) * z + 26 * S, sky = Y => PLACE[q.place]?.ground && Y < G - ends;
+    for (const f of folk(q, t, b)) {
+      const { c, s, u, i: k } = f; if (c.base || k !== mid(c) || c.who === "goose" || !f.still || s.y > 5 || s.o < .5 || busy(c, t) || !sees(...f.body)) continue; const X = (f.body[0] + f.body[2]) / 2, Y = spot(c, s, k, t).y0;
+      if (held(X, Y, 120 * u, null)) continue; if (open && !c.y) count(`w${c.id}`, `${c.id} stands on open water. Put him on a thing that floats ("on": the id of the ship), or use the place "shore"`); else if (c.y && sky(Y)) count(`a${c.id}`, `${c.id} stands in the sky, on nothing. Take "y" away, or put him on a thing with "on"`);
+    }
+    for (const p of props) {
+      const L = lays.get(p); if (p.base || L.o < .5 || L.z < .5 || busy(p, t) || !sees(...box_(L))) continue; const up = p.acts.some(a => a.do === "rise" && t >= a.at), Y = L.Y - (p.front ? 40 * S : 0);
+      if (p.what === "ship" && !up && PLACE[q.place]?.ground && Y < G - (water || 26) * z - 24 * S && !held(L.X, Y, L.half, p)) count(`s${p.id}`, `the ship ${p.id} hangs in the sky${water ? `, over the water. Its "y" is at most ${(water * z / H).toFixed(2)}${tall ? ' in the upright picture: give it "tall": {"y": ...}' : ""}` : `. Take its "y" away`}`);
+      else if (open && SINKS.has(p.what) && Y > G - 40 * S && !p.acts.some(a => ["drop", "move", "fall"].includes(a.do)) && !held(L.X, Y, L.half, p)) count(`w${p.id}`, `the ${p.what} ${p.id} stands on open water. Put it on the ship with "on", or use the place "shore"`);
+      else if (FIRM.has(p.what) && p.what !== "ship" && !up && !(PLACE[q.place]?.inside && p.what === "sign") && sky(Y) && !held(L.X, Y, L.half, p)) count(`a${p.id}`, `the ${p.what} ${p.id} hangs in the air, on nothing. Take its "y" away, or put it on a thing with "on"`);
+    }
+    const homes = props.filter(p => p.what === "house" && !p.base && !p.y && !p.acts.length).map(p => [p, lays.get(p)]).filter(([, L]) => L.o > .5 && sees(...box_(L)));
+    for (const [h, L] of homes) { const top = L.Y - L.y, say = (id, what) => count(`h${id}`, `the ${what} ${id} is higher than the house ${h.id}. Make the house larger (a man is as high as a house of "size" 2) or the ${what} smaller`);
+      for (const p of props) { const M = lays.get(p); if (LOW.has(p.what) && !p.base && !p.y && !p.front && M.o > .5 && !busy(p, t) && sees(...box_(M)) && M.Y - M.y > top * 1.03) say(p.id, p.what); }
+      for (const f of folk(q, t, b)) if (["sheep", "goose"].includes(f.c.who) && !f.c.base && !f.c.y && f.still && f.i === 0 && sees(...f.body) && f.body[3] - f.tip.y > top * 1.03) say(f.c.id, f.c.who); }
+  }
+  for (const x of hit.values()) if (x.n >= 2) found.add(x.say); return [...found];
+}
+
 // --- the map: real coasts, drawn as on old paper ---
+function globe(q, t) {                                                           // which part of the world one sees at this moment, and where a place lies in the picture
+  const v = { ...q.view }; for (const m of q.moves || []) if (t >= m.at) { const k = io((t - m.at) / (m.for || 1.6)); for (const n of ["lon", "lat", "span"]) v[n] = mix(v[n], m[n] ?? v[n], k); }
+  const z = W / v.span / (tall ? 1 : 1.6), c = Math.cos(v.lat * PI / 180), ky = z / c; return { v, ky, P: ([lo, la]) => [(lo - v.lon) * z + W / 2, (v.lat - la) * ky + H * (tall ? .46 : .5)] };
+}
+const near = (lo, by) => Math.abs(lo - by) <= 180 ? lo : lo - 360 * Math.round((lo - by) / 360), way = (pts, v) => { let by = v.lon; return pts.map(([lo, la]) => [by = near(lo, by), la]); };      // over the 180th meridian the short way
+const seenAt = ([x, y]) => x > 8 * S && x < W - 8 * S && y > 8 * S && y < H - 8 * S;     // a place outside the picture gets no name
+function walks(w, t, v, P) {                                                      // where the man on the map stands
+  const p = way(w.pts, v).map(P), k = clamp((t - w.at) / (w.for || 2)), n = p.length - 1, i = Math.min(n - 1, Math.floor(k * n)), a = p[i], e = p[i + 1] || a, u = k * n - i, z = (w.size || .3) * S;
+  return { k, z, dir: e[0] >= a[0] ? 1 : -1, x: clamp(mix(a[0], e[0], u), 190 * z, W - 190 * z), y: clamp(mix(a[1], e[1], u), Math.min(1060 * z, H - 20 * S), H - 20 * S) };
+}
+function names(q, d, sh, b) {                                                    // every name finds a place around its point where it covers no other name, no title, no point and not the man. What the writer wished stays, if it is free
+  if (b.names) return b.names; const out = b.names = new Map(), top = roofs(sh), n = Math.max(4, Math.ceil(d / .2)), all = (q.spots || []).filter(s => s.text), T = [];
+  for (let i = 0; i <= n; i++) { const t = d * i / n, { v, P } = globe(q, t), w = q.walker && t >= (q.walker.show ?? 0) && walks(q.walker, t, v, P);
+    T.push({ t, at: new Map((q.spots || []).filter(s => t >= s.at - .1 && t <= (s.until ?? d) + .1).map(s => [s, P([near(s.lon, v.lon), s.lat])]).filter(x => seenAt(x[1]))), man: w && [w.x - 170 * w.z, w.y - 985 * w.z, w.x + 170 * w.z, w.y], used: [], heads: top.filter(h => t >= h.a - .1 && t < h.b + .1).map(h => [0, 0, h.r, h.y]) }); }
+  for (const s of all.sort((a, z) => String(z.text).length - String(a.text).length || a.at - z.at)) {
+    const x = { w: K.wide(s.text, LETTER(), 700) + 44 * S, h: 66 * S }, mine = T.filter(m => m.at.has(s)).map(m => ({ m, x: m.at.get(s)[0], y: m.at.get(s)[1] })), wish = [s.dx ?? 90, s.dy ?? -50]; if (!mine.length) continue;
+    const cost = c => { let sum = 0; for (const p of mine) { const [X, Y] = stands(p, x, c), B = [X - x.w / 2, Y - x.h / 2, X + x.w / 2, Y + x.h / 2]; for (const e of p.m.heads) if (hits(B, e)) sum += 60; if (p.m.man && hits(B, p.m.man)) sum += 30; for (const e of p.m.used) if (hits(B, e, 8 * S)) sum += 100; for (const [o, [a, e]] of p.m.at) if (hits(B, [a, e, a, e], 13 * S)) sum += o === s ? 25 : 40; } return sum / mine.length; };
+    let best = wish, least = cost(wish); if (least >= 1) { const a = x.w / 2 / S + 34, e = 67; for (const r of [1, 1.7, 2.6, 3.8]) for (const [i, k] of [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]]) { const c = [i * (a + (r - 1) * 90), k * e * r], v = cost(c) + r * .3; if (v < least - .01) { least = v; best = c; } } }
+    out.set(s, best); for (const p of mine) { const [X, Y] = stands(p, x, best); p.m.used.push([X - x.w / 2, Y - x.h / 2, X + x.w / 2, Y + x.h / 2]); }
+  }
+  return out;
+}
 export function map(t, d, q, b, sh) {
-  begin(); let v = { ...q.view }; for (const m of q.moves || []) if (t >= m.at) { const k = io((t - m.at) / (m.for || 1.6)); for (const n of ["lon", "lat", "span"]) v[n] = mix(v[n], m[n] ?? v[n], k); }
-  const z = W / v.span / (tall ? 1 : 1.6), c = Math.cos(v.lat * PI / 180), kx = z, ky = z / c, P = ([lo, la]) => [(lo - v.lon) * kx + W / 2, (v.lat - la) * ky + H * (tall ? .46 : .5)], half = v.span * (tall ? .6 : .95), hl = H / ky * .6;
+  begin(); const { v, P, ky } = globe(q, t), names_ = names(q, d, sh, b), half = v.span * (tall ? .6 : .95), hl = H / ky * .6;
   g.fillStyle = "#8fb4bd"; g.fillRect(0, 0, W, H); for (let r = 0; r < 14; r++) for (let i = 0; i < 9; i++) { const x = i * 240 * S + (r % 2 ? 120 * S : 0) + 10 * S * Math.sin(t + r), y = r * (tall ? 150 : 90) * S; ink([[x, y], [x + 18 * S, y - 7 * S], [x + 36 * S, y]], 4 * S, "#a9c8cf"); }
-  const land = new Path2D(); for (const r of LAND) { let a = 1e9, o = -1e9, e = 1e9, f = -1e9; for (let i = 0; i < r.length; i += 2) { a = Math.min(a, r[i]); o = Math.max(o, r[i]); e = Math.min(e, r[i + 1]); f = Math.max(f, r[i + 1]); } if (o < (v.lon - half) * 100 || a > (v.lon + half) * 100 || f < (v.lat - hl * 1.3) * 100 || e > (v.lat + hl * 1.3) * 100) continue; for (let i = 0; i < r.length; i += 2) { const [x, y] = P([r[i] / 100, r[i + 1] / 100]); land[i ? "lineTo" : "moveTo"](x, y); } land.closePath(); }
+  const land = new Path2D(); for (const { p, a, o, e, f } of LAND) for (const u of [0, -36000, 36000]) { if (o + u < (v.lon - half) * 100 || a + u > (v.lon + half) * 100 || f < (v.lat - hl * 1.3) * 100 || e > (v.lat + hl * 1.3) * 100) continue; p.forEach((c, i) => { const [x, y] = P([(c[0] + u) / 100, c[1] / 100]); land[i ? "lineTo" : "moveTo"](x, y); }); land.closePath(); }
   g.save(); g.translate(7 * S, 9 * S); shape(land, "rgba(30,60,70,.35)", 0); g.restore(); shape(land, "#ead9ae", 9 * S, "#3b2f20");
-  for (const a of q.areas || []) { const k = K.tw(t, a.at, a.for || .7); if (k <= 0) continue; g.save(); g.clip(land); g.globalAlpha = .62 * k * (1 - clamp((t - (a.until ?? 1e9)) / .6)); shape(poly(a.pts.map(P)), K.tone(a.tone, "wrong"), 0); g.restore(); shape(land, null, 6 * S, "#3b2f20"); }
-  for (const l of q.lines || []) { if (t < l.at) continue; const p = l.pts.map(P), L = p.slice(1).map((a, i) => Math.hypot(a[0] - p[i][0], a[1] - p[i][1])), all = L.reduce((a, x) => a + x, 0); let left = all * io((t - l.at) / (l.for || 1.4)); const got = [p[0]]; L.forEach((x, i) => { if (left <= 0) return; const k = Math.min(1, left / x); got.push([mix(p[i][0], p[i + 1][0], k), mix(p[i][1], p[i + 1][1], k)]); left -= x; }); g.globalAlpha = 1 - clamp((t - (l.until ?? 1e9)) / .5); const col = K.tone(l.tone, "wrong");
+  for (const a of q.areas || []) { const k = K.tw(t, a.at, a.for || .7); if (k <= 0) continue; g.save(); g.clip(land); g.globalAlpha = .62 * k * (1 - clamp((t - (a.until ?? 1e9)) / .6)); shape(poly(way(a.pts, v).map(P)), K.tone(a.tone, "wrong"), 0); g.restore(); shape(land, null, 6 * S, "#3b2f20"); }
+  for (const l of q.lines || []) { if (t < l.at) continue; const p = way(l.pts, v).map(P), L = p.slice(1).map((a, i) => Math.hypot(a[0] - p[i][0], a[1] - p[i][1])), all = L.reduce((a, x) => a + x, 0); let left = all * io((t - l.at) / (l.for || 1.4)); const got = [p[0]]; L.forEach((x, i) => { if (left <= 0) return; const k = Math.min(1, left / x); got.push([mix(p[i][0], p[i + 1][0], k), mix(p[i][1], p[i + 1][1], k)]); left -= x; }); g.globalAlpha = 1 - clamp((t - (l.until ?? 1e9)) / .5); const col = K.tone(l.tone, "wrong");
     if (l.kind === "wall") { ink(got, 24 * S, INK, false); ink(got, 13 * S, l.turf ? "#8fb062" : "#d9d5c8", false); g.setLineDash([3 * S, 19 * S]); g.lineCap = "butt"; g.strokeStyle = INK; g.lineWidth = 24 * S; g.stroke(poly(got, false)); g.setLineDash([]); } else { ink(got, 15 * S, INK, false); ink(got, 8 * S, col, false); if (l.arrow !== false && got.length > 1) { const [a, z2] = got.slice(-2), an = Math.atan2(z2[1] - a[1], z2[0] - a[0]); at(z2[0], z2[1], an * 180 / PI, () => shape(poly([[26 * S, 0], [-20 * S, -24 * S], [-20 * S, 24 * S]]), col, 7 * S)); } } g.globalAlpha = 1; }
-  if (q.walker) { const w = q.walker, p = w.pts.map(P), k = clamp((t - w.at) / (w.for || 2)), n = p.length - 1, i = Math.min(n - 1, Math.floor(k * n)), a = p[i], e = p[i + 1] || a, u = k * n - i, x = mix(a[0], e[0], u), y = mix(a[1], e[1], u), dir = e[0] >= a[0] ? 1 : -1, s = state({ acts: [], face: w.face || "calm" }, t); if (k > 0 && k < 1) { s.go = "walk"; s.ph = t * 9; } s.dir = dir; const P0 = looks({ id: "w", who: "hero", wear: w.wear }); const z = (w.size || .3) * S; if (t >= (w.show ?? 0)) person({ acts: [] }, t, sh, q.talk !== false && !w.silent, P0, s, clamp(x, 190 * z, W - 190 * z), clamp(y, Math.min(1060 * z, H - 20 * S), H - 20 * S), z); }
-  for (const s of q.spots || []) { const [x, y] = P([s.lon, s.lat]), k = pop(t - s.at) * (1 - clamp((t - (s.until ?? 1e9)) / .3)); if (k <= 0) continue; at(x, y, 0, () => { shape(oval(0, 0, 13), K.tone(s.tone, "wrong"), 6); }, k * S); if (s.text) mark(x, y, s.dx ?? 90, s.dy ?? -50, s.text, K.tone(s.tone, "ink"), t, s.at, s.until); }
+  if (q.walker) { const w = q.walker, { k, z, x, y, dir } = walks(w, t, v, P), s = state({ acts: [], face: w.face || "calm" }, t); if (k > 0 && k < 1) { s.go = "walk"; s.ph = t * 9; } s.dir = dir; const P0 = looks({ id: "w", who: "hero", wear: w.wear }); if (t >= (w.show ?? 0)) person({ acts: [] }, t, sh, q.talk !== false && !w.silent, P0, s, x, y, z); }
+  for (const s of q.spots || []) { const [x, y] = P([near(s.lon, v.lon), s.lat]), k = pop(t - s.at) * (1 - clamp((t - (s.until ?? 1e9)) / .3)); if (k <= 0 || !seenAt([x, y])) continue; at(x, y, 0, () => { shape(oval(0, 0, 13), K.tone(s.tone, "wrong"), 6); }, k * S); if (s.text) mark(x, y, ...(names_.get(s) || [s.dx ?? 90, s.dy ?? -50]), String(s.text), K.tone(s.tone, "ink"), t, s.at, s.until); }
 }
 
 // --- our opening: he stands proud, the word LEAST is missing, then the goose comes ---

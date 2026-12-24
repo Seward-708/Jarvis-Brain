@@ -14,7 +14,7 @@
 A film is queue/ID.json with "kind": "film". film/WRITE.md says how it is written. Add --channel NAME for another channel.
 It never approves or posts anything.
 """
-import argparse, collections, contextlib, copy, hashlib, http.server, itertools, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
+import argparse, collections, contextlib, copy, hashlib, http.client, http.server, itertools, json, math, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 from pathlib import Path
 import brands, meme
 
@@ -22,6 +22,7 @@ KIT, VENV, FPS, BIG, TALL = meme.HERE/"film", meme.HERE/".film", 30, (1920, 1080
 VOICE_FILES = {"kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5", "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"}
 VOICE_FROM = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 PHOTO_HOSTS = ("images-assets.nasa.gov", "images-api.nasa.gov", "science.nasa.gov", "www.nasa.gov", "assets.science.nasa.gov", "upload.wikimedia.org", "ntrs.nasa.gov")
+ROOM = 10e9                            # so much of the disk stays free, or nothing is drawn
 BUSY = (429, 500, 502, 503, 504)      # a site says: not now
 CUES = ("at", "until", "cut", "lit", "mark", "aside", "bendAt", "textAt")
 SHAPES = {"group": (), "box": ("size",), "ball": ("r",), "cyl": ("r", "h"), "ring": ("r", "w"), "lathe": ("profile",), "dish": ("r", "depth", "thick"), "lens": ("r", "thick"), "tube": ("pts", "r"), "spring": ("r", "h", "w", "turns"), "strip": ("size",), "bag": ("size",), "person": (), "hand": ()}
@@ -50,12 +51,43 @@ for k, v in {"place": "field", "who": "emu", "wear": "digger farmer", "arm": "ai
              "what": "wheat bush post fence gun truck train newspaper suitcase medal feather pond puff bang"}.items(): STAGE[k] += v.split()
 
 
+class Broken(RuntimeError):
+    """One shot can not be planned or drawn, because a value in it is wrong. The Animator gets this shot back, the film goes on."""
+    def __init__(self, what, shot=None): self.shot = shot; super().__init__(what)
+
+
+WRONG = (TypeError, KeyError, ValueError, AttributeError, IndexError, ZeroDivisionError, OverflowError)      # what Python says when a value is of the wrong kind
+
+
+# The kind of every value that the drawing reads. n number, N more than 0, 1 to 2000 whole ones: i, c a CUE, s a word, t words or a number, 2 and 3 lists of so many numbers, h a hole, p a place, d a place or "down", o one or some words,
+# P2 and P3 a list of such points, T the points of a tube, l a list of numbers; [x] a list of these things, {x} one of them.
+KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
+    "shot": "heads:[head] note:t pause:n slip:c", "head": "text:t at:c until:c tone:s",
+    "scene": "parts:[part] moves:[move] camera:[eye] rays:[ray] labels:[label] dims:[dim] floor:n light:3 drift:n photo:{photo}",
+    "part": "id:s shape:s mat:s in:s with:s pos:3 turn:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n turns:n wall:n waves:n ripples:n span:2 off:2 band:2 sweep:2 profile:P2 pts:T copies:{copies} through:s open:o wear:s skin:s pose:s hair:s tone:s hat:s side:s right:p left:p look:p",
+    "copies": "n:i step:3 around:n start:n", "eye": "eye:3 look:3 lens:N at:c for:n",
+    "move": "part:s at:c for:n pos:3 by:3 turn:3 spin:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n circle:{circle} swing:{swing} right:d left:d look:p sound:s",
+    "circle": "r:N turns:n lift:n", "swing": "twist:n rise:n turn:3 by:3 every:N", "ray": "pts:P3 at:c until:c for:n r:N tone:s in:s", "label": "text:t at:c until:c dx:n dy:n tone:s", "dim": "text:t at:c until:c dy:n side:s tone:s",
+    "photo": "img:s then:s at:c until:c view:{seen} moves:[seen] marks:[ring] wipe:{wipe} blur:{blur}", "seen": "at:c for:n x:n y:n w:N", "ring": "at:c until:c x:n y:n r:N text:t dx:n dy:n tone:s", "wipe": "at:c for:N", "blur": "at:c for:N px:n",
+    "share": "n:i whole:t big:t small:t cut:c lit:c cutFor:N skin:s", "sizes": "title:t items:[size]", "size": "name:t value:n label:t at:c for:N tone:s", "graph": "title:t x:{axis} y:{axis} lines:[curve]", "axis": "name:t range:2 ticks:l", "curve": "name:t pts:P2 at:c for:N dy:n tone:s",
+    "time": "title:t from:n to:n events:[event]", "event": "when:n label:t text:t at:c until:c tone:s", "list": "title:t items:[item]", "item": "text:t at:c mark:c tone:s", "number": "value:n from:n decimals:n unit:t before:t text:t at:c for:N textAt:c tone:s", "quote": "text:s who:t", "stripes": "disks:[disk]", "disk": "name:t says:t bend:n bendAt:c at:c aside:c tone:s",
+    "stage": "place:s sky:s cast:[one] props:[prop] acts:[act] bubbles:[bubble] labels:[label] camera:[seen]", "one": "id:s who:s x:n y:n n:i spread:n size:N wear:s face:s arm:s hold:s carry:s look:s color:s hair:s on:s", "prop": "id:s what:s x:n y:n size:N n:i rows:i turn:n text:t look:s on:s driver:s",
+    "act": "who:s at:c do:s to:n y:n size:N for:n face:s arm:s look:s hold:s carry:s", "bubble": "who:s text:t at:c until:c",
+    "map": "view:{globe} moves:[globe] lines:[way] areas:[way] spots:[spot] walker:{walker}", "globe": "at:c for:N lon:n lat:n span:N", "way": "pts:P2 at:c until:c for:N tone:s kind:s", "spot": "lon:n lat:n text:t at:c until:c dx:n dy:n tone:s", "walker": "pts:P2 at:c for:N size:N wear:s face:s show:n"}.items()}
+MUST = {"size": "name value label", "item": "text", "globe_": "lon lat span", "axis": "name range"}      # without these the picture says nothing
+
+
 def is_film(m):
     return isinstance(m, dict) and m.get("kind") == "film"
 
 
 def shots(m):
     return [(c, s) for c in m["chapters"] for s in c["shots"]]
+
+
+def keep(f, t):
+    """A small file, whole or not at all: when the Mac goes off in this moment the old one is still there."""
+    tmp = f.with_name(f".{f.name}.{os.getpid()}"); tmp.write_text(t); tmp.replace(f)
 
 
 def flat(t):
@@ -78,15 +110,115 @@ def each_cue(x):
         for v in x: yield from each_cue(v)
 
 
+def number(v): return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def bare(x):
+    """Without what is left empty: null means the same as not written."""
+    return {k: bare(v) for k, v in x.items() if v is not None} if isinstance(x, dict) else [bare(v) for v in x] if isinstance(x, list) else x
+
+
+def kinds(x, what, name=""):
+    """Every value of the wrong kind: words where a number must stand, a number where a list must stand, and the other way round."""
+    row = lambda v, n: isinstance(v, list) and len(v) == n and all(map(number, v)); many = lambda v, n: isinstance(v, list) and len(v) > 1 and all(row(p, n) for p in v)
+    place = lambda v: row(v, 3) or isinstance(v, dict) and isinstance(v.get("part"), str) and ("off" not in v or row(v["off"], 3))
+    TEST = {"n": (number, "a number"), "N": (lambda v: number(v) and v > 0, "a number above 0"), "i": (lambda v: number(v) and v == int(v) and 1 <= v <= 2000, "a whole number from 1 to 2000"), "c": (lambda v: isinstance(v, str) and bool(v.strip()) or number(v), "a CUE: spoken words or seconds"),
+            "s": (lambda v: isinstance(v, str), "a word"), "t": (lambda v: isinstance(v, str) or number(v), "words"), "2": (lambda v: row(v, 2), "a list of 2 numbers"), "3": (lambda v: row(v, 3), "a list of 3 numbers"), "h": (lambda v: number(v) or row(v, 2), "a radius or [width, height]"),
+            "p": (place, "[x, y, z] or {\"part\": id, \"off\": [x, y, z]}"), "d": (lambda v: v == "down" or place(v), "[x, y, z], {\"part\": id} or \"down\""), "o": (lambda v: isinstance(v, str) or isinstance(v, list) and all(isinstance(z, str) for z in v), "a list of words"), "l": (lambda v: isinstance(v, list) and all(map(number, v)), "a list of numbers"),
+            "P2": (lambda v: many(v, 2), "a list of points, each one 2 numbers"), "P3": (lambda v: many(v, 3), "a list of points, each one 3 numbers"), "T": (lambda v: isinstance(v, list) and len(v) > 1 and all(row(p, 3) or isinstance(p, dict) for p in v), "a list of points, each one [x, y, z] or a point on a part")}
+    if not isinstance(x, dict): return [f"{name or what} must be an object {{...}}"]
+    who, bad = name or what, [f"{name or what} needs {k}" for k in MUST.get(what, "").split() if k not in x]
+    for k, how in KINDS[what].items():
+        if k not in x or (what, k) == ("part", "look") and x.get("shape") not in FOLK: continue
+        v = x[k]
+        if how[0] == "[":
+            if not isinstance(v, list): bad.append(f"{k} of {who} must be a list [...]"); continue
+            for n, z in enumerate(v): bad += kinds(z, how[1:-1], str(z.get("id") or f"{how[1:-1]} {n+1}") if isinstance(z, dict) else f"{how[1:-1]} {n+1}")
+        elif how[0] == "{": bad += kinds(v, how[1:-1], f"{k} of {who}")
+        elif not TEST[how][0](v) and not (how == "s" and v == "" ): bad.append(f"{k} of {who} must be {TEST[how][1]}, not {json.dumps(v, ensure_ascii=False)[:60]}")
+    return bad
+
+
+# --- the words on the pictures and the facts ---
+ONES = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split())}; TENS = {w: n*10 for n, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}; SCALE = {"hundred": 100, "thousand": 1000, "million": 10**6, "billion": 10**9}
+NTH = {**{w: n for n, w in enumerate("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth".split(), 1)}, **{w[:-1]+"ieth": n for w, n in TENS.items()}, **{w+"th": n for w, n in SCALE.items()}}
+PARTS = {"half": (.5, 2, 50), "quarter": (.25, 4, 25), "third": (3, 33), "once": (1,), "twice": (2,), "double": (2,), "dozen": (12,), "both": (2,), "pair": (2,), "oh": (0,), "a": (1,), "percent": ()}
+TITLES = {"prof", "professor", "dr", "doctor", "mr", "mrs", "ms", "sir", "lord", "lady", "king", "queen", "emperor", "general", "captain", "colonel", "major", "admiral", "president", "engineer", "bishop", "pope", "saint"}
+SMALL = set("a an and as at by for from in into is it its no not of off on or our the to too was with".split()); KNOWN = {"nasa", "ok", "usa", "uk", "us", "eu", "tv", "3d"}
+DIGITS = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def numbers(text):
+    """Every number in a text, written in digits or in words, also the way years are spoken: nineteen thirty three."""
+    out, row, text = set(), [], str(text).lower().replace("-", " ")
+    for g in re.finditer(DIGITS.pattern+r"(?:\s*(hundred|thousand|million|billion))?", text): v = float(re.match(DIGITS, g[0])[0].replace(",", "")); out |= {v, v*SCALE.get(g[1], 1)}
+    def value(w):
+        total = part = 0
+        for x in w:
+            if x in SCALE: part = max(1, part)*SCALE[x]; total, part = (total+part, 0) if SCALE[x] > 100 else (total, part)
+            else: part += ONES.get(x, TENS.get(x, NTH.get(x, 0)))
+        return total+part
+    def close():
+        w = [x for x in row if x != "and"]; row.clear(); w = w[:40]
+        for a in range(len(w)):
+            for b in range(a+1, min(len(w), a+9)+1):
+                q = w[a:b]
+                if "point" in q:                               # one point three, two point two million
+                    k = q.index("point"); big = SCALE.get(q[-1], 1); tail = "".join(str(value([x])) for x in q[k+1:len(q)-(big > 1)] if x != "point")
+                    if tail: out.add(float(f"{value(q[:k])}.{tail}")*big)
+                    continue
+                out.add(float(value(q)))
+                for k in range(1, len(q)):                     # nineteen | thirty three, nineteen | oh five
+                    l, r = value(q[:k]), value(q[k:])
+                    if 10 <= l < 100 and r < 100: out.add(float(l*100+r))
+    for x in re.findall(r"[a-z]+|[.,;:!?]", text):
+        if x in ONES or x in TENS or x in SCALE or x in NTH or row and x in ("and", "point", "oh", "o"): row.append("zero" if x in ("oh", "o") else x)
+        else: close()
+        if x in PARTS: out |= set(map(float, PARTS[x]))
+    close(); return out
+
+
+def unsaid(m, facts):
+    """Names, numbers and years in titles, labels, measures and notes that stand neither in the script nor in the facts. Nobody may invent them on a picture."""
+    text = json.dumps([{k: m.get(k) for k in ("caption", "title", "description", "logline", "sources")}, [c.get("title") for c in m["chapters"]], [[s.get("say"), s.get("spoken")] for _, s in shots(m)], [l for c in m["chapters"] for l in c.get("lines") or []], facts], ensure_ascii=False)
+    root = lambda w: re.sub(r"['’]?s$", "", w.lower().strip(".'’-")); every = re.findall(r"[^\W\d_][\w'’-]*", text); have = {root(z) for w in every for z in (w, *w.split("-"))}; names = {root(w) for w in every if w[0].isupper()}; count, bad = numbers(text), []
+    for n, (_, s) in enumerate(shots(m), 1):
+        seen = set()
+        for x in [s, stand(copy.deepcopy(s))]:
+            q = x["show"]; seen |= {str(z["text"]) for z in [*(x.get("heads") or []), *(q.get("labels") or []), *(q.get("dims") or []), *(q.get("marks") or []), *((q.get("photo") or {}).get("marks") or [])] if z.get("text")} | {str(x["note"]) for _ in [0] if x.get("note")}
+        for t in sorted(seen):
+            for g in re.finditer(DIGITS.pattern+r"(?:\s*(hundred|thousand|million|billion))?", t, re.I):
+                v = float(re.match(DIGITS, g[0])[0].replace(",", "")); scaled = v*SCALE.get((g[1] or "").lower(), 1)
+                if v <= 10 and (re.search(r"\b(step|try|part|no|number|test|day|chapter|phase|stage)\W*$", t[:g.start()], re.I) or t.strip(" .:)#") == g[0]): continue      # it only counts the pictures
+                if not {v, scaled} & count if scaled == v else scaled not in count and v not in count: bad.append(f"shot {n}: the words \"{t}\" say {g[0]}, but this number stands neither in the script nor in the facts. Write only what they say, or take it away")
+            for part in re.split(r"[.!?:]\s+(?=[A-Z0-9])(?<!Dr\.\s)(?<!Mr\.\s)(?<!Prof\.\s)", t):
+                w = re.findall(r"[^\W\d_][\w'’.-]*", part); big = [k for k, x in enumerate(w) if x[0].isupper()]; low = [x for k, x in enumerate(w) if k not in big and x.lower() not in SMALL]
+                if not big or len(w) > 1 and all(x.isupper() for x in w): continue
+                good = lambda x: root(x) in have or root(x) in KNOWN or all(root(z) in have for z in x.split("-")) or len(x.strip(".'’")) < 2 or root(x) in TITLES
+                after = {k for k in big if k and root(w[k-1]) in TITLES}; lost = [k for k in big if not good(w[k])]
+                whole = not low and len(big) > 1                 # Every Word Large: a full name, or only a way of writing
+                if whole: lost = [k for k in lost if k in after or len(lost) == len(big) or any(root(w[j]) in names and k-1 <= j <= k+1 for j in big if j != k)]
+                else: lost = [k for k in lost if k or k in after]                         # the first word of a line is always written large
+                if lost: bad.append(f"shot {n}: the words \"{t}\" name {w[lost[0]].strip('.')}, but this name stands neither in the script nor in the facts. Take it away, and write what is no name with a small first letter")
+    return bad
+
+
 # --- the script ---
-def check(m):
-    """What is missing or impossible. An incomplete film never reaches the owner or the renderer."""
+def check(m, facts=None):
+    """What is missing or impossible. An incomplete film never reaches the owner or the renderer. With the facts of the Researcher the words on the pictures are compared with them too."""
+    try: return check_(m, facts)
+    except WRONG as e: return [f"the script is not written correctly ({type(e).__name__}: {e})"]
+
+
+def check_(m, facts):
     bad = [f"no {k}" for k in ("caption", "title", "description", "logline") if not isinstance(m.get(k), str) or len(m[k].strip()) < 3]
     if "chapters" not in m: return bad                    # an idea that the owner chose; the script comes later
     if len(str(m.get("title"))) > 100: bad.append("the title is longer than 100 letters")
     ch = m.get("chapters")
     if not isinstance(ch, list) or not ch or any(not isinstance(c, dict) or not c.get("title") or not isinstance(c.get("shots"), list) or not c["shots"] for c in ch):
         return bad+["every chapter needs a title and shots"]
+    odd = [n for n, (_, s) in enumerate(shots(m), 1) if not isinstance(s, dict)]
+    if odd: return bad+[f"shot {n} is not written correctly: it must be an object with say, src and show" for n in odd]
     src = m.get("sources")
     if not isinstance(src, list) or not src or any(not isinstance(s, dict) or not s.get("title") or not str(s.get("url", "")).startswith("https://") for s in src):
         return bad+["the film has no list of sources with links"]
@@ -94,9 +226,10 @@ def check(m):
     if sum("slip" in s for _, s in shots(m)) > 1: bad.append("the picture may slip only once in a film, at the moment of the mistake")
     row, was = 0, ""
     for n, (_, s) in enumerate(shots(m), 1):
+        s = bare(s)
         for x in [s]+([stand(copy.deepcopy(s))] if '"tall"' in json.dumps(s) else []):      # the upright version has values of its own, and they must be right too
             try: new = [f"shot {n}: {b}" for b in check_shot(m, x, len(src))]
-            except (TypeError, KeyError, ValueError, AttributeError, IndexError) as e: new = [f"shot {n} is not written correctly ({type(e).__name__}: {e})"]
+            except WRONG as e: new = [f"shot {n} is not written correctly ({type(e).__name__}: {e})"]
             bad += [b for b in new if b not in bad]
         kind = s.get("show", {}).get("type") if isinstance(s.get("show"), dict) else ""
         row = row+1 if kind == was and kind not in ("scene", "stage") else 1; was = kind
@@ -106,9 +239,10 @@ def check(m):
         if {q.get("type") for q in every}-{"stage", "map"}: bad.append("this channel shows only stage and map pictures")
         if him < len(every)*.8: bad.append(f"the man of this channel is in only {him} of {len(every)} pictures; he belongs in almost every one")
     p = m.get("short")
-    if p and not (isinstance(p.get("shots"), list) and len(p["shots"]) == 2 and 1 <= p["shots"][0] <= p["shots"][1] <= len(shots(m)) and p.get("title") and p.get("description")): bad.append("the short needs shots [first, last], a title and a description")
+    if p and not (isinstance(p, dict) and isinstance(p.get("shots"), list) and len(p["shots"]) == 2 and all(type(x) is int for x in p["shots"]) and 1 <= p["shots"][0] <= p["shots"][1] <= len(shots(m)) and p.get("title") and p.get("description")): bad.append("the short needs shots [first, last], a title and a description")
     p = m.get("thumb")
-    if p and not (1 <= p.get("shot", 0) <= len(shots(m)) and p.get("words") and len(p["words"].split()) <= 5): bad.append("the thumbnail needs a shot and at most 5 words")
+    if p and not (isinstance(p, dict) and type(p.get("shot")) is int and 1 <= p["shot"] <= len(shots(m)) and isinstance(p.get("words"), str) and p["words"].strip() and len(p["words"].split()) <= 5): bad.append("the thumbnail needs a shot and at most 5 words")
+    if facts and not bad: bad += unsaid(m, facts)
     return bad
 
 
@@ -123,6 +257,7 @@ def check_shot(m, s, n_src):
     if re.search(r"\d", say) and not s.get("src"): bad.append("it says a number but names no source")
     if not isinstance(q, dict) or q.get("type") not in NEEDS: return bad+[f"the kind of picture must be one of: {', '.join(NEEDS)}"]
     bad += [f"{q['type']} needs {k}" for k in NEEDS[q["type"]] if q.get(k) in (None, "", [])]
+    bad += kinds(s, "shot")+kinds(q, q["type"], "the picture")+([] if q["type"] != "map" or not isinstance(q["view"], dict) else [f"the view needs {k}" for k in MUST["globe_"].split() if k not in q["view"]])
     if bad: return bad
     text = " ".join(flat(say))
     for x, k in each_cue([q, s.get("heads") or [], [{"at": s["slip"]}] if "slip" in s else []]):
@@ -270,7 +405,7 @@ def check_map(q):
 
 
 def place_ok(on, seen):
-    return isinstance(on, list) and len(on) == 3 or isinstance(on, dict) and on.get("part") in seen
+    return isinstance(on, list) and len(on) == 3 and all(map(number, on)) or isinstance(on, dict) and on.get("part") in seen and (on.get("off") is None or isinstance(on["off"], list) and len(on["off"]) == 3 and all(map(number, on["off"])))
 
 
 # --- voice ---
@@ -303,7 +438,7 @@ def voice(i, m, say=print):
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(4) as x:
             for o, w in zip(new, x.map(story.hear, new)):
-                if w is not None: o.with_suffix(".times").write_text(json.dumps(w))
+                if w is not None: keep(o.with_suffix(".times"), json.dumps(w))
     for o in rec:
         if o.with_suffix(".times").exists(): rec[o]["words"] = retime(rec[o]["words"], json.loads(o.with_suffix(".times").read_text()), rec[o]["dur"])
     return [(o, rec[o]) for o in out]
@@ -345,7 +480,7 @@ def own_ref(again=False):
     if again or old.get("sound") != sound and not (old.get("locked") and ref.exists()):
         SPOKEN.mkdir(parents=True, exist_ok=True)
         if ref.exists(): ref.replace(next(f for n in range(1, 10**6) if not (f := SPOKEN/f"{meme.CHANNEL}-before-{n}.wav").exists()))
-        old = {"seed": old.get("seed", 0)+1, "sound": sound}; note.write_text(json.dumps(old))
+        old = {"seed": old.get("seed", 0)+1, "sound": sound}; keep(note, json.dumps(old))
     return ref, old
 
 
@@ -383,8 +518,22 @@ def likeness(want, got):
     return difflib.SequenceMatcher(None, "".join(flat(want)), "".join(flat(got)), False).ratio()
 
 
+def height(f):
+    """How high a voice is, in Hertz: the middle of all places where it sounds. 0 when nothing sounds."""
+    import array
+    x = array.array("h"); raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-ac", "1", "-af", "highpass=f=60,lowpass=f=700", "-ar", "4000", "-f", "s16le", "-"], capture_output=True).stdout; x.frombytes(raw[:len(raw)//2*2]); n, got = 160, []
+    parts = [x[a:a+n+58] for a in range(0, len(x)-n-58, 240)]; power = [sum(v*v for v in p[:n]) for p in parts]; loud = sorted(power)[int(len(power)*.9)]*.06 if power else 0
+    for p, e in zip(parts, power):
+        if e <= max(loud, n*400): continue
+        r, tail = [], e
+        for k in range(1, 58): tail += p[n+k-1]**2-p[k-1]**2; r.append(sum(map(int.__mul__, p[:n], p[k:k+n]))/math.sqrt(e*max(tail, 1)))
+        top = max(r[8:]); k = next(k for k in range(8, len(r)) if r[k] >= .9*top and r[k] >= r[k-1] and (k+1 == len(r) or r[k] >= r[k+1]) or k+1 == len(r))      # the first high place: the later ones are the same wave twice
+        if top > .6 and k+1 < len(r): a, b, c = r[k-1:k+2]; got.append(4000/(k+1+(a-c)/(2*(a-2*b+c) or 1)))
+    return sorted(got)[len(got)//2] if len(got) > 3 else 0
+
+
 def own_voice(i, m, say=print):
-    """A made voice sometimes says a word wrong. Every line is listened to, and a wrong one is spoken again, at most three times."""
+    """A made voice sometimes says a word wrong, or speaks one line much higher than the others. Every line is listened to and measured, and a wrong one is spoken again, at most three times. The best one stays."""
     import story
     d, (ref, _) = meme.WORK/i/"voice", own_ref(); d.mkdir(parents=True, exist_ok=True)
     if not ref.exists(): ref = own_job([], say)
@@ -392,7 +541,7 @@ def own_voice(i, m, say=print):
     out = [d/(hashlib.sha256(f"{key}|{text(s)}|1".encode()).hexdigest()[:16]+".wav") for s in every]
     todo = {o: text(s) for o, s in zip(out, every) if not o.with_suffix(".json").exists() or not o.with_suffix(".good").exists()}
     if todo: say(f"Recording the voice: {len(todo)} pieces.")
-    best = {}
+    best, own = {}, height(ref) if todo else 0
     for turn in range(3):
         if not todo: break
         if turn: say(f"Recording the voice again: {len(todo)} pieces were not clear.")
@@ -402,13 +551,14 @@ def own_voice(i, m, say=print):
         for o, t in list(todo.items()):
             f = tries[o]; w = story.hear(f); q = json.loads(f.with_suffix(".json").read_text()); said = " ".join(x["word"] for x in w or [])
             mark = 1.0 if w is None or re.search(r"\d", said+t) and len(said) > len(t)*.4 else likeness(t, said)
-            if o not in best or mark > best[o][0]:
-                best[o] = (mark, f)
+            high = height(f) if own else 0; off = abs(high/own-1) if high else 0; rank = (mark >= .93, -off if mark >= .93 else mark)      # first the right words, then the height of the chosen voice
+            if o not in best or rank > best[o]:
+                best[o] = rank
                 f.replace(o); f.with_suffix(".json").unlink(); q["words"] = match(t, q["words"], w) if w else q["words"]
-                o.with_suffix(".json").write_text(json.dumps(q, ensure_ascii=False))
-                if w is not None: o.with_suffix(".heard").write_text(said)
+                keep(o.with_suffix(".json"), json.dumps(q, ensure_ascii=False))
+                if w is not None: keep(o.with_suffix(".heard"), said)
             else: f.unlink(); f.with_suffix(".json").unlink()
-            if mark >= .93: todo.pop(o); o.with_suffix(".good").touch()      # at once, so a stop costs no finished piece
+            if mark >= .93 and off <= .25: todo.pop(o); o.with_suffix(".good").touch()      # at once, so a stop costs no finished piece
     for o in out: o.with_suffix(".good").touch()              # what is still unclear after three times is stopped by the listening check of the whole film
     return [(o, json.loads(o.with_suffix(".json").read_text())) for o in out]
 
@@ -447,7 +597,7 @@ def when(v, words, total):
     t, plus = cue_words(v); want, have = flat(t), [(w, k) for k, x in enumerate(words) for w in flat(x[0])]
     for n in range(len(have)-len(want)+1):
         if [w for w, _ in have[n:n+len(want)]] == want: return max(0.0, words[have[n][1]][1]+plus)
-    raise RuntimeError(f"the voice never says '{t}'")
+    raise Broken(f"the voice never says '{t}'")
 
 
 def after_him(q):
@@ -469,11 +619,22 @@ FOR = {"moves": 1.4, "rays": 1.6, "camera": 2.5, "blur": 1.0, "wipe": .9}
 
 
 def plan(i, m, say=print):
-    """The exact time of everything, from the recorded words."""
+    """The exact time of everything, from the recorded words. A shot that can not be planned is named: only this one goes back."""
+    at = [None]
+    try: return timed(i, m, say, at)
+    except (Broken, *WRONG) as e:
+        if not at[0]: raise
+        raise Broken(f"shot {at[0]}: it can not be planned: {e}" if isinstance(e, Broken) else f"shot {at[0]}: it can not be planned, one value is of the wrong kind ({type(e).__name__}: {e})", at[0]) from e
+
+
+SCALED = "Drawing, not to scale"      # under every drawing of a wide film. In an upright one it stands in the text under the video: there it would cover the picture
+
+
+def timed(i, m, say, at):
     out, t = [], 0.0
     rec, every = voice(i, m, say), shots(m)
     for n, ((c, s), (wav, v)) in enumerate(zip(every, rec)):
-        lead = .45 if n == 0 else .3
+        at[0], begins, s = n+1, s is c["shots"][0], bare(s); lead = .45 if n == 0 else .3
         words = [[w, a+lead, b+lead] for w, a, b in v["words"]]
         dur = round((lead+v["dur"]+float(s.get("pause", .45))+(.9 if n == len(every)-1 else 0))*FPS)/FPS
         q, heads = copy.deepcopy(s["show"]), copy.deepcopy(s.get("heads") or [])
@@ -494,9 +655,9 @@ def plan(i, m, say=print):
         slip = {"slip": round(when(s["slip"], words, dur), 3)} if s.get("slip") is not None else {}
         if q["type"] == "quote":
             a, w = flat(q["text"]), [(z, x[1]) for x in words for z in flat(x[0])]; q["words"] = [next((b for z, b in w[k:] if z == y), .3+k*.25) for k, y in enumerate(a)] if len(a) == len(q["text"].split()) else []
-        note = s.get("note") or ("Drawing, not to scale" if q["type"] == "scene" else "Image: "+m["pictures"][q["img"]]["credit"] if q["type"] == "photo" else "")
+        note = s.get("note") or (SCALED if q["type"] == "scene" else "Image: "+m["pictures"][q["img"]]["credit"] if q["type"] == "photo" else "")
         out.append({"n": n+1, "at": round(t, 4), "dur": dur, "say": s["say"], "words": words, "wav": str(wav), "lead": lead, "show": q, "heads": heads, "note": note, "first": n == 0, "last": n == len(every)-1,
-                    "chapter": c["title"] if s is c["shots"][0] and n else "", "mood": c.get("mood", "calm"), **slip})
+                    "chapter": c["title"] if begins and n else "", "mood": c.get("mood", "calm"), **slip})
         t += dur
     return paint(out)
 
@@ -550,12 +711,18 @@ def reading(plan_):
 
 
 def subs(sh, most=4):
-    """Big words for the short, a few at a time."""
-    out, row = [], []
-    for w in sh["words"]:
-        row.append(w)
-        if len(row) == most or re.search(r"[.,!?;:]$", w[0]): out.append(row); row = []
-    if row: out.append(row)
+    """Big words for the short, a few at a time. A name and a date stay together (W. A. Jameson), and the rows of one phrase are about equally long, so no last word flashes by alone."""
+    parts, row, out = [], [], []; first = lambda w: re.fullmatch(r"([A-Z]\.)+|(Dr|Mr|Mrs|Ms|St|Prof)\.", w[0])      # belongs to the word after it
+    for k, w in enumerate(sh["words"]):
+        row.append(w); after = sh["words"][k+1][0] if k+1 < len(sh["words"]) else ""
+        if re.search(r"[.,!?;:]$", w[0]) and not first(w) and not (w[0][-1] == "," and re.fullmatch(r"\d{4}[.,!?;:]?", after)): parts.append(row); row = []
+    for p in [x for x in [*parts, row] if x]:
+        def cost(a, b):
+            z = p[b-1]; name = b < len(p) and p[b][0][:1].isupper() and z[0][:1].isupper() and p[b][0] != "I" and not (b == 1 and not re.search(r"[A-Z]\.$", z[0]))
+            return (z[2]-p[a][1])**2+99*(b-a > most)+(b < len(p))*(99*bool(first(z))+9*name+.5*(z[0].lower() in ("a", "an", "the", "of", "in", "on", "at", "to", "and", "or", "by", "with", "for", "from")))
+        best = {0: (0, [0])}                               # words used so far: how good, and where it is cut
+        for _ in range(-(-len(p)//most)): best = {b: min((c+cost(a, b), [*cuts, b]) for a, (c, cuts) in best.items() if a < b) for b in range(min(best)+1, len(p)+1)}
+        cuts = best[len(p)][1]; out += [p[a:b] for a, b in zip(cuts, cuts[1:])]
     return [{"a": r[0][1]-.05, "b": out[k+1][0][1]-.05 if k+1 < len(out) else min(sh["dur"], r[-1][2]+1.2), "text": " ".join(w[0] for w in r)} for k, r in enumerate(out)]
 
 
@@ -606,6 +773,16 @@ def stops_cleanly():
     finally: signal.signal(signal.SIGTERM, old)
 
 
+class Quiet(http.server.ThreadingHTTPServer):
+    """The browser that is closed in the middle of an answer is no error. A job must end with its own last line, not with this one."""
+    daemon_threads = True
+    def handle_error(self, request, address):
+        if not isinstance(sys.exc_info()[1], ConnectionError): super().handle_error(request, address)
+
+
+VALUE = re.compile(r"\s*(TypeError|RangeError|ReferenceError|SyntaxError|IndexSizeError)\b(?!.*Failed to fetch)")      # what the browser says when a value of the shot is wrong. No graphics chip or a full disk is not the fault of a shot
+
+
 class Studio:
     """A small server on this computer. The browser asks for work, draws the frames and sends them back; ffmpeg packs them."""
     def __init__(self, pics, jobs, sink, say):
@@ -637,7 +814,7 @@ class Studio:
             def do_POST(self):
                 b = self.rfile.read(int(self.headers.get("Content-Length") or 0)); p, q = self.path_(); j = me.open.get(q.get("job"))
                 if p == "bad":
-                    me.bad.append(f"shot {j[0]['shot']['n'] if j else '?'}: {b.decode(errors='replace')}"); return self.out(200)
+                    t = b.decode(errors="replace"); n = j[0]["shot"]["n"] if j else None; me.bad.append((f"shot {n or '?'}: {t}", n if type(n) is int and VALUE.match(t) else None)); return self.out(200)
                 if not p or not j: return self.out(404)
                 try:
                     if p == "frame": j[1](int(q["f"]), b)
@@ -647,9 +824,9 @@ class Studio:
                         me.say(f"Drawing: {me.done} of {me.all} pieces.") if me.done % max(1, me.all//50) == 0 else None
                     self.out(200)
                 except (OSError, RuntimeError, ValueError) as e:
-                    me.bad.append(str(e)); self.out(500)
+                    me.bad.append((str(e), None)); self.out(500)
 
-        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); self.srv.daemon_threads = True
+        self.srv = Quiet(("127.0.0.1", 0), H)
 
     def run(self, workers):
         if not self.jobs: return
@@ -664,13 +841,13 @@ class Studio:
                 ps.append(subprocess.Popen([browser(), "--headless=new", f"--user-data-dir={h}", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--mute-audio", "--use-mock-keychain", "--password-store=basic", "--disable-extensions", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-component-update", "--disable-sync",
                                             "--no-proxy-server", *(["--use-angle=metal"] if mac else ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]), f"http://127.0.0.1:{self.srv.server_port}/{self.key}/?me={k}", "--remote-debugging-port=0"],
                                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True))
-            seen, at = -1, time.time()
+            seen, at = -1, time.monotonic()                      # this clock stands still while a Mac sleeps: after a closed lid the drawing goes on
             while self.done < self.all and not self.bad:
                 time.sleep(.2)
                 if not held(): raise meme.Later("the drawing was stopped, because too little memory was free. The finished pieces are kept")
                 now = (self.done, sum(len(x[0].get("got", [])) for x in list(self.open.values())))
-                if now != seen: seen, at = now, time.time()
-                if time.time()-at > 240: raise RuntimeError("the drawing stopped moving")
+                if now != seen: seen, at = now, time.monotonic()
+                if time.monotonic()-at > 240: raise RuntimeError("the drawing stopped moving")
                 if all(p.poll() is not None for p in ps) and self.done < self.all: raise RuntimeError("the browser closed by itself")
         finally:
             for p in ps:
@@ -678,7 +855,10 @@ class Studio:
                 except (OSError, subprocess.TimeoutExpired): pass
             self.srv.shutdown(); self.srv.server_close()
             for h in homes: shutil.rmtree(h, ignore_errors=True)
-        if self.bad: raise RuntimeError("a picture could not be drawn: "+self.bad[0][:600])
+        if self.bad:
+            t, n = self.bad[0]
+            if n: raise Broken(f"shot {n}: it can not be drawn, one value in it is wrong: {t.split(': ', 1)[1]}"[:600], n)
+            raise RuntimeError("a picture could not be drawn: "+t[:600])
 
 
 def workers():
@@ -705,14 +885,14 @@ def pics(i):
     return meme.WORK/i/"pictures"
 
 
-def stills(i, want, size=BIG, say=lambda t: None):
-    """want: [(shot, second, file)]. Single pictures, for looking before rendering."""
+def stills(i, want, size=BIG, say=lambda t: None, check=True):
+    """want: [(shot, second, file)]. Single pictures, for looking before rendering. check: the page also measures the whole shot, and says what is surely wrong."""
     by = collections.defaultdict(list)
     for sh, t, f in want: by[id(sh)].append((sh, t, f))
     jobs = []
     for k, x in enumerate(by.values()):
         sh = x[0][0]; fr = {min(round(t*FPS), round(sh["dur"]*FPS)-1): f for _, t, f in x}
-        jobs.append({"id": f"s{k}", "shot": sh, "frames": sorted(fr), "fps": FPS, "w": size[0], "h": size[1], "to": {str(a): str(b) for a, b in fr.items()}})
+        jobs.append({"id": f"s{k}", "shot": sh, "frames": sorted(fr), "fps": FPS, "w": size[0], "h": size[1], "to": {str(a): str(b) for a, b in fr.items()}, "check": check})
     def sink(j):
         j["got"] = []
         def put(f, b):
@@ -744,6 +924,7 @@ def draw(i, plan_, size, out, say=print):
             part.rename(f)
         return put
     if jobs:
+        if shutil.disk_usage(seg).free < ROOM: raise meme.Later("The disk is almost full. Free 10 GB, then the film goes on by itself. Everything that is ready is kept")
         say(f"Drawing {sum(len(j['frames']) for j in jobs)} pictures.")
         try: Studio(pics(i), jobs, sink, say).run(workers())
         finally:
@@ -751,6 +932,12 @@ def draw(i, plan_, size, out, say=print):
     lst = out.with_suffix(".txt"); lst.write_text("".join(f"file '{f}'\n" for f in files))
     meme.ff("-f", "concat", "-safe", 0, "-i", lst, "-c", "copy", out); lst.unlink()
     return files
+
+
+def tidy(i, used):
+    """When a film is finished the pieces of its older versions go away. Without this the disk fills up."""
+    for f in (meme.WORK/i/"pieces").glob("*.mp4") if used else ():
+        if str(f) not in used: f.unlink(missing_ok=True)
 
 
 # --- sound ---
@@ -834,13 +1021,13 @@ def sound(i, plan_, out):
 # --- the whole film ---
 def render(i, plan_, size, out, say=print):
     d = meme.WORK/i; pic, snd = d/f"_{out.stem}_pic.mp4", d/f"_{out.stem}.wav"
-    draw(i, plan_, size, pic, say)
+    made = draw(i, plan_, size, pic, say)
     say("Making the music and the sounds.")
     info = sound(i, plan_, snd)
     part = out.with_name("joining.mp4")
     meme.ff("-i", pic, "-i", snd, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", part)
     part.replace(out); pic.unlink(); snd.unlink()
-    return info
+    return {**info, "pieces": {str(f) for f in made or ()}}
 
 
 def stand(x):
@@ -854,15 +1041,16 @@ def stand(x):
 
 def upright(m, plan_):
     """The shots of the Short, as they are drawn for phones."""
-    a, b = m["short"]["shots"]; return shift(plan_[a-1:b], True)
+    a, b = m["short"]["shots"]; return shift(plan_[a-1:b], True, len(plan_))
 
 
-def shift(plan_, short=False):
+def shift(plan_, short=False, whole=None):
     t, out = 0.0, []
     for k, s in enumerate(plan_):
         s = {**copy.deepcopy(s), "at": round(t, 4), "first": k == 0, "last": k == len(plan_)-1}
         if short:
-            stand([s["show"], s["heads"]]); s.update(subs=subs(s), chapter="")
+            if whole is None or len(plan_) < whole: s["wide"] = copy.deepcopy(s["show"])      # what the wide film shows at the same time: what waits outside of it must wait here too
+            stand([s["show"], s["heads"]]); s.update(subs=subs(s), chapter="", note="" if s.get("note") == SCALED else s.get("note", ""))
         out.append(s); t += s["dur"]
     return out
 
@@ -894,7 +1082,7 @@ def heard(i, plan_, say):
         if not f.exists():
             w = story.hear(s["wav"])
             if w is None: return None
-            f.write_text(" ".join(x["word"] for x in w))
+            keep(f, " ".join(x["word"] for x in w))
         a, b = "".join(flat(s["say"])), "".join(flat(f.read_text()))
         if not re.search(r"\d", f.read_text()) and difflib.SequenceMatcher(None, a, b).ratio() < .82: bad.append(f"shot {s['n']}: the script says '{s['say'][:70]}', we hear '{f.read_text()[:70]}'")
     return bad
@@ -961,7 +1149,7 @@ def hollow(i, plan_, only=(), tall=False, step=.2, least=.7):
                 t = .2+k*step
                 if P and P["at"]-.1 <= t <= (P.get("until") or 1e9)+.6: continue      # a photo covers the drawing
                 T.append(t); want += [(full, t, d/f"{s['n']}_{k}a.jpg"), (bare, t, d/f"{s['n']}_{k}b.jpg")]; look_.append((s, t, k))
-        if want: stills(i, want, size)
+        if want: stills(i, want, size, check=False)
         gone = collections.defaultdict(list)
         for s, t, k in look_:
             a, b = (Image.open(d/f"{s['n']}_{k}{x}.jpg").convert("L") for x in "ab"); h = ImageChops.difference(a, b).crop((0, 0, size[0], int(size[1]*part))).histogram()
@@ -991,12 +1179,16 @@ def shown(m):
 
 def load(u, say=print, waits=(3, 15, 60, 180)):
     """One photo from the web. The site says how long a program must wait, and a film does not stop for that. Very large files it gives only in its own ready-made size."""
+    u = urllib.parse.quote(u, safe=":/?#[]@!$&'()*+,;=%~")                                      # a name with other letters
     for w in (*waits, None):
         try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "personal-video-maker/1.0"}), timeout=90) as r: return r.read(80_000_001)
-        except OSError as e:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "personal-video-maker/1.0"}), timeout=90) as r:
+                b = r.read(80_000_001); full = str((getattr(r, "headers", None) or {}).get("Content-Length") or "")
+                if full.isdigit() and len(b) < min(int(full), 80_000_001): raise http.client.IncompleteRead(b[:0], int(full)-len(b))      # cut in the middle: Python does not say so by itself, and half a photo looks like a bad one
+                return b
+        except (OSError, http.client.HTTPException) as e:
             code, more = getattr(e, "code", None), str((getattr(e, "headers", None) or {}).get("Retry-After", "")); more = int(more) if more.isdigit() else 0
-            if w is None or code not in (None, *BUSY): raise
+            if w is None or code not in (None, *BUSY) or isinstance(e, http.client.InvalidURL): raise
             big = re.fullmatch(r"(https://upload\.wikimedia\.org/wikipedia/[\w-]+)/(\w/\w\w)/([^/?]+)", u)
             if code == 429 and more > 120 and big: tif = re.search(r"\.tiff?$", big[3], re.I); u = f"{big[1]}/thumb/{big[2]}/{big[3]}/{'lossy-page1-' if tif else ''}3840px-{big[3]}{'.jpg' if tif else ''}"
             else: w = max(w, min(more, 600))
@@ -1005,7 +1197,7 @@ def load(u, say=print, waits=(3, 15, 60, 180)):
 
 
 def pictures(i, m, say=print):
-    """The real photos of the film. Only from places whose pictures are free to use, and only pictures."""
+    """The real photos of the film. Only from places whose pictures are free to use, and only pictures. A busy site, no internet or a cut download only make the film wait."""
     from PIL import Image
     d = pics(i); d.mkdir(parents=True, exist_ok=True); lost, later, need, asked = {}, [], shown(m), False
     Image.MAX_IMAGE_PIXELS = 200_000_000
@@ -1018,8 +1210,8 @@ def pictures(i, m, say=print):
         if asked: time.sleep(2)                                # one after the other, with a breath between
         asked = True
         try: b = load(p["url"], say)
-        except OSError as e:
-            if getattr(e, "code", None) in (None, *BUSY): later.append(f"{n}: {e}")
+        except (OSError, http.client.HTTPException) as e:
+            if getattr(e, "code", None) in (None, *BUSY) and not isinstance(e, http.client.InvalidURL): later.append(f"{n}: {e}")
             else: lost[n] = str(e)
             continue
         tmp = d/f"_{n}"; tmp.write_bytes(b)
@@ -1032,7 +1224,7 @@ def pictures(i, m, say=print):
         finally: tmp.unlink(missing_ok=True)
         im.save(d/n, "JPEG", quality=94); say(f"Loaded picture {n}.")
     if lost: raise Unusable(lost)
-    if later: raise RuntimeError("pictures are missing. "+"; ".join(later)[:600])
+    if later: raise meme.Later("the site with the real photos does not answer at the moment. The film waits and goes on by itself, everything that is ready is kept. "+"; ".join(later)[:300])
 
 
 def texts(m, plan_):
@@ -1042,6 +1234,7 @@ def texts(m, plan_):
     body = m["description"].strip()+("\n\nCHAPTERS\n"+"\n".join(f"{mmss(t)} {n}" for t, n in marks) if len(marks) > 2 else "")
     body += "\n\nSOURCES\n"+"\n".join(f"{k}. {s['title']} {s['url']}" for k, s in enumerate(m["sources"], 1))
     cr = sorted({p["credit"] for n, p in (m.get("pictures") or {}).items() if n in shown(m)})
+    if any(s.get("note") == SCALED for s in plan_): body += "\n\nThe drawings are not to scale."
     body += "\n\nDrawings, animation, music and sounds are made by this channel. The voice is made by a computer."+(f" Pictures: {'; '.join(cr)}." if cr else "")
     def lines(s):                                          # one or two lone words join the line before them, or the line after
         got = subs(s, 9); k = 0
@@ -1130,21 +1323,22 @@ def make(i, say=print):
         say("Making the short.")
         q = upright(m, p)
         if sum(s["dur"] for s in q) > 175: raise RuntimeError("the short is longer than 3 minutes")
-        render(i, q, TALL, d/"short.mp4", say); bad += ["short: "+x for x in faults(d/"short.mp4", q, TALL)]
+        info["pieces"] = info.get("pieces", set()) | render(i, q, TALL, d/"short.mp4", say).get("pieces", set()); bad += ["short: "+x for x in faults(d/"short.mp4", q, TALL)]
     if m.get("thumb"):
         t = m["thumb"]; s = {**copy.deepcopy(p[t["shot"]-1]), "thumb": t["words"], "thumbTone": t.get("tone"), "first": True, "last": True, "heads": [], "note": "", "chapter": ""}
         s["show"]["labels"] = []
         if t.get("camera"): s["show"]["camera"] = t["camera"]
         if s["show"].get("parts"): s["show"]["parts"] = [x for x in s["show"]["parts"] if x.get("id") not in t.get("hide", [])]      # only a scene has parts
-        stills(i, [(s, float(t.get("at", s["dur"]*.6)), d/"thumbnail.jpg")])
+        stills(i, [(s, float(t.get("at", s["dur"]*.6)), d/"thumbnail.jpg")], check=False)
     body, srt = texts(m, whole)
-    (d/"description.txt").write_text(body); (d/"subtitles.srt").write_text(srt)
-    (d/"plan.json").write_text(json.dumps(whole, ensure_ascii=False))
+    keep(d/"description.txt", body); keep(d/"subtitles.srt", srt)
+    keep(d/"plan.json", json.dumps(whole, ensure_ascii=False))
     if bad: (d/"faults.txt").write_text("\n".join(bad)); raise RuntimeError("the finished film has faults: "+"; ".join(bad)[:600])
     (d/"faults.txt").unlink(missing_ok=True); (d/"approval.json").unlink(missing_ok=True); (d/"dropped.txt").unlink(missing_ok=True)
     (d/"film.mp4").replace(d/"final.mp4")
-    (d/"pick.json").write_text(json.dumps({"take": f"film, {len(p)} shots", "from": 0, "to": 0}))
-    (d/"joined.txt").write_text(words_of(i))
+    keep(d/"pick.json", json.dumps({"take": f"film, {len(p)} shots", "from": 0, "to": 0}))
+    keep(d/"joined.txt", words_of(i))
+    tidy(i, info.get("pieces"))
     say("The film is ready. It waits for you.")
     return True
 
@@ -1198,7 +1392,8 @@ if __name__ == "__main__":
     for k in ("check", "make", "pictures", "look", "part"):
         x = s.add_parser(k); x.add_argument("id")
         if k == "look": x.add_argument("shots", nargs="*", type=int)
-        if k == "part": x.add_argument("a", type=int); x.add_argument("b", type=int); x.add_argument("--tall", action="store_true")
+        if k == "part": x.add_argument("a", type=int); x.add_argument("b", type=int)
+        if k in ("look", "part"): x.add_argument("--tall", action="store_true", help="upright, as on a phone")
     o = a.parse_args(); say = lambda t: print(t, flush=True)
     try:
         if o.cmd == "setup": (setup_own if o.own else setup)(say); sys.exit()
@@ -1210,7 +1405,7 @@ if __name__ == "__main__":
             b = check(m); print("\n".join("FIX   "+x for x in b) or f"The script is complete: {len(m['chapters'])} chapters, {len(shots(m))} shots, {sum(len(s['say'].split()) for _, s in shots(m))} words."); sys.exit(bool(b))
         if check(m): meme.die("; ".join(check(m))[:900])
         if o.cmd == "pictures": pictures(o.id, m, say)
-        elif o.cmd == "look": pictures(o.id, m, say); f, w = sheet(o.id, plan(o.id, m, say), o.shots, lambda t: None); print("\n".join([*(f"FIX   {x}" for x in w), *map(str, f)]))
+        elif o.cmd == "look": pictures(o.id, m, say); p = plan(o.id, m, say); f, w = sheet(o.id, shift(p, True) if o.tall else p, o.shots, lambda t: None, o.tall); print("\n".join([*(f"FIX   {x}" for x in w), *map(str, f)]))
         elif o.cmd == "part":
             pictures(o.id, m, say); q = shift(plan(o.id, m, say)[o.a-1:o.b], o.tall); f = meme.WORK/o.id/f"part_{o.a}_{o.b}{'_tall' if o.tall else ''}.mp4"
             print(render(o.id, q, TALL if o.tall else BIG, f, say)); print("Faults:", "; ".join(faults(f, q, TALL if o.tall else BIG)) or "none"); print(f)

@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Tests what the drawing measures by itself, the plan, the photos, the own voice and the captions, in a temporary copy. No network. KEEP=folder keeps the pictures."""
+import array, contextlib, copy, http.client, io, json, math, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error, wave
+from pathlib import Path
+T = Path(tempfile.mkdtemp(prefix="drawtest_")); S = T/"studio/memes"; HERE = Path(__file__).resolve().parent
+shutil.copytree(HERE, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", ".ownvoice"))
+chrome = os.environ.get("FILM_BROWSER") or next((str(p) for p in Path("/opt/pw-browsers").rglob("*") if p.name in ("headless_shell", "chrome-headless-shell") and p.is_file()), "") if Path("/opt/pw-browsers").exists() else ""
+(S/"config.local.json").write_text(json.dumps({"ltx": "/x", "model": "/m", "film_workers": 2, **({"browser": chrome} if chrome else {})}))
+os.environ.update(HOME=str(T), PYTHONDONTWRITEBYTECODE="1"); os.environ.pop("MEME_CHANNEL", None); sys.path.insert(0, str(S)); sys.dont_write_bytecode = True; os.chdir(S)
+import film, meme
+from PIL import Image
+res = []
+def ok(name, cond, info=""): res.append(bool(cond)); print(("PASS  " if cond else "FAIL  ")+name+("" if cond else f"\n      {str(info)[:900]}"), flush=True)
+def fails(f, *a, **k):
+    try: f(*a, **k); return None
+    except (Exception, SystemExit) as e: return e
+quiet = lambda t: None; PICS = Path(os.environ["KEEP"]) if os.environ.get("KEEP") else T/"pictures"; PICS.mkdir(parents=True, exist_ok=True)
+def words(s): return [[a, n*.3, n*.3+.28] for n, a in enumerate(s.split())]
+real_voice = film.voice; film.voice = lambda i, m, say=print: [(Path("x.wav"), {"dur": len(s["say"].split())*.3, "words": words(s["say"])}) for _, s in film.shots(m)]
+KIT = {k["id"]: k for k in film.brands.built()}
+def channel(n): film.brand = lambda: KIT[n]
+channel("space")
+def movie(*s, **k): return {"kind": "film", "caption": "The bolt", "title": "The bolt", "description": "A true story.", "logline": "One bolt was loose.", "sources": [{"title": "Report", "url": "https://a.org/1"}], "pictures": {}, "chapters": [{"title": "One", "mood": "calm", "shots": list(s)}], **k}
+def shot(show, say="One two three four five six seven eight nine ten", **k): return {"say": say, "src": [1], "show": show, **k}
+def scene(parts, **k): return {"type": "scene", "parts": parts, "camera": [{"eye": [0, 1.5, 8], "look": [0, 1, 0], "lens": 40}], "moves": [{"part": parts[0]["id"], "at": 1, "turn": [0, 1, 0]}], **k}
+def stage(place, cast=(), props=(), **k): return {"type": "stage", "place": place, "cast": [{"id": "me", "who": "hero", "x": .2}, *cast], "props": list(props), "acts": [{"who": "me", "at": 1, "face": "proud"}], **k}
+BALL = {"id": "b", "shape": "ball", "mat": "steel", "r": .5, "pos": [0, 1, 0]}
+try:
+    # --- a wrong value gives the shot back
+    good = movie(shot(scene([BALL, {"id": "l", "shape": "lathe", "mat": "brass", "profile": [[0, 0], [1, 0], [1, 1]]}], labels=[{"on": {"part": "b"}, "text": "The ball", "at": "three", "until": None}])), shot({"type": "sizes", "title": "Size", "items": [{"name": "A", "value": 1, "label": "1", "at": 0}, {"name": "B", "value": 2, "label": "2", "at": "two"}]}))
+    ok("a plan with an empty value where nothing is needed is right", film.check(good) == [], film.check(good))
+    def odd(f): m = copy.deepcopy(good); f(m["chapters"][0]["shots"]); return " / ".join(film.check(m))
+    for name, f, word in (("a word where a list must stand", lambda s: s[0]["show"]["parts"][1].update(profile="round"), "shot 1: profile of l"), ("a list where a number must stand", lambda s: s[0]["show"]["parts"][0].update(r=[1]), "shot 1: r of b"), ("a number where a place must stand", lambda s: s[0]["show"]["labels"][0].update(on=5), "shot 1: a label needs on"),
+                          ("a number in quote marks", lambda s: s[1]["show"]["items"][1].update(value="2"), "shot 2: value of size 2"), ("an object where a list must stand", lambda s: s[0]["show"].update(moves={"part": "b"}), "shot 1: moves"), ("a camera of words", lambda s: s[0]["show"]["camera"][0].update(eye=["a", 1, 2]), "shot 1: eye"),
+                          ("a million copies", lambda s: s[0]["show"]["parts"][0].update(copies={"n": 1e6}), "shot 1: n of copies"), ("a missing number", lambda s: s[1]["show"]["items"][0].pop("value"), "shot 2: size 1 needs value"), ("a shot that is only a word", lambda s: s.__setitem__(1, "two"), "shot 2 is not written"), ("a time that is a list", lambda s: s[0]["show"]["labels"][0].update(at=["three"]), "shot 1: at of label")):
+        ok("refuses with the number of the shot: "+name, word in odd(f), odd(f))
+    ok("a whole film of the wrong kind is refused and stops nothing", all(isinstance(film.check(x), list) and film.check(x) for x in ({**good, "chapters": [{"title": "a", "shots": 5}]}, {**good, "short": "x"}, {**good, "thumb": [1]}, {**good, "thumb": {"shot": "1", "words": "x"}}, {**good, "sources": 3})))
+    late = copy.deepcopy(good); late["chapters"][0]["shots"][1]["show"]["items"][1]["at"] = "eleven"; e = fails(film.plan, "x", late, quiet); ok("a shot that can not be planned is named", isinstance(e, film.Broken) and e.shot == 2 and "eleven" in str(e), e)
+    ok("the example films are right", all(film.check(json.loads((S/f).read_text())) == [] for f in ("film/first/hubble.json",)))
+
+    # --- words on the pictures and the facts
+    F = {"facts": [{"fact": "The bridge fell on November 7, 1940. The deck was 39 feet wide.", "src": [1]}], "how_it_works": "Leon Moisseiff planned it."}
+    def said(text, kind="labels", say="It fell in nineteen forty and Farquharson saw it, one point three miles away, with two hundred men"):
+        q = scene([BALL]); s = shot(q, say); q.update({kind: [{"on": [0, 0, 0], "a": [0, 0, 0], "b": [1, 0, 0], "text": text, "at": 0}]}) if kind in ("labels", "dims") else s.update(heads=[{"text": text}] if kind == "heads" else [], **({"note": text} if kind == "note" else {})); return film.check(movie(s), F)
+    ok("names, numbers and years of the script and of the facts may stand on a picture", not [x for t in ("Prof. Farquharson", "November 1940", "1.3 miles", "39 feet", "Leon Moisseiff", "200 men", "The loose bolt", "Loose Bolt", "Try 3", "STOP", "Drawing. The shape is not known.", "In 1940, two hundred men") for x in said(t)], [said(t) for t in ("Prof. Farquharson", "39 feet", "Loose Bolt", "1.3 miles")])
+    for t, k, w in (("Prof. Smith", "labels", "Smith"), ("Filmed by Elliott", "note", "Elliott"), ("Built in 1938", "heads", "1938"), ("42 feet", "dims", "42"), ("Clark Eldridge", "labels", "Clark"), ("2 million dollars", "labels", "2 million")): ok(f"a name or number that nobody found is refused: {t}", any("shot 1" in x and w in x for x in said(t, k)), said(t, k))
+    ok("without facts nothing is compared", film.check(movie(shot(scene([BALL], labels=[{"on": [0, 0, 0], "text": "Prof. Smith, 1938", "at": 0}])))) == [])
+    ok("years are understood as they are spoken", {1933, 73, 1.3, 2.2e6, 1905, 175000, 50} <= film.numbers("nineteen thirty three. Seventy three miles, one point three, two point two million, nineteen oh five, one hundred and seventy five thousand, one fiftieth"))
+
+    # --- photos: a pause, not an end
+    P = {"pictures": {"a": {"url": "https://upload.wikimedia.org/a.jpg", "credit": "Me"}}, "chapters": [{"shots": [{"show": {"type": "photo", "img": "a"}}]}]}; b = io.BytesIO(); Image.effect_noise((900, 700), 40).convert("RGB").save(b, "JPEG"); b = b.getvalue()
+    class Web:
+        def __init__(self, what, size=None): self.what, self.headers = what, {"Content-Length": str(size or len(what))}
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def read(self, n): return self.what
+    real_open, real_time, slept, asked = film.urllib.request.urlopen, film.time, [], []; film.time = types.SimpleNamespace(**{**vars(time), "sleep": slept.append})
+    def site(*answers):
+        A = list(answers); asked.clear(); shutil.rmtree(film.pics("p"), ignore_errors=True)
+        def web(q, timeout=0):
+            asked.append(q); x = A.pop(0) if len(A) > 1 else A[0]
+            if isinstance(x, Exception): raise x
+            return x
+        film.urllib.request.urlopen = web; return fails(film.pictures, "p", P, quiet)
+    busy = lambda n: urllib.error.HTTPError("u", n, "no", {}, io.BytesIO())
+    for name, x in (("a busy site", busy(429)), ("no internet", urllib.error.URLError("nodename")), ("a site that closes the line", http.client.RemoteDisconnected("bye")), ("an answer that is cut every time", http.client.IncompleteRead(b"x", 9))): e = site(x); ok(f"{name} makes the film wait and does not end it", isinstance(e, meme.Later) and "goes on by itself" in str(e), (type(e), e))
+    e = site(busy(429), busy(503), Web(b)); ok("after a busy time the photo is loaded and the film goes on", e is None and (film.pics("p")/"a").exists() and len(asked) == 3, e)
+    e = site(Web(b[:len(b)//2], len(b)), Web(b)); ok("a photo that arrives only half is loaded again", e is None and len(asked) == 2, (e, len(asked)))
+    e = site(busy(404)); ok("a photo that is gone is still replaced", isinstance(e, film.Unusable) and "a" in e.lost, e)
+    ok("the site learns nothing about the owner or the program", "studio" not in asked[0].get_header("User-agent").lower() and "channel" not in asked[0].get_header("User-agent").lower())
+    film.urllib.request.urlopen, film.time = real_open, real_time
+
+    # --- captions
+    row = lambda t, n=4: [x["text"] for x in film.subs({"words": words(t), "dur": 99}, n)]
+    ok("the captions keep a name and a date together, and no last word stands alone", row("The slide buried W. A. Jameson.") == ["The slide buried", "W. A. Jameson."] and row("On November eighth, 1933, it fell.") == ["On November eighth, 1933,", "it fell."] and "New York City" in row("One bridge near New York City fell in the wind.") and min(len(x.split()) for x in row("Its concrete went in a few inches at a time.")) > 1 and row("No. One.") == ["No.", "One."] and row("") == [], row("One bridge near New York City fell in the wind."))
+
+    # --- the own voice keeps its height
+    def tone(f, hz, dur=2.0):
+        with wave.open(str(f), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(array.array("h", [int(7000*(math.sin(2*math.pi*hz*k/24000)+.6*math.sin(4*math.pi*hz*k/24000))) for k in range(int(dur*24000))]).tobytes())
+    import story
+    for hz in (110, 160, 250): tone(T/"t.wav", hz); ok(f"the height of a voice is measured: {hz}", abs(film.height(T/"t.wav")/hz-1) < .03, film.height(T/"t.wav"))
+    ref, spoken, HZ = T/"ref.wav", [], {"One low line here.": [158], "One high line here.": [250, 240, 165], "One line that stays high.": [250, 215, 260]}; tone(ref, 160); real_ref, real_job, real_hear = film.own_ref, film.own_job, story.hear
+    film.own_ref = lambda again=False: (ref, {})
+    def job(lines, say=print):
+        for x in lines: n = sum(t == x["text"] for t in spoken); spoken.append(x["text"]); tone(x["out"], HZ[x["text"]][n]); Path(x["out"]).with_suffix(".json").write_text(json.dumps({"dur": 2.0, "words": words(x["text"])}))
+        return ref
+    film.own_job = job; story.hear = lambda f: [{"word": w, "from": a, "to": b_} for w, a, b_ in words(next(t for t in spoken[::-1] if t.split()[1] in Path(f).name or True))] if False else None
+    got = film.own_voice("own", movie(*[shot({}, t) for t in HZ]), quiet); H_ = [film.height(f) for f, _ in got]
+    ok("a line that is much too high is spoken again, at most three times, and the nearest one stays", [spoken.count(t) for t in HZ] == [1, 3, 3] and abs(H_[0]-158) < 5 and abs(H_[1]-165) < 5 and abs(H_[2]-215) < 6, (spoken, H_))
+    n = len(spoken); film.own_voice("own", movie(*[shot({}, t) for t in HZ]), quiet); ok("a finished line is not spoken twice", len(spoken) == n); film.own_ref, film.own_job, story.hear = real_ref, real_job, real_hear
+
+    # --- the disk and small files
+    d = meme.WORK/"full"; (d/"pieces").mkdir(parents=True); real_disk = film.shutil.disk_usage; film.shutil.disk_usage = lambda p: types.SimpleNamespace(free=5e9, total=1e12, used=1e12); p1 = film.plan("full", good, quiet)
+    e = fails(film.draw, "full", p1[:1], (320, 180), d/"x.mp4", quiet); ok("a nearly full disk makes the film wait", isinstance(e, meme.Later) and "disk" in str(e), e); film.shutil.disk_usage = real_disk
+    for f in ("old.mp4", "new.mp4"): (d/"pieces"/f).write_text("x")
+    film.tidy("full", {str(d/"pieces/new.mp4")}); ok("the pieces of older versions go away when a film is finished", [f.name for f in (d/"pieces").iterdir()] == ["new.mp4"])
+    f = T/"small.json"; f.write_text("old"); real = Path.replace; Path.replace = lambda *a: (_ for _ in ()).throw(OSError("off")); fails(film.keep, f, "new"); Path.replace = real; a = f.read_text(); film.keep(f, "new"); ok("a small file is whole or as it was", a == "old" and f.read_text() == "new")
+
+    # --- the small server of the drawings
+    s_, err = film.Studio(T, [], lambda j: None, quiet), io.StringIO(); threading.Thread(target=s_.srv.serve_forever, daemon=True).start()
+    with contextlib.redirect_stderr(err):
+        import socket, struct
+        for _ in range(4): c = socket.create_connection(("127.0.0.1", s_.srv.server_port)); c.sendall(f"GET /{s_.key}/three.js HTTP/1.1\r\nHost: x\r\n\r\n".encode()); c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0)); c.close()
+        time.sleep(.6)
+    ok("a browser that is closed in the middle writes no error into the job", err.getvalue() == "", err.getvalue()); s_.srv.shutdown(); s_.srv.server_close()
+    jump, real_time = [0], film.time; film.time = types.SimpleNamespace(**{**vars(time), "time": lambda: time.time()+jump[0]}); real_popen, real_browser = film.subprocess.Popen, film.browser
+    s_ = types.SimpleNamespace(key="k", jobs=[1], done=1, all=2, bad=[], open={}, srv=types.SimpleNamespace(serve_forever=lambda: None, shutdown=lambda: None, server_close=lambda: None, server_port=1)); film.browser = lambda: "/bin/true"
+    film.subprocess.Popen = lambda *a, **k: types.SimpleNamespace(pid=2**30, poll=lambda: None, wait=lambda t=0: 0); threading.Timer(.4, lambda: jump.__setitem__(0, 600)).start(); threading.Timer(1.2, lambda: setattr(s_, "done", 2)).start()
+    e = fails(film.Studio.work, s_, 1, lambda: True); ok("ten minutes with a closed lid do not stop the drawing", e is None and jump[0] == 600, e); film.time, film.subprocess.Popen, film.browser = real_time, real_popen, real_browser
+    ok("a fault of the shot and a fault of the computer are two things", all(bool(film.VALUE.match(t)) == w for t, w in (("TypeError: prof.reduce is not a function", True), ("SyntaxError: Failed to execute 'addColorStop'", True), ("Error: Error creating WebGL context.", False), ("TypeError: Failed to fetch", False), ("Error: the frame was refused", False))))
+
+    if not chrome and fails(film.browser): print("no browser here: the drawing part is skipped"); raise StopIteration
+    SEEN = {}
+    def draws(name, shows, tall=False, at=(.35, .6, .97), size=None, whole=99, **k):
+        """Draws shots and gives what the program measured, {name: [faults]}."""
+        m = movie(*[shot(q) if "show" not in q else q for q in shows.values()], pictures={"p": {"url": "u", "credit": "NASA"}, "q": {"url": "u", "credit": "NASA"}}); p = film.plan("d", m, quiet); every = film.shift(p, True, whole) if tall else p; size = size or ((540, 960) if tall else (960, 540)); key = list(shows)
+        for s in every: s.update(k)
+        w = film.stills("d", [(s, t*s["dur"] if s["dur"]*t < s["dur"]-.4 else s["dur"]-.45, PICS/f"{name}_{key[s['n']-1]}_{j}.jpg") for s in every for j, t in enumerate(at)], size)
+        out = {n: [x.split(": ", 1)[1] for x in w if x.startswith(f"shot {j}:")] for j, n in enumerate(key, 1)}; SEEN[name] = out; return out
+    pic = lambda name, j=1: Image.open(PICS/f"{name}_{j}.jpg").convert("RGB")
+
+    # --- the stage: what nobody may do, and what is right
+    channel("history"); ship = {"id": "s", "what": "ship", "x": .6}; man = {"id": "k", "who": "man", "x": .6}; away = {"id": "me", "who": "hero", "x": .2}
+    def sea(**k): q = stage("sea", **k); q["cast"][0]["on"] = "s"; q["props"] = [ship, *q["props"]]; return q
+    LAND = {"signs": stage("shore", [man], [{"id": "g", "what": "sign", "x": .4, "text": "1804"}, {**ship, "y": .12, "x": .8, "size": .6}]), "letter": stage("camp", props=[{"id": "l", "what": "letter", "x": .6, "y": .3, "size": 1.7}]), "piled": stage("camp", props=[{"id": "c", "what": "crate", "x": .6}, {"id": "b", "what": "barrel", "on": "c"}]),
+            "stacked": stage("camp", props=[{"id": "c", "what": "crate", "x": .6, "size": 1.5}, {"id": "b", "what": "barrel", "x": .6, "y": .24}]), "village": stage("hills", [{"id": "w", "who": "sheep", "x": .5}], [{"id": "h", "what": "house", "x": .8, "size": 2}, {"id": "h2", "what": "house", "x": .45, "size": .6, "y": .1}]),
+            "falls": stage("hills", props=[{"id": "c", "what": "crate", "x": .6}], acts=[{"who": "c", "at": 1, "do": "drop"}, {"who": "me", "at": 1.6, "do": "jump"}]), "near": stage("camp", props=[{"id": "l", "what": "letter", "x": .6, "text": "Send socks", "size": .8}], camera=[{"x": .5, "y": .5, "w": 1}, {"at": 1.2, "x": .6, "y": .75, "w": .25, "for": .5}], cast=[], acts=[{"who": "l", "at": .5, "do": "shake"}])}
+    LAND["near"]["cast"] = [{**away, "x": 1.4}]
+    RIGHT = {"aboard": sea(), "goose": sea(cast=[{"id": "g", "who": "goose", "x": .25}]), "behind": {**stage("sea", props=[{**ship, "front": True, "size": 1.4, "x": .3}]), "cast": [{**away, "x": .3}]}, "far": sea(props=[{**ship, "id": "t", "x": .2, "y": .05, "size": .6}]), **LAND}
+    BAD = {"walks": (stage("sea"), "me stands on open water"), "crowd": (sea(cast=[{"id": "m", "who": "man", "x": .3, "n": 4, "spread": .3}]), "m stands on open water"), "house": (sea(props=[{"id": "h", "what": "house", "x": .2}]), "the house h stands on open water"), "barrel": (sea(props=[{"id": "b", "what": "barrel", "x": .15}]), "the barrel b stands on open water"),
+           "flies": (stage("shore", props=[{**ship, "y": .4}]), "the ship s hangs in the sky"), "over": (stage("hills", props=[{**ship, "y": .12}]), "the ship s hangs in the sky"), "hangs": (stage("camp", props=[{"id": "b", "what": "barrel", "x": .7, "y": .5}]), "the barrel b hangs in the air"), "lifted": (stage("camp", [{**man, "y": .4}]), "k stands in the sky"),
+           "sheep": (stage("hills", [{"id": "w", "who": "sheep", "x": .5, "size": 1.6}], [{"id": "h", "what": "house", "x": .8, "size": .8}]), "the sheep w is higher than the house h"), "tiny": (stage("camp", props=[{"id": "g", "what": "sign", "x": .6, "size": .45, "text": "Saint-Domingue"}]), "too small to read")}
+    for tall in (False, True):
+        way = "upright" if tall else "wide"; g = draws("right_"+way, RIGHT, tall); ok(f"nothing is said about good stages, {way}", not any(g.values()), {k: v for k, v in g.items() if v})
+        g = draws("bad_"+way, {k: v[0] for k, v in BAD.items()}, tall)
+        for k, (_, w) in BAD.items(): ok(f"measured, {way}: {k}", any(w in x for x in g[k]) and len(g[k]) == 1, g[k])
+
+    # --- maps
+    view = {"type": "map", "view": {"lon": 2, "lat": 49, "span": 16}, "walker": {"pts": [[8, 46], [8.5, 46]], "at": 0, "for": 1, "size": .2}}
+    MAPS = {"close": {**view, "spots": [{"lon": 2.35, "lat": 48.86, "text": "Livingston, Paris", "at": 0}, {"lon": 2.7, "lat": 48.7, "text": "Monroe", "at": .5}, {"lon": 2.0, "lat": 49.2, "text": "Bonaparte", "at": 1}]}, "edge": {**view, "spots": [{"lon": 9.2, "lat": 49, "text": "France", "at": 0, "dx": 200}, {"lon": 2, "lat": 54, "text": "The northern sea", "at": 0}]},
+            "gone": {**view, "moves": [{"at": 1.2, "lon": 30, "lat": 55, "span": 16, "for": .8}], "spots": [{"lon": 2.35, "lat": 48.86, "text": "Paris", "at": 0}, {"lon": 30, "lat": 55, "text": "Russia", "at": 2.2}]}, "title": {"show": {**view, "spots": [{"lon": 2, "lat": 53.2 , "text": "Holland", "at": 0}]}, "say": "One two three four five six seven eight nine ten", "src": [1], "heads": [{"text": "Three men and one very large piece of land", "at": 0}]},
+            "north": {"type": "map", "view": {"lon": 20, "lat": 66, "span": 120}, "spots": [{"lon": 100, "lat": 60, "text": "Siberia", "at": 0}]}, "pacific": {"type": "map", "view": {"lon": 178, "lat": 62, "span": 40}, "lines": [{"pts": [[170, 60], [-170, 60]], "at": 0, "for": .3}], "spots": [{"lon": -172, "lat": 64, "text": "Alaska", "at": 0}, {"lon": 172, "lat": 64, "text": "Russia", "at": 0}]}}
+    for tall in (False, True): way = "upright" if tall else "wide"; g = draws("map_"+way, MAPS, tall); ok(f"names on a map never lie on each other, on a title or at the edge, {way}", not any(g.values()), {k: v for k, v in g.items() if v})
+    L = [json.loads(x) for x in subprocess.run(["node", "--input-type=module", "-e", f"import {{coast}} from {json.dumps(str(S/'film/cartoon.js'))}; import fs from 'fs'; for (const r of JSON.parse(fs.readFileSync({json.dumps(str(S/'film/cartoon/land.json'))}))) console.log(JSON.stringify(coast(r).p));"], capture_output=True, text=True).stdout.splitlines()] if shutil.which("node") else []
+    if L: ok("no coast jumps around the world, also where it closes", len(L) == 1351 and max(abs(a[0]-b_[0]) for p in L for a, b_ in zip(p, p[1:]+p[:1]) if min(a[1], b_[1]) > -9000) < 18000)
+    def dark(im, y0, y1):                                # the longest dark line from left to right in these rows
+        im = im.crop((0, int(im.height*y0), im.width, int(im.height*y1))).convert("L"); px = im.load(); return max(sum(px[x, y] < 90 for x in range(im.width))/im.width for y in range(im.height))
+    ok("no thick line runs across the top of a map of the north", dark(pic("map_wide_north"), 0, .6) < .5 and dark(pic("map_upright_north"), 0, .6) < .5, (dark(pic("map_wide_north"), 0, .6), dark(pic("map_upright_north"), 0, .6)))
+
+    # --- drawings: water, air, waiting, measures, titles, notes
+    channel("space"); water = {"id": "sea", "shape": "box", "mat": "water", "size": [40, 1, 40], "pos": [0, -.5, 0]}; prof = {"id": "prof", "shape": "person", "wear": "suit", "h": 1.8, "pos": [0, 0, 0]}; slab = lambda i, y, **k: {"id": i, "shape": "box", "mat": "wood", "size": [2.4, .2, 1.4], "pos": [0, y, 0], **k}
+    g = draws("feet", {"wet": scene([water, prof]), "boat": scene([water, slab("boat", .1), {**prof, "pos": [0, .2, 0]}]), "pool": scene([{"id": "pool", "shape": "box", "mat": "water", "size": [3, .1, 3], "pos": [0, 0, 0]}, {**prof, "pos": [0, .05, 0]}], floor=-.05), "puddle": scene([{**water, "size": [20, .04, 20], "pos": [0, 0, 0]}, {**prof, "pos": [0, .02, 0]}], floor=-.02), "floor": scene([slab("table", -1), prof], floor=0),
+                       "air": scene([{**prof, "pos": [0, 1.2, 0]}, {**slab("rock", .1), "pos": [3, .1, 0]}], floor=0), "table": scene([slab("table", .7), {**prof, "pos": [0, .8, 0]}], floor=0), "void": scene([prof])}, at=(.5,))
+    ok("a person who stands on open water or on nothing is found", any("prof" in x and "open water" in x for x in g["wet"]) and any("prof" in x and "nothing" in x for x in g["air"]), g); ok("a person on a boat, a table, the floor or in a puddle is right", not any(g[k] for k in ("boat", "pool", "puddle", "floor", "table", "void")), g)
+    towel = lambda **k: {"id": "towel", "shape": "box", "mat": "linen", "size": [.8, .3, .5], "pos": [0, 3.1, 0], **k}; comes = [{"part": "towel", "at": "seven", "for": .8, "pos": [0, 1.2, 0]}]; WAIT = {"early": scene([slab("table", 0), towel()], moves=comes), "faded": scene([slab("table", 0), towel(fade=0)], moves=[{**comes[0], "fade": 1}]), "farther": scene([slab("table", 0), towel(pos=[0, 7, 0])], moves=comes),
+            "own": scene([slab("table", 0), towel(tall={"pos": [0, 7, 0]})], moves=comes), "hidden": scene([slab("table", 0), {**slab("door", 0), "size": [2.4, 1.2, .1], "pos": [0, 3.1, 1]}, towel()], moves=comes), "there": scene([slab("table", 0), towel(pos=[0, 2, 0])], moves=comes)}
+    g = draws("wait", WAIT, True, at=(.2, .97)); ok("upright: a thing that waits outside the wide picture and is seen too early is found", any("towel" in x and "waits for its word" in x for x in g["early"]), g["early"]); ok("one that is invisible, far away, hidden or part of the picture is right", not any(g[k] for k in WAIT if k != "early"), g)
+    ok("the wide picture says nothing about it", not any(draws("waitwide", WAIT, at=(.5,)).values()))
+    g = draws("alone", {"corner": scene([slab("table", 0), towel(pos=[0, 3.95, 0])], moves=comes), "above": scene([slab("table", 0), towel()], moves=comes)}, True, at=(.2,), whole=2); ok("in a video that is only upright a piece at the edge is found, a whole thing in the picture is not", g["corner"] and not g["above"], g)
+
+    # --- measures: the line never runs through its own words
+    rod = {"id": "rod", "shape": "box", "mat": "dark", "size": [.1, .1, .1], "pos": [0, -9, 0]}; dim = lambda a, b_, text, **k: scene([rod], dims=[{"a": a, "b": b_, "text": text, "at": 0, "tone": "wrong", **k}], drift=0)
+    DIMS = {"steep": dim([-.5, 0, 0], [.4, 2, 0], "28 feet"), "slant": dim([-1, 0, 0], [.6, 1.6, 0], "twenty eight feet"), "right": dim([.9, 0, 0], [.9, 2, 0], "2 thousand feet"), "left": dim([-.9, 0, 0], [-.9, 2, 0], "2 thousand feet", side="left"), "flat": dim([-1, 1, 0], [1, 1, 0], "1.3 mm"), "free": dim([-.3, 0, 0], [-.3, 2, 0], "9 m")}
+    def line_ends(name):                                  # the measure is red: nothing red may be missing between its ends. The plate would cover it
+        im = pic(name); W, H = im.size; red = [(x, y) for y in range(H) for x in range(W) if (p := im.getpixel((x, y)))[0] > 170 and p[1] < 160 and p[2] < 140]; return red
+    for tall in (False, True):
+        way = "upright" if tall else "wide"; g = draws("dims_"+way, DIMS, tall, at=(.5, .7), subs=[]); bare = {k: {**q, "dims": [{**q["dims"][0], "text": "."}]} for k, q in DIMS.items()}; draws("line_"+way, bare, tall, at=(.5, .7), subs=[])
+        def cut(k):                                       # how much of the line without words is covered by the words
+            a, b_ = pic(f"line_{way}_{k}"), pic(f"dims_{way}_{k}"); q = DIMS[k]["dims"][0]; red = lambda p: p[0] > 150 and p[0]-p[1] > 50; xy = [(x, y) for x in range(a.width) for y in range(a.height) if red(a.getpixel((x, y)))]; mid = [(x, y) for x, y in xy if a.height*.05 < y]; gone = [p for p in mid if not red(b_.getpixel(p)) and not any(red(b_.getpixel((min(b_.width-1, max(0, p[0]+i)), p[1]))) for i in (-2, 2))]; return len(gone)/max(1, len(mid))
+        c = {k: round(cut(k), 3) for k in DIMS}; ok(f"no measuring line runs through its own words, {way}", max(c.values()) < .06 and not any(g.values()), (c, g))
+
+    # --- titles, notes and letters
+    wall = {"id": "wall", "shape": "box", "mat": "white", "size": [30, 30, .2], "pos": [0, 0, -3]}; H1 = [{"text": "Most likely a loose bolt", "at": 0}]; plate = lambda im: im.crop((int(im.width*.028), int(im.height*.05), int(im.width*.031), int(im.height*.11))).convert("L").resize((1, 1)).getpixel((0, 0))
+    g = draws("title", {"bright": {**shot(scene([wall])), "heads": H1}, "quiet": {**shot(scene([BALL])), "heads": H1}}, at=(.3, .8)); a, b_ = [plate(pic("title_bright", j)) for j in (0, 1)], [plate(pic("title_quiet", j)) for j in (0, 1)]
+    ok("a title on a bright part gets the dark plate by itself, one on the dark background does not", max(a) < 45 and not any(g.values()), (a, b_)); im = pic("title_quiet"); q = film.shift(film.plan("d", movie({**shot(scene([BALL]))}), quiet)); 
+    N = {"own": {**shot(scene([BALL])), "note": "Drawing. The exact shape is not known."}, "usual": shot(scene([BALL]))}; g = draws("note", N, True, at=(.5,)); lit = lambda k: sum(v > 120 for v in pic("note_"+k, 0).convert("L").crop((40, 130, 500, 180)).tobytes()); ok("upright: a note of its own is read under the title, and 'not to scale' stands in the text under the video", lit("own") > 300 and lit("usual") < 20 and not any(g.values()), (lit("own"), lit("usual"), g))
+    m = movie(shot(scene([BALL]))); ok("the text under the video says that the drawings are not to scale", "not to scale" in film.texts(m, film.plan("d", m, quiet))[0] and "not to scale" not in film.texts(m, film.plan("d", movie({**shot(scene([BALL])), "note": "A sketch"}), quiet))[0])
+    d = film.pics("d"); d.mkdir(parents=True, exist_ok=True); [Image.effect_noise((1200, 800), 60).convert("RGB").save(d/n, "JPEG") for n in "pq"]; ev = lambda w, t, x: {"when": w, "label": str(w), "text": t, "at": x}
+    FLAT = {"photo": {"type": "photo", "img": "p", "marks": [{"at": 0, "x": .5, "y": .5, "text": "The bolt"}]}, "stripes": {"type": "stripes", "disks": [{"name": "Right", "says": "straight lines", "bend": 0, "at": -.5}, {"name": "Wrong", "says": "bent lines at the edge", "bend": 1, "at": 1}]}, "sizes": {"type": "sizes", "title": "How large", "items": [{"name": "Allowed", "value": 1, "label": "1", "at": -.5}, {"name": "Found", "value": 10, "label": "10", "at": 1}]},
+            "graph": {"type": "graph", "title": "The wind", "x": {"name": "Hours", "range": [0, 10], "ticks": [0, 5, 10]}, "y": {"name": "Speed", "range": [0, 50]}, "lines": [{"name": "Wind", "pts": [[0, 5], [6, 40]], "at": 0}]}, "time": {"type": "time", "title": "Four months", "from": 1940, "to": 1950, "events": [ev(1940, "The bridge opens and falls", -.5), ev(1950, "The new one opens", 1)]}, "list": {"type": "list", "title": "Checked", "items": [{"text": "The cables", "at": -.5, "ok": True}, {"text": "The bolt", "at": 1, "ok": False}]},
+            "number": {"type": "number", "value": 42, "unit": "miles", "text": "an hour", "at": .5}, "quote": {"type": "quote", "text": "One two three four five six", "who": "Said by nobody"}, "share": {"type": "share", "n": 50, "whole": "A hair", "big": "1/50", "small": "of a hair", "cut": 1, "lit": 2}}
+    for tall in (False, True): g = draws("flat_"+("upright" if tall else "wide"), FLAT, tall); ok(f"all letters of the other pictures are large enough, {'upright' if tall else 'wide'}", not any(g.values()), {k: v for k, v in g.items() if v})
+    x = shot(scene([BALL, {"id": "c", "shape": "cyl", "mat": "steel", "r": .5, "h": 1, "pos": [2, 0, 0]}])); p = film.plan("d", movie(x), quiet); p[0]["show"]["parts"][1]["r"] = 1; p[0]["show"]["parts"].append({"id": "z", "shape": "lathe", "mat": "brass", "profile": "round"})
+    e = fails(film.stills, "d", [(p[0], 1, T/"x.jpg")]); ok("a shot that the browser can not draw is named, so only this one goes back", isinstance(e, film.Broken) and e.shot == 1 and "TypeError" in str(e), (type(e), e))
+except StopIteration: pass
+finally:
+    shutil.rmtree(T, ignore_errors=True)
+print(f"{sum(res)}/{len(res)} passed"); sys.exit(not all(res))
