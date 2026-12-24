@@ -76,7 +76,7 @@ def ids(chosen=()):
 
 
 def load(i):
-    ids([i])
+    if "/" in i or not (QUEUE/f"{i}.json").exists(): ids([i])      # it reads the whole folder, too slow for each of forty videos
     return json.loads((QUEUE/f"{i}.json").read_text())
 
 

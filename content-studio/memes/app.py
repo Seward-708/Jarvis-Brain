@@ -122,11 +122,20 @@ def mend(i):
     for f in bad: f.replace(f.with_name(f.name+".broken"))
 
 
+TOLD = set()
+
+
+def fault(where, e):
+    """Into the log once, not with every look at the page."""
+    t = f"{where}: {type(e).__name__}: {e}"
+    if t not in TOLD: TOLD.add(t); print(t, flush=True)
+
+
 def one(i):
     """One video for the pages. A broken file is one row with its reason, and never hides the others."""
     try: return look(i)
     except (Exception, SystemExit) as e:
-        print(f"{meme.CHANNEL} {i}: {type(e).__name__}: {e}", flush=True)
+        fault(f"{meme.CHANNEL} {i}", e)
         d = meme.WORK/i; m = brain.read(meme.QUEUE/f"{i}.json", {}); m = m if isinstance(m, dict) else {}; bad = next((n for n in BROKEN if half(d/n)), "" if m else "story")
         why = "This video has a broken file: "+BROKEN[bad] if bad in BROKEN else "This video has a broken file: its script. Throw it away, or press 'Copy the problem for Claude' in Settings." if bad else "This video has a broken file. Press 'Copy the problem for Claude' in Settings."
         name = str(m.get("title") or m.get("caption") or i.replace("-", " ").capitalize()); gone = (d/"dropped.txt").exists()
@@ -228,7 +237,7 @@ def channel(n):
         return {"id": n, "kind": info.get("kind") or "story", "name": info["name"], "about": info["about"], "paused": channels.paused(n), "numbers": nums, "run": last_run(),
                 "videos": videos, "ideas": [{**x, "id": brain.key(x)} for x in read(w/"ideas.json")], "typed": read(w/"typed.json"), "upload": {"film": signed(n), "ready": publisher.ready(n), "to": publisher.targets(n), "times": publisher.times(n), "next": publisher.next_time()}, "yt": youtube.show(n), "ends": getattr(youtube, "ends", lambda n: "")(n), "views": brain.views(), "lessons": brain.read(brain.file("lessons.json"), {}).get("lessons", []), "plan": info, "learned": brain.learned()}
     except Exception as e:                    # one broken channel must not hide the others
-        print(f"{n}: {type(e).__name__}: {e}", flush=True)
+        fault(n, e)
         return {"id": n, "name": n, "about": "", "paused": False, "error": "A file of this channel is broken, so I can not show it. Nothing is lost. Press 'Copy the problem for Claude' in Settings.", "numbers": [], "run": None, "videos": [], "ideas": [], "typed": [], "views": [], "lessons": [], "upload": {"ready": False, "to": {}, "times": [], "next": ""}, "plan": {}, "learned": {}}
 
 
