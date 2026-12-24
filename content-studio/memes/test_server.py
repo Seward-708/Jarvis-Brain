@@ -66,7 +66,8 @@ def living(pid):
 
 
 class Box:
-    """A copy of its own, with its own entrance and its own servers. The films given are put into the line, the first one runs."""
+    """A copy of its own, with its own entrance and its own servers. The films given are put into the line, the first one runs.
+    pace makes the waits of the server shorter: with .02 it ends by itself after 3 seconds without a job and without a question."""
     def __init__(self, name, *films, pace=".1", **env):
         self.t = T/name; shutil.copytree(FIRST, self.t); self.s, self.act, self.srv, self.key = self.t/"studio/memes", self.t/"act", [], ""; self.work, self.film = self.s/"work", self.t/"studio/channels/history/work"; BOXES.append(self); self.work.mkdir(exist_ok=True)
         with socket.socket() as x: x.bind(("127.0.0.1", 0)); self.port = x.getsockname()[1]
@@ -166,7 +167,7 @@ def deaf():
 def messages():
     b = Box("told", pace=".02"); b.says("film-0", "bad"); b.says("film-1", "fault"); b.start(); b.ask(*FILMS); until(lambda: b.running("film-2") and len(b.told()) > 1, 8); t = b.told()
     ok("every film that fails gives one message with its reason", len([x for x in t if "Film number 0" in x and "not clear enough yet, the first one at 0:21" in x and "STOP" not in x]) == 1, t)
-    b.says("film-2", "asks"); t = until(lambda: any("Film number 2" in x for x in b.told()), 8) and b.told(); ok("when the team has left a plain sentence for the owner, the message says that one", len([x for x in t or [] if "Film number 2" in x and "One picture is not right yet" in x and "redraw" not in x]) == 1, t)
+    b.says("film-2", "asks"); t = until(lambda: b.jobs() and any("Film number 2" in x for x in b.told()), 8) and b.told(); ok("when the team has left a plain sentence for the owner, the message says that one", len([x for x in t or [] if "Film number 2" in x and "One picture is not right yet" in x and "redraw" not in x]) == 1, t)
     r = b.row("film-1", "failed"); m = [x for x in t if "Film number 1" in x]; ok("a mistake of the program is told in plain words, on the page and in the message", len(m) == 1 and "KeyError" not in m[0] and "Try again" in m[0] and r["lines"][-1] in m[0], (m, r))
 
 
@@ -273,7 +274,7 @@ def repo(b):
 
 
 def update():
-    b = Box("update", pace=".02"); new = repo(b); b.start(); b.ask("film-0", "film-1"); p, k, was = b.running("film-0"), b.key, b.get("/growth-data")["pages"]; new(1); a = b.do("update"); time.sleep(1.5)
+    b = Box("update", pace=".05"); new = repo(b); b.start(); b.ask("film-0", "film-1"); p, k, was = b.running("film-0"), b.key, b.get("/growth-data")["pages"]; new(1); a = b.do("update"); time.sleep(1.5)
     ok("an update while a film is made: the film runs on, the old program and its own pages stay until then, and the owner reads that", a["ok"] and a.get("new") and "by itself" in a.get("said", "") and b.running("film-0") == p and b.get("/data")["hermes"] != "v1" and b.get("/growth-data")["pages"] == was and b"// v1" not in b.get("/growth.js"), (a, b.get("/data")["hermes"]))
     b.says("film-0", "done"); r = until(lambda: b.get("/data", key=k)["hermes"] == "v1", 12); time.sleep(.3); ok("the film is ready: the new program runs at the same address with the same key, and an open window loads the new page", r and b.get("/growth-data")["pages"] != was and b"// v1" in b.get("/growth.js") and len(b.servers()) == 1, (r, b.servers(), b.log()[-300:]))
     ok("nothing in the line was lost or made twice", until(lambda: b.running("film-1"), 8) and b.made() == ["film-0", "film-1"] and b.names() == ["film-1"] and b.row("film-0", "done"), (b.made(), b.names()))
@@ -288,7 +289,7 @@ def broken():
 
 
 def stuck():
-    b = Box("git", pace=".02"); new = repo(b); b.start(); s = b.t/"studio"; new(1); (b.s/"app.py").write_text((b.s/"app.py").read_text()+"\n# mine\n"); a = b.do("update"); ok("own changes that are not saved: plain words say what to do", not a["ok"] and "Claude" in a["why"] and not re.search("fatal|error|merge|commit", a["why"]), a)
+    b = Box("git"); new = repo(b); b.start(); s = b.t/"studio"; new(1); (b.s/"app.py").write_text((b.s/"app.py").read_text()+"\n# mine\n"); a = b.do("update"); ok("own changes that are not saved: plain words say what to do", not a["ok"] and "Claude" in a["why"] and not re.search("fatal|error|merge|commit", a["why"]), a)
     git(s, "commit", "-qam", "mine"); h = git(s, "rev-parse", "HEAD"); a = b.do("update"); ok("own changes that are saved: the same, and nothing is changed", not a["ok"] and "Claude" in a["why"] and "Nothing was changed" in a["why"] and git(s, "rev-parse", "HEAD") == h and not git(s, "status", "--short"), a)
     git(s, "remote", "set-url", "origin", "http://127.0.0.1:9/x.git"); a = b.do("update"); ok("no internet: it says so", not a["ok"] and "internet" in a["why"] and "fatal" not in a["why"], a)
 
@@ -355,8 +356,8 @@ threading.Thread(target=_wait, daemon=True).start()
 
 
 def bad_update():
-    b = Box("bad", pace=".02"); repo(b); b.start(); D = b.t/"dev/memes"; f = D/"growth.py"; f.write_text(f.read_text()+"\ndef half(:\n"); git(D, "commit", "-qam", "bad"); git(D, "push", "-q", "origin", "HEAD"); a = b.do("update"); tells = lambda: [x for x in b.told() if "does not start" in x]
-    until(tells, 12); time.sleep(.5); ok("the button brought a program that does not start: the owner gets one message with what to do, and the app runs on", a["ok"] and len(tells()) == 1 and "Tell Claude" in tells()[0] and isinstance(b.get("/data"), dict), (a, b.told()))
+    b = Box("bad", pace=".05"); repo(b); b.start(); D = b.t/"dev/memes"; f = D/"growth.py"; f.write_text(f.read_text()+"\ndef half(:\n"); git(D, "commit", "-qam", "bad"); git(D, "push", "-q", "origin", "HEAD"); a = b.do("update"); tells = lambda: [x for x in b.told() if "does not start" in x]
+    until(lambda: b.jobs() is not None and tells(), 12); time.sleep(.5); ok("the button brought a program that does not start: the owner gets one message with what to do, and the app runs on", a["ok"] and len(tells()) == 1 and "Tell Claude" in tells()[0] and isinstance(b.get("/data"), dict), (a, b.told()))
 
 
 def many():
