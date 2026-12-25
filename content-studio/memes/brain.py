@@ -208,7 +208,9 @@ def told(skip=""):
         for f in [*(d/"queue").glob("*.json"), d/"work/ideas.json", d/"work/picked.json", d/"brain/memory.json"]:
             try:
                 video, at = f.parent.name == "queue", str(datetime.datetime.fromtimestamp(f.stat().st_mtime))
-                with open(f, "rb") as h: t = h.read(10000 if video else -1).decode(errors="ignore")      # the file of a film is long, and the words about its story stand at the beginning
+                with open(f, "rb") as h:
+                    t = h.read(10000 if video else -1)                             # the file of a film is long, and the words about its story stand at the beginning
+                    t = (t if not video or b'"logline"' in t else t+h.read(90000)).decode(errors="ignore")      # only what the owner typed stands before them, and that can be long
                 x = [{k: json.loads(v) for k, v in reversed(re.findall(r'"(caption|title|logline|action|question|prompt)":\s*("(?:[^"\\]|\\.)*")', t))}] if video else json.loads(t)
                 video = video and not (d/"work"/f.stem/"dropped.txt").exists()
             except (OSError, ValueError):
