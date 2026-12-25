@@ -5,11 +5,13 @@
 
 It runs only on this Mac. The owner's own phone can be linked to it at home (phone.py). The owner's click is the owner's yes. After the yes to a video, publisher.py uploads it at the chosen time.
 The work runs in a server without a window (--serve), so closing the window stops nothing. It ends by itself when nothing is left to do.
+There is only one server: it holds work/app.lock as long as it lives. The line of jobs is in work/line.json, the reason of every end in work/app.log.
 """
-import argparse, collections, csv, datetime, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
+import argparse, collections, csv, datetime, hashlib, http.server, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.request, webbrowser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import auto, brain, brands, channels, company, counts, growth, helper, home, machine, meme, phone, publisher, story, youtube
+import faulthandler, fcntl, traceback, urllib.error
 
 PAGE = meme.HERE/"app"
 POSTERS = Path(tempfile.gettempdir())/f"channel-watch-{os.getpid()}-{secrets.token_hex(4)}"      # made with the first picture, gone with the server
@@ -24,9 +26,16 @@ def same_key(note):
     except (OSError, AttributeError): return None
 
 
+def leaves(): return [f for f in PAGE.iterdir() if f.is_file() and f.name[0] != "."]      # not the notes that Finder leaves in a folder
+def shelf(): return {f.name: f.read_bytes() for f in leaves()}
+
+
+SHOWN = shelf()                                # the pages that belong to the program that runs: new ones wait for the new program (new_files)
+
+
 def pages():
     """Changes when an update brought new pages. Then an open window loads itself again."""
-    return format(sum(f.stat().st_mtime_ns for f in (meme.HERE/"app").iterdir()) % 16**10, "x")
+    return hashlib.sha256(b"".join(SHOWN[k] for k in sorted(SHOWN))).hexdigest()[:10]
 
 
 use = publisher.use
@@ -151,80 +160,234 @@ def more(out, chans):
 # --- work that takes longer: Claude writes in one lane, the Mac makes videos in the other ---
 LANES = {"write": None, "make": None}
 WAIT = {"write": collections.deque(), "make": collections.deque()}
+HOLD = {"write": 0, "make": 0}                # until this moment a lane starts nothing
 PAST = meme.HERE/"work/jobs.json"
 DONE = collections.deque(brain.read(PAST, []), maxlen=12)
-LAST = {"seen": time.time()}
-JL = threading.RLock()
-LINE, ENDING = meme.HERE/"work/line.json", threading.Event()
+PACE = float(os.environ.get("STUDIO_PACE") or 1)      # only the tests set it: then the server waits shorter
+LAST = {"seen": time.monotonic(), "unsaved": False}      # this clock stands still while the Mac sleeps
+JL = threading.RLock()                        # for the line. Who holds it never asks for LOCK
+LINE, ENDING, NEWER = meme.HERE/"work/line.json", threading.Event(), threading.Event()
+KEEP = ("lane", "channel", "label", "about", "cmd", "tell", "again", "came", "first")
+OUTSIDE = (-signal.SIGHUP, -signal.SIGINT, -signal.SIGTERM, 128+signal.SIGHUP, 128+signal.SIGINT, 128+signal.SIGTERM)      # how a job ends when the Mac shuts down or somebody ends it. That is no fault of the film
+CRASHES = 3
 
 
 TELL = threading.local()                       # set while the assistant starts something: it wants to hear when it is ready
 
 
-def start(lane, n, label, cmd, about="", again=0):
-    j = {"again": again, "tell": getattr(TELL, "on", False), "id": secrets.token_hex(4), "lane": lane, "channel": n, "label": label, "about": about, "cmd": cmd, "lines": [], "state": "waiting", "since": time.time()}
+def log(t):
+    """One line with the time in work/app.log, wherever this server was started from."""
+    line, f = f"{time.strftime('%F %T')}  {t}", meme.HERE/"work/app.log"
+    try:
+        f.parent.mkdir(exist_ok=True)
+        with open(f, "a") as h: h.write(line+"\n")
+        if not os.path.samestat(os.fstat(1), os.stat(f)): print(line, flush=True)
+    except (OSError, ValueError, RuntimeError): pass      # the disk is full, or the Terminal window that started it is closed
+
+
+def job(lane, n, label, cmd, about, tell=False):
+    return {"again": 0, "tell": tell, "id": secrets.token_hex(4), "lane": lane, "channel": n, "label": label, "about": about, "cmd": cmd, "lines": [], "state": "waiting", "since": time.time(), "came": time.time()}
+
+
+def start(lane, n, label, cmd, about=""):
+    j = job(lane, n, label, cmd, about, getattr(TELL, "on", False)); j["due"] = day_of(j)
     with JL:
+        if ENDING.is_set(): raise ValueError("Channel Studio is just starting again. Press it once more in a moment.")
         if any(x and x["cmd"] == cmd and x["channel"] == n for x in [LANES[lane], *WAIT[lane]]):
             raise ValueError("That is already being done.")
-        WAIT[lane].append(j); keep_line()
+        WAIT[lane].append(j); sort_line(); keep_line()
     advance(lane)
+
+
+def day_of(j, plans=None):
+    """The planned day of its video, or nothing. It needs LOCK and the right channel. plans: who asks for many jobs makes the plan of a channel only once."""
+    if j["lane"] != "make": return ""
+    n, plans = j["channel"], {} if plans is None else plans
+    try:
+        if n not in plans: plans[n] = growth.due(n, [one(x) for x in meme.ids()])
+        d = plans[n].get(j["about"]) or ""; d and datetime.datetime.fromisoformat(d); return d      # a day that turn() could not read must fail here, not there
+    except (Exception, SystemExit) as e: log(f"plan of {n}: {type(e).__name__}: {e}"); return ""      # that stops no work
+
+
+def turn(j):
+    """The video that goes out first is made first. A video without a day counts as planned for the second day after it was asked for: all that is for today or
+    tomorrow goes before it, and it never waits for ever, because its day comes nearer like every other. Work that was cut off goes on first of all."""
+    if j.get("first"): return 0
+    if j.get("due"): return datetime.datetime.fromisoformat(j["due"]).timestamp()
+    return datetime.datetime.combine(datetime.date.fromtimestamp(j.get("came") or 0)+datetime.timedelta(days=2), datetime.time()).timestamp()
+
+
+def sort_line(): WAIT["make"] = collections.deque(sorted(WAIT["make"], key=turn))      # the writer's lane keeps the order of asking
+
+
+def plan_again():
+    """The plan moves with every video that is made, added or thrown away. So the days are looked up again before the next video is chosen."""
+    if len(WAIT["make"]) < 2 or not LOCK.acquire(timeout=20): return      # the app is busy: then the order stays as it is
+    try:
+        plans = {}
+        for j in list(WAIT["make"]): use(j["channel"]); j["due"] = day_of(j, plans)
+        use(meme.CATS)
+    except (Exception, SystemExit) as e: log(f"plan: {type(e).__name__}: {e}")      # for example: the channel was deleted a moment ago
+    finally: LOCK.release()
+    with JL: sort_line(); keep_line()
+
+
+def in_use():
+    """The assistant works, or the owner is just signing in to YouTube: the answer of Google comes back to this server. Then it must not end and not start again."""
+    s = youtube.SIGN.get("srv"); return helper.NOW["busy"] or bool(s) and s.socket.fileno() >= 0
+
+
+def takes_over(lane):
+    """A new program waits to start. Then the lanes run empty: the maker begins no other film, and the writer goes on only as long as a film is being made anyway."""
+    return NEWER.is_set() and not in_use() and (lane == "make" or not LANES["make"])
 
 
 def advance(lane):
     with JL:
-        if LANES[lane] or not WAIT[lane]:
+        if LANES[lane] or not WAIT[lane] or ENDING.is_set() or time.monotonic() < HOLD[lane] or takes_over(lane):
             return
-        j = LANES[lane] = WAIT[lane].popleft()
-        j.update(state="working", since=time.time())
-        j["p"] = subprocess.Popen([sys.executable, *j["cmd"]], cwd=meme.HERE, env={**os.environ, "MEME_CHANNEL": j["channel"], "PYTHONUNBUFFERED": "1"}, stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
-        keep_line()
+        j = WAIT[lane].popleft()
+        try:
+            j["p"] = subprocess.Popen([sys.executable, *j["cmd"]], cwd=meme.HERE, env={**os.environ, "MEME_CHANNEL": j["channel"], "PYTHONUNBUFFERED": "1"}, stdin=subprocess.DEVNULL,
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", start_new_session=True)
+        except OSError as e: log(f"Not started: {e}"); return back(j, "The Mac could not start it at this moment. It tries again in a minute.", 60)
+        LANES[lane] = j; j.update(state="working", since=time.time(), lines=[]); j.pop("first", None); j.pop("old", None)
+        keep_line(); stay_awake(j["p"].pid)
     threading.Thread(target=follow, args=(lane, j), daemon=True).start()
 
 
-def keep_line():
-    """What runs and what waits, on disk after every change, so nothing is lost when the app ends."""
+def stay_awake(pid):
+    """The Mac must not fall asleep in the middle of a film. This stands beside the job, because resume() knows a job by its command line."""
+    tool = shutil.which("caffeinate")          # only a Mac has it, in /usr/bin
+    try: tool and subprocess.Popen([tool, "-i", "-w", str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError as e: log(f"caffeinate: {e}")
+
+
+def keep_line(asked=False):
+    """What runs and what waits, on disk after every change, so nothing is lost when the app ends. asked: the app ends on purpose, so that is no crash of the job that runs."""
     if ENDING.is_set(): return
-    brain.write(LINE, [{**{k: j[k] for k in ("lane", "channel", "label", "about", "cmd", "tell", "again")}, "pid": j["p"].pid if "p" in j else 0} for l in LANES for j in [LANES[l], *WAIT[l]] if j and j["state"] != "stopping"])
+    try: brain.write(LINE, [{**{k: j[k] for k in KEEP if k in j}, "pid": j["p"].pid if "p" in j else j.get("old", 0), **({"asked": True} if asked or "p" not in j else {})} for l in LANES for j in [LANES[l], *WAIT[l]] if j and j["state"] != "stopping"]); LAST["unsaved"] = False
+    except OSError as e: LAST["unsaved"] = True; log(f"The line could not be written, it is tried again: {e}")      # a full disk must not hold up the work
+
+
+def back(j, say, wait):
+    """To the head of its lane. The pause is for a Mac that shuts down: nothing may start in that moment."""
+    j.pop("p", None); j.update(state="waiting", first=True, since=time.time(), lines=[say])
+    WAIT[j["lane"]].appendleft(j); HOLD[j["lane"]] = time.monotonic()+wait*PACE; keep_line()
+
+
+def over(j, state, *say):
+    """It leaves the line and stands in the list of finished work, with the reason."""
+    j.update(state=state, ended=time.time(), lines=[*j["lines"], *say])
+    DONE.appendleft({k: v for k, v in j.items() if k not in ("p", "cmd")})
+    try: brain.write(PAST, list(DONE))
+    except OSError as e: log(f"The list of finished work could not be written: {e}")
+
+
+def gives_up(j, why):
+    """It died too often. The owner decides: the team leaves the video alone as long as this note is there, and Try again takes the note away."""
+    d = channels.meme.channel_dir(j["channel"]); film = j["lane"] == "make" and re.fullmatch(r"[a-z0-9][a-z0-9-]*", j["about"]) and (d/f"queue/{j['about']}.json").exists()
+    why = why+" Press Try again." if film else why.replace("this film", "this work")+" Start it again."; over(j, "failed", why)
+    if film:
+        try: (d/"work"/j["about"]).mkdir(parents=True, exist_ok=True); (d/"work"/j["about"]/"needs-you").write_text(why)
+        except OSError as e: log(f"needs-you: {e}")
+
+
+def hit(pid, how=signal.SIGTERM):
+    """A signal for a job and its helpers. macOS answers 'not permitted' when the job has just ended."""
+    try: os.killpg(pid, how)
+    except (ProcessLookupError, PermissionError): pass
+
+
+def runs(pid, cmd):
+    """Is this job still there? The number alone can belong to another program by now."""
+    for _ in range(9):
+        try: s = subprocess.run(["ps", "-ww", "-o", "stat=", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout.strip(); return bool(s) and s[0] != "Z" and " ".join(cmd[:2]) in s
+        except OSError: time.sleep(.2)         # the Mac has no room for another program at this moment
+    return False
 
 
 def resume():
-    """Goes on with the work that ran or waited when the app ended. Work that ended with the app twice is not tried a third time."""
-    for j in brain.read(LINE, []):
-        try:
-            n, cmd, pid, again = j["channel"], j["cmd"], j.get("pid") or 0, j.get("again", 0)+bool(j.get("pid"))
-            if j["lane"] not in LANES or cmd[0] not in ("brain.py", "story.py", "film.py", "brands.py") or n not in channels.names() or again > 2: continue
-            if j["about"].startswith("typed:") and j["about"][6:] not in brain.read(channels.meme.channel_dir(n)/"work/typed.json", []): continue      # answered or thrown away since
-            if pid and f"{cmd[0]} {cmd[1]}" in subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout: os.killpg(pid, signal.SIGTERM)      # nobody listens to the old one any more
-            TELL.on = j.get("tell") is True
-            start(j["lane"], n, j["label"], cmd, j["about"], again)
-        except (KeyError, IndexError, TypeError, ValueError, OSError) as e: print(f"Not started again: {e}", flush=True)
-    TELL.on = False
+    """Takes over the work that ran or waited when the app ended. An end on purpose counts for nothing. Work during which the app died three times stops, and the owner reads why.
+    This comes before the app can be reached: a button that is pressed before the line is read would write over it."""
+    old, dead, saved, plans = [], [], [], {}
+    try: saved = json.loads(LINE.read_text()) if LINE.exists() else []
+    except ValueError as e: LINE.replace(LINE.with_name("line-torn.json")); log(f"The saved line could not be read, it is kept as work/line-torn.json: {e}")
+    with LOCK, JL:
+        for x in saved if isinstance(saved, list) else []:
+            try:
+                n, cmd, pid, about = x["channel"], x["cmd"], x.get("pid") or 0, x["about"]
+                if x["lane"] not in LANES or cmd[0] not in ("brain.py", "story.py", "film.py", "brands.py") or n not in channels.names(): log(f"Not started again: {x['label']}"); continue
+                if about.startswith("typed:") and about[6:] not in brain.read(channels.meme.channel_dir(n)/"work/typed.json", []): continue      # answered or thrown away since
+                j = {**job(x["lane"], n, x["label"], cmd, about, x.get("tell") is True), "again": x.get("again", 0)+bool(pid and not x.get("asked")) if "came" in x else 0}      # without "came" it is from the program that counted every end as a crash
+                j["came"] = x.get("came") or j["came"]
+                if pid or x.get("first"): j["first"] = True
+                if pid and runs(pid, cmd): old.append((pid, cmd)); j["old"] = pid
+            except (KeyError, IndexError, TypeError, ValueError, AttributeError) as e: log(f"Not started again: {type(e).__name__}: {e}"); continue      # no job at all
+            if j["again"] >= CRASHES: gives_up(j, "The app ended three times during this film."); dead.append(j); continue
+            if any(w["cmd"] == cmd and w["channel"] == n for w in WAIT[j["lane"]]): continue
+            try: use(n); j["due"] = day_of(j, plans)
+            except (Exception, SystemExit) as e: log(f"{n}: {type(e).__name__}: {e}")
+            WAIT[j["lane"]].append(j)
+        use(meme.CATS); sort_line(); keep_line()
+        for l in HOLD: HOLD[l] = float("inf")
+    threading.Thread(target=go_on, args=(old, dead), daemon=True).start()
+
+
+def go_on(old, dead):
+    """Nobody listens to the old jobs any more. They must be gone before the line moves: as long as one of them holds its film, the new one would go away again."""
+    try:
+        for n in range(150):                   # half a minute at most
+            for pid, _ in old:
+                if n in (0, 100): hit(pid, signal.SIGKILL if n else signal.SIGTERM)
+            old = [x for x in old if runs(*x)]
+            if not old: break
+            time.sleep(.2)
+    finally:
+        for l in LANES: HOLD[l] = 0; advance(l)
+    for j in dead: ready(j)
 
 
 def follow(lane, j):
-    for line in j["p"].stdout:
-        if line.strip():
-            if line.startswith("STORY "):
-                j["about"] = line.split()[1]
-            else:
-                j["lines"] = j["lines"][-30:]+[line.strip()[:400]]; j["at"] = time.time()
-    rc = j["p"].wait()
+    p, broke = j["p"], []
+    def read():
+        for line in p.stdout:
+            if line.strip():
+                if line.startswith("STORY "):
+                    j["about"] = line.split()[1]      # the sentence has become a film: the saved line must know that at once
+                    with JL: keep_line()
+                else:
+                    j["lines"] = j["lines"][-30:]+[line.strip()[:400]]; j["at"] = time.time()
+                    if line.startswith("Traceback (most recent"): broke.append(1)
+    r = threading.Thread(target=read, daemon=True); r.start(); rc = p.wait()
+    if rc: hit(p.pid)                          # its helpers must not go on alone, and one that still holds the pipe must not hold up the lane
+    r.join(5)
     with JL:
-        j["state"] = "stopped" if j["state"] == "stopping" else "done" if rc == 0 else "failed"
-        j["ended"] = time.time()
-        DONE.appendleft({k: v for k, v in j.items() if k not in ("p", "cmd")})
-        brain.write(PAST, list(DONE))
-        LANES[lane] = None; keep_line()
-    advance(lane)
-    if j["tell"] and j["state"] != "stopped":
+        if ENDING.is_set(): return             # the line on disk says already that it goes on
+        LANES[lane] = None                     # first of all, so whatever goes wrong below holds up nobody
+        if j["state"] != "stopping" and (rc < 0 or rc in OUTSIDE):
+            j["again"] += rc not in OUTSIDE
+            if j["again"] < CRASHES: return back(j, "It was ended from outside. It goes on by itself in a moment.", 20)
+            gives_up(j, "The Mac ended this film three times in the middle. Close other heavy programs.")
+        elif j["state"] == "stopping": over(j, "stopped")
+        elif rc == 0: over(j, "done")
+        else: over(j, "failed", *(["The program made a mistake here. Press Try again. If it happens again, tell Claude."] if broke and re.match(r"[\w.]+(:|$)", (j["lines"] or [""])[-1]) else []))
+        keep_line()
+    try: plan_again()
+    finally: advance(lane)
+    if j["state"] == "failed" or j["tell"] and j["state"] != "stopped":
         ready(j)
+
+
+def tell_owner(t):
+    with LOCK: use(meme.CATS); say = helper.prepare(t)
+    say()
 
 
 def ready(j):
     v = channels.meme.channel_dir(j["channel"])/"work"/j["about"]/"final.mp4" if re.fullmatch(r"[a-z0-9][a-z0-9-]*", j["about"]) else None
-    good = j["state"] == "done"
-    t = (f"New stories are ready for {j['channel']}." if j["lane"] == "write" else f"Your video is ready: {j['about']} ({j['channel']}). Yes or no?") if good else f"This did not work: {j['label']}. {(j['lines'] or [''])[-1]}"
+    good = j["state"] == "done"; note = v and v.with_name("needs-you"); why = note.read_text().strip() if v and not good and note.exists() else ""      # the plain sentence of the team, if there is one
+    t = (f"New stories are ready for {j['channel']}." if j["lane"] == "write" else f"Your video is ready: {j['about']} ({j['channel']}). Yes or no?") if good else f"This did not work: {j['label']}. {why or (j['lines'] or [''])[-1].removeprefix('STOP: ')}"
     with LOCK:                                # helper.tell needs the right channel, but it must not hold up the app
         use(j["channel"]); say = helper.prepare(t, *([j["about"]] if good and v and v.exists() else []))
     say()
@@ -235,17 +398,68 @@ def stop(ident):
         for lane in LANES:
             for j in list(WAIT[lane]):
                 if j["id"] == ident:
-                    WAIT[lane].remove(j); keep_line(); return
+                    WAIT[lane].remove(j); over(j, "stopped", "Taken out of the line by you."); keep_line(); return log(f"Taken out of the line by the owner: {j['label']} ({j['channel']})")
             j = LANES[lane]
             if j and j["id"] == ident and j["p"].poll() is None:
-                j["state"] = "stopping"
-                os.killpg(j["p"].pid, signal.SIGTERM)
+                j["state"], j["until"] = "stopping", time.monotonic()+60*PACE; hit(j["p"].pid); keep_line(); log(f"Stopped by the owner: {j['label']} ({j['channel']})")
 
 
 def jobs():
     with JL:
         out = [x for l in LANES for x in [LANES[l], *WAIT[l]] if x]+list(DONE)
         return [{k: v for k, v in j.items() if k not in ("p", "cmd")} for j in out]
+
+
+# --- a new version ---
+def update():
+    """Takes a newer version when git can go forward by itself. new_files() then sees them, and the server starts itself again."""
+    def git(*a):
+        try: return subprocess.run(["git", *a], cwd=meme.HERE, capture_output=True, text=True, timeout=90, env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"})
+        except FileNotFoundError: raise ValueError("A small free program is missing. Open Terminal, type xcode-select --install and press Enter. Then try again.")
+        except subprocess.TimeoutExpired: raise ValueError("GitHub does not answer. Look at your internet, then try again.")
+    busy_ = any(LANES.values()); later = "The new version is here. It starts by itself "+("as soon as the work that runs now is ready." if busy_ else "in a few seconds.")+" You do not have to do anything."
+    r = git("fetch", "-q", "origin", "claude/peaceful-turing-hkcjfm")
+    if r.returncode:
+        log("Update: "+" ".join(r.stderr.split())[-400:])
+        raise ValueError("There is no way to GitHub right now. Look at your internet, then try again." if re.search(r"resolve host|connect|timed out|network|unreachable|SSL|early EOF|hung up", r.stderr, re.I) else "This Mac could not look for a new version. Tell Claude on your Mac: The update button of Channel Studio does not work.")
+    if git("rev-list", "--count", "HEAD..FETCH_HEAD").stdout.strip() == "0":
+        if program() == SEEN["tried"] and not SEEN["good"]: raise ValueError("The new version is here, but it does not start on this Mac. So the old one goes on. Tell Claude on your Mac: The new version of Channel Studio does not start.")
+        return {"new": False, "said": "You have the newest version." if program() == RUNS else later}
+    r = git("merge", "--ff-only", "FETCH_HEAD")
+    if not r.returncode: SEEN["button"] = True; log("Update: a new version is here"); return {"new": True, "said": later}
+    log("Update: "+" ".join((r.stderr or r.stdout).split())[-400:])
+    if "would be overwritten" in r.stderr: raise ValueError("There is a newer version, but some files were changed on this Mac and are not saved yet. Nothing was changed. Tell Claude on your Mac: Save the changes in Channel Studio, then take the newest version.")
+    raise ValueError("There is a newer version, but this Mac has changes of its own, and the button can not join the two. Nothing was changed. Tell Claude on your Mac: Join the newest version of Channel Studio with the changes on this Mac.")
+
+
+def marks(files): return sorted((f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in files)
+def program(): return marks(f for f in meme.HERE.glob("*.py") if not f.name.startswith("test_"))
+
+
+RUNS = program()                               # the files of the program that runs
+SEEN = {"files": None, "shown": False, "tried": None, "good": False, "button": False}      # button: the owner asked for the update and waits for it
+
+
+def new_files():
+    """Did an update change the files? Files that are still being written wait for the next look. New pages alone are shown at once. A new program must first prove that it
+    starts. Then the lanes run empty, and the server starts itself again (main part). A program that does not start changes nothing."""
+    try: now, new = program(), marks(leaves())
+    except OSError: return
+    if (now, new) != SEEN["files"]: SEEN.update(files=(now, new), shown=False); NEWER.clear(); return
+    if now == RUNS:
+        if not SEEN["shown"]:
+            try: SHOWN.update(shelf()); SEEN["shown"] = True
+            except OSError: pass               # a page is just being replaced: the next look shows it
+        return
+    if now == SEEN["tried"]: return NEWER.set() if SEEN["good"] else None
+    SEEN["tried"] = now
+    try: r = subprocess.run([sys.executable, "-c", "import app"], cwd=meme.HERE, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL); why = r.stderr.strip()[-600:] if r.returncode else ""
+    except (OSError, subprocess.TimeoutExpired) as e: why = str(e)
+    SEEN["good"] = not why
+    if why:
+        log("The new program does not start, so the old one goes on: "+why)
+        if SEEN["button"]: SEEN["button"] = False; threading.Thread(target=tell_owner, args=("The new version of Channel Studio does not start on this Mac. The old one goes on and nothing is lost. Tell Claude on your Mac: The new version of Channel Studio does not start.",), daemon=True).start()
+    else: NEWER.set(); log("A new program is here. It starts as soon as nothing is being made")
 
 
 # --- what the buttons do ---
@@ -489,15 +703,7 @@ def do(what, n, q):
     elif what == "report":
         return {"text": report()}
     elif what == "update":
-        git = lambda *a: subprocess.run(["git", *a], cwd=meme.HERE, capture_output=True, text=True, timeout=90)
-        r = git("fetch", "-q", "origin", "claude/peaceful-turing-hkcjfm")
-        if r.returncode:
-            raise ValueError("Could not look: "+r.stderr.strip()[-300:])
-        if git("rev-list", "--count", "HEAD..FETCH_HEAD").stdout.strip() == "0":
-            return {"new": False}
-        if git("merge", "--ff-only", "FETCH_HEAD").returncode:      # this Mac has its own version of the screens
-            raise ValueError("There is a newer version. This Mac has its own design, so ask Claude to join the two.")
-        return {"new": True}
+        return update()
     elif what == "think":
         w = text(q, "wish", need=False)
         start("write", n, "Writing new stories", ["brain.py", "think", "--wish", w] if w else ["brain.py", "think"])
@@ -739,7 +945,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return False
 
     def trusted(self):
-        LAST["seen"] = time.time()
+        LAST["seen"] = time.monotonic()
         if self.guest: return "X-Key" in self.headers and bool(self.visitor())      # another website can not send this header
         return secrets.compare_digest(self.headers.get("X-Key", ""), KEY)
 
@@ -793,6 +999,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost"):
             return self.reply(403, b"This page only works on this Mac.")   # stops other websites from reading it
         path = unquote(urlsplit(self.path).path)
+        if path == "/alive":                    # answered at once, however busy the app is
+            t = self.trusted(); return self.reply(503 if t and ENDING.is_set() else 200 if t else 403, json.dumps({"pid": os.getpid()} if t else {}).encode(), "application/json")
         try:
             if path == "/data":
                 if not self.trusted():
@@ -819,7 +1027,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if m and (f := meme.HERE/f"work/voices/{m[1]}-{m[2]}.m4a").exists(): return self.file(f, "audio/mp4")
             files = {"/growth": ("growth.html", "text/html; charset=utf-8"), "/growth.js": ("growth.js", "text/javascript"), "/growth.css": ("growth.css", "text/css"), "/": ("growth.html", "text/html; charset=utf-8"), "/studio": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript"), "/app.css": ("app.css", "text/css"), "/font.css": ("font.css", "text/css"), "/icon.png": ("icon.png", "image/png")}
             if path in files:
-                b = (PAGE/files[path][0]).read_bytes()
+                b = SHOWN[files[path][0]]
                 if self.guest and b.startswith(b"<!doctype html>"): b = b.replace(b'<html lang="en">', b'<html lang="en" data-phone>', 1).replace(b"<title>", b'<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials"><link rel="apple-touch-icon" href="/icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Studio"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>', 1)
                 return self.reply(200, b, files[path][1])
             if path.startswith(("/film/", "/film-picture/")):
@@ -883,14 +1091,38 @@ def door_shut():
 
 
 def alive(note):
-    """The studio that already runs, or nothing."""
+    """The studio that already runs, or nothing. Nothing can also mean that it is slow: only the lock says that it is gone."""
     k = brain.read(note, {})
-    try:
-        r = urllib.request.Request(f"http://127.0.0.1:{int(k['port'])}/data", headers={"X-Key": k["key"]})
-        urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=20).read()
-        return k
-    except (OSError, KeyError, TypeError, ValueError):
-        return None
+    for path in ("alive", "data"):             # a server from before December 25, 2026 knows only the second one
+        try:
+            r = urllib.request.Request(f"http://127.0.0.1:{int(k['port'])}/{path}", headers={"X-Key": k["key"]})
+            return k if urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=20).read()[:1] == b"{" else None
+        except urllib.error.HTTPError as e:
+            if e.code != 404: return None
+        except (OSError, KeyError, TypeError, ValueError, AttributeError, http.client.HTTPException): return None
+
+
+def hold(tries=20):
+    """The lock of the one server. It holds this as long as it lives, also when it is too busy to answer. Nothing: another one has it."""
+    h = open(meme.HERE/"work/app.lock", "a")
+    for _ in range(tries):
+        try: fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB); return h
+        except BlockingIOError: time.sleep(.1)      # the team looks at the lock for a moment too
+    h.close()
+
+
+def serve(port):
+    """Starts the server in the background. It goes away at once when there is one already."""
+    with open(meme.HERE/"work/app.log", "a") as out:
+        subprocess.Popen([sys.executable, str(meme.HERE/"app.py"), "--serve", "--port", str(port)], cwd=meme.HERE, stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True)
+
+
+def stay(note, port):
+    """The open window keeps the server awake, and brings it back when it ended: at the same address and with the same key, so the window goes on."""
+    while True:
+        time.sleep(20*PACE)
+        try: alive(note) or serve(port)
+        except OSError as e: log(f"The server could not be started: {e}")      # the next round tries it again
 
 
 def window(url):
@@ -917,20 +1149,18 @@ if __name__ == "__main__":
     if not (o.no_open or o.serve):            # the window: it only shows what the server does
         k = alive(note)
         if not k:
-            with open(meme.HERE/"work/app.log", "a") as log:
-                subprocess.Popen([sys.executable, __file__, "--serve", "--port", str(o.port)], cwd=meme.HERE, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
-            for _ in range(60):
-                time.sleep(0.25); k = alive(note)
-                if k: break
-            else:
-                sys.exit("The studio did not start. See work/app.log.")
+            serve(o.port); end = time.monotonic()+60
+            while not k and time.monotonic() < end: time.sleep(.25); k = alive(note)
+        if not k and (h := hold(1)): h.close(); sys.exit("The studio did not start. See work/app.log.")
+        k = k or brain.read(note, None) or sys.exit("The studio did not start. See work/app.log.")      # it lives, but it is very slow: its page comes when it answers
         url = f"http://127.0.0.1:{k['port']}/#{k['key']}"
-        threading.Thread(target=lambda: [(alive(note), time.sleep(20)) for _ in iter(int, 1)], daemon=True).start()
+        threading.Thread(target=stay, args=(note, k["port"]), daemon=True).start()
         if o.browser or not window(url):
             webbrowser.open(url)              # an open page keeps the server awake
         sys.exit()
-    if o.serve and alive(note):
-        sys.exit("Channel Studio is already running.")
+    mine = hold()                             # never two servers: both would make the same films
+    if not mine or alive(note):
+        log("Channel Studio is already running."); sys.exit(1)
     s, first = None, o.port
     while not s:
         try:
@@ -938,31 +1168,52 @@ if __name__ == "__main__":
         except OSError:
             o.port += 1                       # another program uses this port
             if o.port > first+20:
-                sys.exit("No free port.")
-    stays = meme.HERE/"work/window.json"; KEY = same_key(stays) or KEY
-    for f, x in ((stays, {"key": KEY}), (note, {"port": o.port, "key": KEY})):
-        f.unlink(missing_ok=True)
-        with os.fdopen(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h: json.dump(x, h)
-    url = f"http://127.0.0.1:{o.port}/#{KEY}"
-    threading.Thread(target=ask_hermes, daemon=True).start()
-    threading.Thread(target=home.watch, daemon=True).start()
-    threading.Thread(target=numbers_daily, daemon=True).start()
-    threading.Thread(target=s.serve_forever, daemon=True).start()
-    print(f"Channel Studio: {url.split('#')[0] if o.serve else url}", flush=True)      # the key does not belong in the log file
-    if phone.saved()["on"]:
-        try: door_open(); DOOR["awake"] = phone.awake()
-        except ValueError as e: print(e, flush=True)
-    signal.signal(signal.SIGTERM, lambda *_: (print(f"Asked to end, {time.strftime('%F %T')}", flush=True), sys.exit()))
+                log("It did not start: no free port."); sys.exit(1)
+
+    def asked(n, _):
+        for x in signals: signal.signal(x, signal.SIG_IGN)      # a second one must not break off the clean end
+        log(f"Asked to end ({signal.Signals(n).name[3:]})"); sys.exit()
+    signals = [x for x in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP) if signal.getsignal(x) != signal.SIG_IGN]      # nohup: then it goes on when the Terminal window closes
+    for x in signals: signal.signal(x, asked)
+    new, wrong, stays = False, False, meme.HERE/"work/window.json"; KEY = same_key(stays) or KEY
     try:
-        resume()
-        while not o.serve or DOOR["at"] or time.time()-LAST["seen"] < 150 or any(LANES.values()) or any(WAIT.values()) or helper.NOW["busy"]:
-            time.sleep(5)
-    except KeyboardInterrupt:
-        pass
+        faulthandler.enable()                 # a crash inside Python leaves its place in the log
+        if note.exists(): log("The server before this one was cut off: it crashed, or the Mac went off without warning")
+        try: resume()
+        except BaseException: ENDING.set(); raise      # not read to its end: then the saved line stays on disk as it is
+        for f, x in ((stays, {"key": KEY}), (note, {"port": o.port, "key": KEY})):
+            f.unlink(missing_ok=True)
+            with os.fdopen(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h: json.dump(x, h)
+        for f in (ask_hermes, home.watch, numbers_daily, s.serve_forever): threading.Thread(target=f, daemon=True).start()
+        log(f"Channel Studio: http://127.0.0.1:{o.port}/")      # the key does not belong in the log file
+        if not o.serve: print(f"http://127.0.0.1:{o.port}/#{KEY}", flush=True)
+        if phone.saved()["on"]:
+            try: door_open(); DOOR["awake"] = phone.awake()
+            except (ValueError, OSError) as e: log(f"The door for the phone stays shut: {e}")
+        while True:
+            time.sleep(5*PACE); new_files()
+            if LAST["unsaved"]:
+                with JL: keep_line()
+            for l in LANES:
+                if (j := LANES[l]) and j["state"] == "stopping" and time.monotonic() > j["until"]: hit(j["p"].pid, signal.SIGKILL)      # it does not listen
+                advance(l)                    # after a pause, and so that no lane ever stands still
+            if NEWER.is_set() and not any(LANES.values()) and not in_use():
+                LOCK.acquire()                # no button is in the middle of its work
+                with JL: new = not any(LANES.values())
+                if new: log("Starts again with the new program"); break
+                LOCK.release()
+            if o.serve and not DOOR["at"] and time.monotonic()-LAST["seen"] > 150*PACE and not any(LANES.values()) and not any(WAIT.values()) and not in_use():
+                log("Ends: nothing left to do"); break
+    except Exception as e:
+        wrong = True; log(f"Ends because of a mistake in the program: {type(e).__name__}: {e}\n{traceback.format_exc()}")
     finally:
-        ENDING.set()                          # the line stays on disk for the next start
-        for l in LANES:                       # no half-made work goes on unseen
-            WAIT[l].clear()
-            j = LANES[l]
-            j and stop(j["id"])
-        shutil.rmtree(POSTERS, ignore_errors=True); note.unlink(missing_ok=True)
+        with JL: keep_line(asked=not wrong); ENDING.set()      # the line stays on disk for the next start
+        for j in LANES.values():
+            if j and j["state"] == "stopping": over(j, "stopped")
+            if j: hit(j["p"].pid)             # no half-made work goes on unseen
+        shutil.rmtree(POSTERS, ignore_errors=True); door_shut()
+        if brain.read(note, {}).get("key") == KEY and brain.read(note, {}).get("port") == o.port: note.unlink(missing_ok=True)
+    if new:
+        try: os.execv(sys.executable, [sys.executable, str(meme.HERE/"app.py"), "--serve" if o.serve else "--no-open", "--port", str(o.port)])
+        except OSError as e: wrong = True; log(f"Ends: the new program could not be started: {e}")
+    sys.exit(wrong)

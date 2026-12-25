@@ -20,7 +20,7 @@ snap = lambda: sorted((str(f.relative_to(T)), f.stat().st_mtime_ns) for f in T.r
 import sys,subprocess,os,time
 a=sys.argv; g=lambda k:a[a.index(k)+1]; d=int(g("-f"))/24
 if os.path.exists(r"{T}/slow"): time.sleep(20)
-subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"testsrc2=s=704x1280:r=24:d={{d}}","-f","lavfi","-i",f"sine=d={{d}}","-shortest","-pix_fmt","yuv420p","-preset","ultrafast",g("-o")],check=True)
+subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"testsrc2=s=704x1280:r=24:d={{d}}","-f","lavfi","-i",f"sine=d={{d}}","-shortest","-pix_fmt","yuv420p","-preset","ultrafast","-g","12",g("-o")],check=True)
 ''')
 (T/"claude").write_text(f'''#!{sys.executable}
 print('{{"proof_visible": true, "ok": true, "why": "good"}}')
@@ -28,6 +28,7 @@ print('{{"proof_visible": true, "ok": true, "why": "good"}}')
 for x in ("ltx", "claude"): (T/x).chmod(0o755)
 (S/"config.local.json").write_text(json.dumps({"ltx": str(T/"ltx"), "reviewer": str(T/"claude"), "model": "/m", "browser": film.browser()}))
 B = T/"bin"; B.mkdir(); (B/"open").write_text(f'#!/bin/sh\necho "$@" >> "{T}/opened"\n'); (B/"open").chmod(0o755)      # on a Mac no window may pop up on the owner's screen
+(B/"ffmpeg").write_text(f'#!/bin/sh\nfor a; do shift; case "$a" in slow) set -- "$@" ultrafast -g 12;; *) set -- "$@" "$a";; esac; done\nexec "{shutil.which("ffmpeg")}" "$@"\n'); (B/"ffmpeg").chmod(0o755)      # the real one with the same orders, only in a hurry: packing three videos slowly was nearly the whole time of this test
 TMP = Path(tempfile.mkdtemp(prefix="watchtmp_")); ENV = {**os.environ, "HOME": str(T), "PATH": f"{B}:{os.environ['PATH']}", "TMPDIR": str(TMP), "PYTHONDONTWRITEBYTECODE": "1"}
 left = lambda: [x.name for x in TMP.glob("channel-watch-*")]
 srv = subprocess.Popen([sys.executable, "-B", "app.py", "--no-open", "--port", str(P)], cwd=S, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ENV)
@@ -112,7 +113,7 @@ try:
         except (OSError, ValueError, AssertionError): time.sleep(.1)
     ok("an open window goes on after the app started again: the key stays, and only this user can read it", KEY == old_ and (S/"work/app.json").stat().st_mode & 0o077 == 0 and get("/growth-data")[0] == 200 and json.loads(get("/growth-data")[1])["pages"] == json.loads(get("/growth-data")[1])["pages"] != "")
     idle(); J = json.loads(get("/data")[1])["jobs"]
-    ok("work that ran or waited goes on after the app ended, stopped work does not", [x["label"] for x in before_] == [x["label"] for x in reversed(J[:2])] and J[0]["label"] == "cat sailor" and J[1]["state"] == "done" and not any(x["label"] == "cat baker" for x in J) and json.loads((S/"work/line.json").read_text()) == [], (before_, J[:3]))
+    ok("work that ran or waited goes on after the app ended, stopped work does not", [x["label"] for x in before_] == [x["label"] for x in reversed(J[:2])] and J[0]["label"] == "cat sailor" and J[1]["state"] == "done" and [x["state"] for x in J if x["label"] == "cat baker"] == ["stopped"] and json.loads((S/"work/line.json").read_text()) == [], (before_, J[:3]))
     g_ = (S/"app/growth.js").read_text(); f_ = g_[g_.index("function all()"):g_.index("const ago =")]; ok("a paused channel has a tile and asks for nothing", "A = L.filter(c => !c.paused)" in f_ and all(x in f_ for x in ("A.flatMap(", "A.map(", "idea(A)", "best = A.filter(", "calendar(A, 6)")) and "L.map(c => { const m" in f_)
     ok("the first page has no empty hole: two cards of the same height, then the team over the full width", f_.index('"two even"') < f_.index('"Your list"') < f_.index('"What to make next"') < f_.index('"The team is working on"') and '"stack"' not in f_)
     srv.terminate(); srv.wait(); off = (S/"work/app.json").exists(); srv = subprocess.Popen([sys.executable, "-B", "app.py", "--no-open", "--port", str(P)], cwd=S, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ENV)
