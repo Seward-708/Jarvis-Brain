@@ -39,7 +39,7 @@ MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r
 BENDS = {"twist", "rise"}      # only a strip can do that
 
 
-TOON = ("cartoon.js", "world.js", "lands.js", *(f"lands/{x}.js" for x in ("wall", "cricket", "paris", "field")), "cartoon/parts.json", "cartoon/land.json")      # the cartoon stage
+TOON = ("cartoon.js", "world.js", "lands.js", *(f"lands/{x}.js" for x in ("tools", "wall", "cricket", "paris", "field")), "cartoon/parts.json", "cartoon/land.json")      # the cartoon stage
 
 
 # what the cartoon can draw; the same names as in cartoon.js
