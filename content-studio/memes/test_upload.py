@@ -216,6 +216,32 @@ try:
         clean(); video("n", 2); R(); f = meme.WORK/"n/publish.json"; f.write_text(f.read_text()[:60]); [p.update(text="Somebody changed this") for p in B["posts"].values()]; a = says(app.mend, "n"); B["mode"] = "refused"; b = says(app.mend, "n"); B["mode"] = "ok"; return "do not recognise" in a and "does not take your key" in b and f.exists() and len(B["posts"]) == 2, (a, b)
     ok("a post that nobody recognises, or a Buffer that does not answer, leaves the note as it is", odd_)
 
+    # --- the owner uploads a planned video by hand ---
+    hand = lambda i, site, how: app.do("posted", "cats", {"id": i, "site": site}) if how == "app" else subprocess.run([sys.executable, "meme.py", "posted", i, site, "--channel", "cats"], cwd=S, capture_output=True, text=True)
+    def by_hand():
+        out = []
+        for how in ("app", "assistant"):
+            for there in (False, True):
+                clean(); video("h", 2)
+                if there: R()
+                hand("h", "tiktok", how); R(); R(); out.append(([p["ch"] for p in B["posts"].values()], states("h"), sorted(meme.posted("h")), sorted(c for c, _ in B["calls"])))
+        return out == [(["yt"], {"youtube": "planned"}, ["tiktok"], ["yt"]), (["yt"], {"youtube": "planned"}, ["tiktok"], ["tt", "yt"])]*2, out
+    ok("uploaded by hand and said so: the team does not send it there a second time, and takes back what Buffer had for that place", by_hand)
+    def both(): clean(); video("h", 2); [hand("h", s, "app") for s in ("tiktok", "youtube")]; R(); return not B["calls"] and P.plan("h") == {} and set(meme.posted("h")) == {"tiktok", "youtube"} and app.one("h")["state"] == "posted", (B["calls"], P.plan("h"), app.one("h")["state"])
+    ok("uploaded by hand to both places: the plan is empty and nothing goes up", both)
+    def dead():
+        clean(); video("h", 2); R(); B["mode"] = "refused"; a = hand("h", "tiktok", "assistant"); B["mode"] = "ok"; said = a.stdout+a.stderr
+        return a.returncode != 0 and "still planned on TikTok" in said and "second time" in said and not meme.posted("h") and len(B["posts"]) == 2, said
+    ok("Buffer does not answer: the mark is refused in plain words, never quietly a second upload", dead)
+    def just_sent():
+        clean(); video("h", 2); R(); [p.update(status="sent", externalLink="https://t/1") for p in B["posts"].values() if p["ch"] == "tt"]; hand("h", "tiktok", "app"); R(); return meme.posted("h").get("tiktok") and sum(c == "tt" for c, _ in B["calls"]) == 1 and len(B["posts"]) == 2, (B["posts"], meme.posted("h"))
+    ok("Buffer has sent it just before: it is marked, and nothing is deleted", just_sent)
+    def meanwhile(): clean(); video("h", 2); B["meanwhile"] = lambda: meme.mark_posted("h", "tiktok") if "tiktok" not in meme.posted("h") else None; R(); B.pop("meanwhile"); R(); return [c for c, _ in B["calls"]] == ["yt"] and "tiktok" not in states("h"), (B["calls"], states("h"))
+    ok("marked while the file is going up to Buffer: no post for this place", meanwhile)
+    def own_():
+        clean(); video("h", 2); Y.save("h", {"state": "new", "at": (P.now()+datetime.timedelta(days=2)).isoformat()}); a = says(hand, "h", "film", "app"); Y.file("h").unlink(); return "Stop the upload first" in a and not meme.posted("h"), a
+    ok("the app itself uploads the film to YouTube: the owner stops that first", own_)
+
     # --- files that are cut in the middle ---
     def cut():
         clean(); bad = []; video("x"); video("y"); meme.mark_posted("x", "tiktok"); w = meme.WORK/"x"; meme.keep(w/"pick.json", "{}"); P.save("x", {"at": P.now().isoformat(), "sites": {"tiktok": {"state": "out", "channel": "tt"}}})
