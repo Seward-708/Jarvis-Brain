@@ -47,6 +47,8 @@ SHOT = {"say": "what the voice says, 5 to 48 words", "src": [1], "show": PICTURE
 - A round thing is seen from slightly above, so that its whole round rim shows. From the side, or cut open, a cylinder looks like a square. A dial says on its face what it measures.
 - A real photo of a room full of people needs a way to the thing: move the view to it until it is large, and put a mark around it.
 - A thing that waits for its word is outside the picture, or its parts have "fade": 0. A corner of it at the edge looks like a mistake.
+- Nothing floats by mistake. What is not in space stands on the floor, lies on a table or hangs on something that one sees.
+- Every heading, label and note says only what the voice or the facts say: no name, number or year of your own.
 - Two parts never share a surface (the same hole, size or cut at the same place): they flicker. Make one a little bigger.
 - Light and tools go around solid things, never through them. A label is only true when the picture already shows it.
 - The short is drawn on a tall screen. Everything in a picture can have "tall": {...}, its own values for that screen, such as another camera or "dx" and "dy" of a label. They change nothing in the wide film.
