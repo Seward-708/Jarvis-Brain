@@ -39,6 +39,7 @@ Researcher, Writer, Judge, Maker, Checker, **your yes to the finished video**, U
 - A video that you started goes on by itself after a restart of the Mac, also when the app is closed and the team is on.
 - "Only at night" is a choice in Settings. The same without the app: `company.py on`, `off`, `status`.
 - Two channels are worked on at the same time: one film is written and checked while the Mac draws the other. The Mac draws one at a time.
+- Every film with chapters gets subtitles, a short opening of the channel after its first chapter and a closing with a place for the next film. The program adds them by itself. Their words and pictures stand in `film/own/CHANNEL.json`, written like any other shot; the voice speaks them once for all films.
 - When the Claude plan is used up, or there is no internet, everything waits and goes on by itself as soon as it works again. No video and no question is lost.
 - The team always works at the effort "high", whatever you have set for your own chats, and never with "ultracode". `"effort": "medium"` in `config.local.json` makes it lighter.
 - It replaces the night job below.

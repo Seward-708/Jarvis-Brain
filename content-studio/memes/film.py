@@ -54,8 +54,8 @@ STAGE = {"place": "wall hills camp sea shore ice farm forest room palace city ve
          "do": "walk run sneak flee jump hop shake faint stand leave enter honk peck chase".split(), "prop_do": "drop pop move fall build fade rise shake".split()}
 for k, v in {"place": "field", "who": "emu", "wear": "digger farmer", "arm": "aim", "hold": "rifle fork", "do": "ride",               # Australia in 1932, and other stories from 1900 to 1945
              "what": "wheat bush post fence gun truck train newspaper suitcase medal feather pond puff bang"}.items(): STAGE[k] += v.split()
-for k, v in {"what": "walnut nuts apple opensack wagon gate pistol", "hold": "sword pistol", "do": "dive", "prop_do": "roll"}.items(): STAGE[k] += v.split()      # a farmer's cart at the gate of an old city
-for k, v in {"place": "page cricket paris", "wear": "bare blind north morion pensioner peg waiter shaved bald thief robber", "what": "helmet woodleg stache tray cafe wicket bat splash", "hold": "bat", "do": "peek", "prop_do": "fly turn gone"}.items(): STAGE[k] += v.split()      # who looks in from a side of the picture, and an empty page on which a place unfolds
+for k, v in {"what": "walnut ball nuts apple opensack wagon gate pistol", "hold": "sword pistol", "do": "dive", "prop_do": "roll"}.items(): STAGE[k] += v.split()      # a farmer's cart at the gate of an old city
+for k, v in {"place": "page cricket paris", "wear": "bare blind north morion pensioner peg waiter shaved bald thief robber", "what": "helmet woodleg stache tray cafe wicket bat splash frame", "hold": "bat", "do": "peek", "prop_do": "fly turn gone"}.items(): STAGE[k] += v.split()      # who looks in from a side of the picture, and an empty page on which a place unfolds
 ONE = {"sky": SKIES, "look": LOOKS, "ground": GROUNDS, "far": FAR}      # a scene has one of these words
 PEEKS = ("left", "top", "right", "bottom")      # from where somebody can look in
 STAGE_LOOKS = ("bright", "painted", "paper")      # stronger pictures of the same stage. Without a look every film stays as it was
@@ -72,7 +72,7 @@ WRONG = (TypeError, KeyError, ValueError, AttributeError, IndexError, ZeroDivisi
 # The kind of every value that the drawing reads. n number, N more than 0, 1 to 2000 whole ones: i, c a CUE, s a word, t words or a number, 2 and 3 lists of so many numbers, h a hole, p a place, d a place or "down", o one or some words,
 # P2 and P3 a list of such points, T the points of a tube, l a list of numbers; [x] a list of these things, {x} one of them.
 KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
-    "shot": "heads:[head] note:t pause:n slip:c mend:c wait:n hold:[hush]", "hush": "before:s for:N", "head": "text:t at:c until:c tone:s loud:t", "spark": "on:p at:c for:N r:N", "lamp": "at:c for:N to:n",
+    "shot": "heads:[head] note:t pause:n slip:c mend:c stay:b wait:n hold:[hush]", "hush": "before:s for:N", "head": "text:t at:c until:c tone:s loud:t stamp:b x:n y:n", "spark": "on:p at:c for:N r:N", "lamp": "at:c for:N to:n",
     "scene": "parts:[part] moves:[move] camera:[eye] rays:[ray] labels:[label] dims:[dim] sparks:[spark] lamps:[lamp] floor:n light:3 drift:n sky:s look:s ground:s far:s clouds:n focus:n dust:n wall:n grain:n photo:{photo}",
     "part": "id:s shape:s mat:s in:s with:s pos:3 turn:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n turns:n wall:n waves:n ripples:n span:2 off:2 band:2 sweep:2 paint:s pitch:N head:s profile:P2 pts:T copies:{copies} through:s open:o wear:s skin:s pose:s hair:s tone:s hat:s hold:s spot:k side:s right:p left:p look:p",
     "raven": "id:s shape:s on:s in:s pos:3 turn:3 size:N scale:n fade:n look:p still:b head:3 wings:w beak:k eye:k back:k ruff:k crouch:k tail:n fan:k flap:n spot:k", "icepipe": "id:s shape:s in:s pos:3 turn:3 length:N thick:N scale:n fade:n seed:i grow:k cone:k bite:k coneAt:n marks:[mark]", "mark": "x:n a:n at:c hard:b",
@@ -792,20 +792,20 @@ def timed(i, m, say, at):
             if m.get("look") in STAGE_LOOKS: q.setdefault("look", m["look"])      # the look of the whole film
             after_him(q)
             if n == len(every)-1: dur = max([dur]+[round((a["at"]+2.4)*FPS)/FPS for a in q.get("acts") or [] if a.get("do") == "flee"])      # the last joke may end: he is gone, the goose behind him, and the spear falls
-        for x in [*(q.get("labels") or []), *(q.get("dims") or []), *heads]:        # words that nobody has the time to read stay longer: first to the end of the shot, then the shot waits for them
+        for x in [*(q.get("labels") or []), *(q.get("dims") or []), *(h for h in heads if not h.get("room"))]:        # words that nobody has the time to read stay longer: first to the end of the shot, then the shot waits for them. "room": big words of our own opening, he says them
             if (a := max(0, x["at"])) < dur+1 and min(x.get("until") or dur, dur)-a < 1.2:
                 if x.get("until"): x["until"] = max(x["until"], min(a+1.25, dur))
                 if min(x.get("until") or dur, dur)-a < 1.2: x.pop("until", None); dur = max(dur, round((a+1.25)*FPS)/FPS)
         if q["type"] == "scene" and q.get("photo"):
             q["photo"]["credit"] = "Image: "+m["pictures"][q["photo"]["img"]]["credit"]
             for x in q["photo"].get("moves") or []: x.setdefault("for", FOR["moves"]); x.setdefault("w", 1)
-        slip = {k: round(when(s[k], words, dur), 3) for k in ("slip", "mend") if s.get(k) is not None}
+        slip = {**{k: round(when(s[k], words, dur), 3) for k in ("slip", "mend") if s.get(k) is not None}, **({"stay": True} if s.get("stay") else {})}
         if q["type"] == "quote":
             a, w = flat(q["text"]), [(z, x[1]) for x in words for z in flat(x[0])]; q["words"] = [next((b for z, b in w[k:] if z == y), .3+k*.25) for k, y in enumerate(a)] if len(a) == len(q["text"].split()) else []
         note = s.get("note") or (SCALED if q["type"] == "scene" else "Image: "+m["pictures"][q["img"]]["credit"] if q["type"] == "photo" else "")
         out.append({"n": n+1, "at": round(t, 4), "dur": dur, "say": s["say"], "words": words, "wav": str(wav), "lead": lead, "show": q, "heads": heads, "note": note, "first": n == 0, "last": n == len(every)-1,
                     "chapter": c["title"] if begins and n else "", "mood": c.get("mood", "calm"), **({"cuts": cuts} if cuts else {}), **slip})
-        t += dur
+        out[-1]["subs"] = subs(out[-1], LINE); t += dur
     return paint(out)
 
 
@@ -831,12 +831,28 @@ OPEN = {"spring": (5.0, [(.1, "wind", 1.3), (1.75, "boing", 1), (2.35, "label", 
         "goose": (5.6, [(.9, "feet", .9), (2.0, "honk", .6), (2.08, "spring", .4), (2.95, "bongo", .5), (3.45, "wipe", .7), (3.74, "feet", .9), (5.0, "clatter", .5)])}      # the same moments as SIGN in kit.js, the goose in cartoon.js
 
 
-def dress(m, plan_):
+def ours(m, plan_, i, say):
+    """The short opening and closing in the look the owner chose, written like every other shot in film/own/CHANNEL.json: they speak, and have subtitles and sounds. The hero wears what he wears in this film. None: there is none for this look, then the drawn ones stay."""
+    b = brand(); f = KIT/"own"/f"{b.get('id')}.json"
+    if i is None or not f.exists() or not own_look() or (m.get("look") or own_look()) != (q := json.loads(f.read_text()))["look"]: return None
+    wear = collections.Counter(c.get("wear") or "roman" for s in plan_ for c in s["show"].get("cast") or [] if c.get("who") == "hero").most_common(1); wear = wear[0][0] if wear else "roman"
+    words = {"$name": b["name"], "$line": b.get("line", ""), "$wear": wear, "$other": next(w for w in ("morion", "digger", "viking") if w != wear), "$next": m["next"] if len(str(m.get("next") or "")) in range(1, 71) else q.get("next", "")}
+    put = lambda x: {k: put(v) for k, v in x.items()} if isinstance(x, dict) else [put(v) for v in x] if isinstance(x, list) else words.get(x, x) if isinstance(x, str) else x
+    p = plan("_ours", {"look": q["look"], "pictures": {}, "chapters": [{"title": "", "shots": [put(q["open"]), put(q["end"])]}], **{k: m[k] for k in ("voice", "speed", "voice_wish") if k in m}}, say)      # one folder for all films: the words are recorded once
+    for s, n in zip(p, ("opening", "ending")):
+        s["n"] = n
+        if flat(s["say"]) == flat(b["name"]): s["subs"] = []      # his words stand there already, as the name
+    if heard("_ours", p, say): say("Our short opening is not spoken clearly. This film gets the drawn one."); return None      # it must never stop a film
+    return p
+
+
+def dress(m, plan_, i=None, say=lambda t: None):
     """Our own opening after the first chapter, when the viewer already wants the answer, and our closing with room for the next film."""
     b = brand()
     if not b.get("name") or len(m["chapters"]) < 2: return plan_
     own = lambda kind, dur, mood, **q: {"n": kind, "at": 0, "dur": dur, "say": "", "words": [], "wav": "", "lead": 0, "show": {"type": kind, "name": b["name"], **q}, "heads": [], "note": "", "chapter": "", "mood": mood, "first": False, "last": False}
     k = len(m["chapters"][0]["shots"])
+    if o := ours(m, plan_, i, say): o[0]["mood"], o[1]["mood"] = plan_[k-1]["mood"], plan_[-1]["mood"]; return shift(paint(plan_[:k]+o[:1]+plan_[k:]+o[1:]))
     return shift(paint(plan_[:k]+[own("opening", OPEN.get(b.get("sign"), (5.4,))[0], plan_[k-1]["mood"], line=b.get("line", ""), sign=b.get("sign", "ring"))]+plan_[k:]+[own("ending", 14.0, plan_[-1]["mood"], sign=b.get("sign", "ring"), next=m["next"] if len(str(m.get("next") or "")) in range(1, 71) else "")]))
 
 
@@ -853,7 +869,7 @@ def reading(plan_):
         q = s["show"]; first = {"stripes": "disks", "sizes": "items", "time": "events", "list": "items", "graph": "lines"}.get(q["type"])
         own = [*(q.get("labels") or []), *(q.get("dims") or [])]; p = (q.get("photo") or {}) if q["type"] == "scene" else {}
         if p and min(p.get("until", s["dur"]), s["dur"])-max(0, p["at"]) < 2: bad.append(f"shot {s['n']}: the photo is there for only {max(0, min(p.get('until', s['dur']), s['dur'])-max(0, p['at'])):.1f} seconds. It needs 2 or more: begin earlier or make the pause longer")
-        for x in [*own, *(q.get("marks") or []), *(p.get("marks") or []), *s["heads"]]:
+        for x in [*own, *(q.get("marks") or []), *(p.get("marks") or []), *(h for h in s["heads"] if not h.get("room"))]:
             a, b = max(0, x["at"]), min(x.get("until") or s["dur"], s["dur"])
             if any(x is y for y in own): a, b = clear(q, a, b)
             long = b-a
@@ -862,8 +878,11 @@ def reading(plan_):
     return bad
 
 
+LINE = 7      # so many words of a subtitle stand in a wide picture at once
+
+
 def subs(sh, most=4):
-    """Big words for the short, a few at a time. A name and a date stay together (W. A. Jameson), and the rows of one phrase are about equally long, so no last word flashes by alone."""
+    """What he says, in the picture: big words for the short, a few at a time, and a line for the long film. A name and a date stay together (W. A. Jameson), and the rows of one phrase are about equally long, so no last word flashes by alone."""
     parts, row, out = [], [], []; first = lambda w: re.fullmatch(r"([A-Z]\.)+|(Dr|Mr|Mrs|Ms|St|Prof)\.", w[0])      # belongs to the word after it
     for k, w in enumerate(sh["words"]):
         row.append(w); after = sh["words"][k+1][0] if k+1 < len(sh["words"]) else ""
@@ -875,7 +894,7 @@ def subs(sh, most=4):
         best = {0: (0, [0])}                               # words used so far: how good, and where it is cut
         for _ in range(-(-len(p)//most)): best = {b: min((c+cost(a, b), [*cuts, b]) for a, (c, cuts) in best.items() if a < b) for b in range(min(best)+1, len(p)+1)}
         cuts = best[len(p)][1]; out += [p[a:b] for a, b in zip(cuts, cuts[1:])]
-    return [{"a": r[0][1]-.05, "b": out[k+1][0][1]-.05 if k+1 < len(out) else min(sh["dur"], r[-1][2]+1.2), "text": " ".join(w[0] for w in r)} for k, r in enumerate(out)]
+    return [{"a": r[0][1]-.05, "b": out[k+1][0][1]-.05 if k+1 < len(out) else min(sh["dur"], r[-1][2]+1.2), "text": " ".join(w[0] for w in r), "w": [[round(w[1], 3), round(w[2], 3)] for w in r]} for k, r in enumerate(out)]      # w: from when to when each word is spoken: then it is lit
 
 
 # --- pictures ---
@@ -1024,7 +1043,7 @@ def flat_(x):
 
 def look_of(sh):
     """Only what changes the picture. The same picture is never drawn twice."""
-    keep = {k: sh[k] for k in ("dur", "show", "heads", "note", "first", "last", "chapter", "subs", "thumb", "thumbTone", "slip", "mend", "colors") if k in sh}
+    keep = {k: sh[k] for k in ("dur", "show", "heads", "note", "first", "last", "chapter", "subs", "thumb", "thumbTone", "slip", "mend", "stay", "colors") if k in sh}
     return json.dumps(flat_(keep), sort_keys=True, ensure_ascii=False)
 
 
@@ -1133,12 +1152,13 @@ def cues(plan_):
         if q.get("fold"): add(q["fold"].get("at", 0), "unfold", .5); add(q["fold"]["until"], "fold", .3) if q["fold"].get("until") else None
         if "slip" in sh: add(sh["slip"], "slip")
         if "mend" in sh: add(.12, "slip"); add(sh["mend"], "mend")
+        for x in sh.get("heads") or []: add(x["at"], "hit" if x.get("big") or x.get("stamp") else "label") if x["at"] > .3 or x["at"] > .1 and not x.get("big") else None      # words that jump into the picture are heard
         if q.get("sign") in OPEN and q["type"] == "opening": [add(*x) for x in OPEN[q["sign"]][1]]
-        elif q["type"] == "opening": add(.05, "closer", 1.25); add(1.3, "clack"); add(1.36, "almost", 3.4); add(3.0, "slip")      # the same moments as in kit.js
+        elif q["type"] == "opening": add(.05, "closer", 1.25); add(1.3, "clack"); add(1.36, "almost", 3.4); add(q.get("at", 3.0), "slip")      # the same moments as in kit.js
         if q.get("sign") in OPEN and q["type"] == "ending":
             add(1.5, "good")
             if q["sign"] == "goose": add(5.2, "feet", 1.6); add(8, "honk", .35); add(8.08, "spring", .4)
-        elif q["type"] == "ending": add(.1, "almost", 1.5); add(1.5, "fit", 7)
+        elif q["type"] == "ending": add(.1, "almost", 1.5); add(1.5, "fit", 7); [add(*x) for x in ((2.05, "pop"), (8.2, "slip"), (9.7, "mend")) if q.get("look")]
         if q["type"] == "stage":
             goose = {c["id"] for c in q["cast"] if c["who"] == "goose"}; things = {p["id"]: p for p in q.get("props") or []}
             for a in q.get("acts") or []:
@@ -1521,10 +1541,10 @@ def make(i, say=print):
     d.mkdir(parents=True, exist_ok=True)
     pictures(i, m, say)
     p = plan(i, m, say)
-    bad = heard(i, p, say)
+    whole = dress(m, p, i, say)              # p stays as written: the short and the thumbnail count its shots
+    bad = heard(i, [s for s in whole if s["wav"]], say)
     if bad: raise RuntimeError("the voice says it wrong: "+"; ".join(bad)[:600])
     say(f"The film is {p[-1]['at']+p[-1]['dur']:.0f} seconds long, with {len(p)} pictures.")
-    whole = dress(m, p)                      # p stays as written: the short and the thumbnail count its shots
     up = m.get("quick") is True and m.get("short") and upright(m, p); up = up if up and len(up) == len(whole) else None      # a video of one minute is only seen upright, so it is only drawn upright
     def checked(plan_, size, f):
         """Renders and measures. A kept piece that can not be read is drawn again, once: that is no fault of the film."""
@@ -1542,7 +1562,7 @@ def make(i, say=print):
         if sum(s["dur"] for s in q) > 175: raise RuntimeError("the short is longer than 3 minutes")
         x, wrong = checked(q, TALL, d/"short.mp4"); info["pieces"] = info.get("pieces", set()) | x.get("pieces", set()); bad += ["short: "+x for x in wrong]
     if m.get("thumb"):
-        t = m["thumb"]; s = {**copy.deepcopy(p[t["shot"]-1]), "thumb": t["words"], "thumbTone": t.get("tone"), "first": True, "last": True, "heads": [], "note": "", "chapter": ""}
+        t = m["thumb"]; s = {**copy.deepcopy(p[t["shot"]-1]), "thumb": t["words"], "thumbTone": t.get("tone"), "first": True, "last": True, "heads": [], "subs": [], "note": "", "chapter": ""}
         s["show"]["labels"] = []
         if t.get("camera"): s["show"]["camera"] = t["camera"]
         if s["show"].get("parts"): s["show"]["parts"] = [x for x in s["show"]["parts"] if x.get("id") not in t.get("hide", [])]      # only a scene has parts

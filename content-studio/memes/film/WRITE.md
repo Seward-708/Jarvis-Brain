@@ -15,7 +15,7 @@ Never: victims as decoration, conspiracy, guesses told as facts, private people,
 
 **The shape.** The first chapter is one minute and gives the whole mystery with its answer in outline, so nobody feels cheated. Then 5 to 7 chapters. Each ends with a reason to stay. The last one gives the lesson in two sentences and names the next film.
 
-**Our sign.** The channel shows small mistakes, so the picture itself breaks: at "slip" its right half drops a little, with a sound. Use it exactly once in a film, in the first chapter, on the words that name the mistake. A later shot can have "mend": CUE instead: it is broken again from its beginning, and at that word it clicks back into place. Only on the words that say that all is well again. The opening after the first chapter and the closing are added by the program; never write them. Give "next" as the title of the next film, at most 70 letters.
+**Our sign.** The channel shows small mistakes, so the picture itself breaks: at "slip" its right half drops a little, with a sound. Use it exactly once in a film, in the first chapter, on the words that name the mistake. A later shot can have "mend": CUE instead: it is broken again from its beginning, and at that word it clicks back into place. Only on the words that say that all is well again. "stay": true in the last shot: its end does not go dark, so a video of one minute runs into its own beginning, or a title stands until the end. The opening after the first chapter and the closing are added by the program; never write them. Give "next" as the title of the next film, at most 70 letters.
 
 # How the pictures are written
 
@@ -26,6 +26,10 @@ The film is one JSON object:
 SHOT = {"say": "what the voice says, 5 to 48 words", "src": [1], "show": PICTURE, "heads": [{"text": "few words at the top", "at": CUE, "until": CUE, "tone": "wrong"}], "note": "small words at the bottom", "pause": 0.45, "slip": CUE}
 
 A title can be **big**: {"text": "Killed a satellite", "big": true, "loud": "killed", "at": -0.5, "until": 2.4}. Two to five words over the picture in capital letters, for the first two seconds of a short: they say what the film is about, while the thing itself is already moving under them. The word in "loud" gets the colour of the mistake. They fill the upper quarter, so let the thing begin under it.
+
+A title can be a **stamp**: {"text": "Never tested", "stamp": true, "at": CUE, "until": CUE, "x": 0.7, "y": 0.25}. A red rubber stamp comes down on the picture with a thud: one to three hard words, the verdict on what one sees, exactly when the voice gives it. At most two in a short and one in a chapter. x and y are its middle, 0 to 1 from the left and from the top: a free place, never over the thing itself and never in the lowest quarter, where the spoken words stand.
+
+The program gives all words their movement by itself: titles are typed, big words jump up, the spoken word lights up in the subtitle. Do not write the spoken sentence on the picture again.
 
 **Looks.** "look" in the film (for all its scenes) or in one scene. Without it everything is drawn as always. The owner chooses the look of a channel, and the order for a film names it (THE LOOK OF THIS FILM): then the program gives it to every scene, and nobody writes it. Never mix two looks in one film. Only "macro" may stand beside another one, for one or two special moments inside the thing.
 - "strong": the deep blue room with better light: a brighter background, warm light from the left, shade in every corner. Good with "stars": true.

@@ -1,0 +1,414 @@
+{
+ "look": "paper",
+ "next": "More true stories",
+ "open": {
+  "say": "I am Bertram Bold, the least brave man in history.",
+  "wait": 0.3,
+  "hold": [
+   {
+    "before": "the",
+    "for": 0.5
+   },
+   {
+    "before": "in",
+    "for": 0.45
+   }
+  ],
+  "pause": 2.15,
+  "heads": [
+   {
+    "text": "BERTRAM",
+    "at": "Bertram",
+    "until": "Bold +0.75",
+    "big": true,
+    "x": 0.71,
+    "y": 0.3,
+    "room": 0.46,
+    "tone": "#ffffff"
+   },
+   {
+    "text": "BOLD",
+    "at": "Bold",
+    "until": "Bold +0.80",
+    "big": true,
+    "x": 0.71,
+    "y": 0.53,
+    "room": 0.4,
+    "tone": "#ffd21f"
+   },
+   {
+    "text": "LEAST",
+    "at": "least",
+    "until": "in +0.10",
+    "big": true,
+    "x": 0.2,
+    "y": 0.2,
+    "room": 0.31,
+    "tone": "#ffffff"
+   },
+   {
+    "text": "BRAVE",
+    "at": "brave",
+    "until": "in +0.15",
+    "big": true,
+    "x": 0.2,
+    "y": 0.42,
+    "room": 0.31,
+    "tone": "#ffd21f"
+   },
+   {
+    "text": "MAN",
+    "at": "man",
+    "until": "in +0.20",
+    "big": true,
+    "x": 0.2,
+    "y": 0.65,
+    "room": 0.31,
+    "tone": "#ffffff"
+   },
+   {
+    "text": "IN HISTORY",
+    "at": "in",
+    "until": "history +0.87",
+    "big": true,
+    "x": 0.29,
+    "y": 0.16,
+    "room": 0.46,
+    "tone": "#ffd21f",
+    "rows": 1
+   },
+   {
+    "text": "$name",
+    "at": "history +1.38",
+    "until": 99,
+    "big": true
+   },
+   {
+    "text": "$line",
+    "at": "history +1.95",
+    "until": 99
+   }
+  ],
+  "show": {
+   "type": "stage",
+   "place": "page",
+   "sky": "day",
+   "still": true,
+   "calm": true,
+   "cast": [
+    {
+     "id": "me",
+     "who": "hero",
+     "wear": "roman",
+     "size": 2.2,
+     "face": "proud",
+     "arm": "heart"
+    },
+    {
+     "id": "g",
+     "who": "goose",
+     "size": 2.2,
+     "look": "right"
+    }
+   ],
+   "props": [],
+   "acts": [
+    {
+     "who": "me",
+     "at": 0.08,
+     "do": "peek",
+     "from": "left",
+     "show": 650,
+     "along": 0.5
+    },
+    {
+     "who": "me",
+     "at": "Bold +0.10",
+     "face": "happy"
+    },
+    {
+     "who": "me",
+     "at": "Bold +0.55",
+     "do": "peek",
+     "show": 0
+    },
+    {
+     "who": "me",
+     "at": "the -0.30",
+     "wear": "$wear"
+    },
+    {
+     "who": "me",
+     "at": "the -0.20",
+     "do": "peek",
+     "from": "top",
+     "show": 610,
+     "along": 0.5
+    },
+    {
+     "who": "me",
+     "at": "in -0.38",
+     "do": "peek",
+     "show": 0
+    },
+    {
+     "who": "me",
+     "at": "in -0.26",
+     "wear": "$other",
+     "look": "left"
+    },
+    {
+     "who": "me",
+     "at": "in -0.20",
+     "do": "peek",
+     "from": "right",
+     "show": 640,
+     "along": 0.5
+    },
+    {
+     "who": "g",
+     "at": "history +0.10",
+     "do": "peek",
+     "from": "bottom",
+     "show": 880,
+     "along": 0.27
+    },
+    {
+     "who": "me",
+     "at": "history +0.30",
+     "face": "shocked"
+    },
+    {
+     "who": "g",
+     "at": "history +0.45",
+     "do": "honk",
+     "where": 0.78,
+     "lift": 0.36
+    },
+    {
+     "who": "me",
+     "at": "history +0.50",
+     "face": "scream",
+     "arm": "up"
+    },
+    {
+     "who": "me",
+     "at": "history +0.90",
+     "do": "peek",
+     "show": 0
+    },
+    {
+     "who": "me",
+     "at": "history +1.35",
+     "wear": "roman",
+     "look": "left",
+     "face": "scared",
+     "arm": "rest"
+    },
+    {
+     "who": "me",
+     "at": "history +1.55",
+     "do": "peek",
+     "from": "bottom",
+     "show": 250,
+     "along": 0.74,
+     "slow": true,
+     "for": 0.4
+    },
+    {
+     "who": "g",
+     "at": "history +1.75",
+     "look": "left"
+    },
+    {
+     "who": "g",
+     "at": "history +2.15",
+     "look": "right"
+    }
+   ]
+  }
+ },
+ "end": {
+  "say": "Follow me. I know a safe place.",
+  "wait": 0.6,
+  "hold": [
+   {
+    "before": "I",
+    "for": 0.5
+   }
+  ],
+  "pause": 9.6,
+  "heads": [
+   {
+    "text": "$name",
+    "at": 0.3,
+    "until": 99
+   }
+  ],
+  "show": {
+   "type": "stage",
+   "place": "page",
+   "sky": "day",
+   "still": true,
+   "calm": true,
+   "cast": [
+    {
+     "id": "me",
+     "who": "hero",
+     "wear": "$wear",
+     "size": 1.95,
+     "face": "happy",
+     "arm": "wave"
+    },
+    {
+     "id": "g",
+     "who": "goose",
+     "size": 1.75,
+     "look": "left"
+    }
+   ],
+   "props": [
+    {
+     "id": "f",
+     "what": "frame",
+     "x": 0.725,
+     "y": 0.21,
+     "size": 1.8,
+     "text": "$next",
+     "from": "safe -0.05"
+    }
+   ],
+   "acts": [
+    {
+     "who": "me",
+     "at": 0.1,
+     "do": "peek",
+     "from": "bottom",
+     "show": 610,
+     "along": 0.15
+    },
+    {
+     "who": "me",
+     "at": "I",
+     "look": "right"
+    },
+    {
+     "who": "me",
+     "at": "know +0.10",
+     "arm": "point"
+    },
+    {
+     "who": "f",
+     "at": "safe -0.05",
+     "do": "pop"
+    },
+    {
+     "who": "me",
+     "at": "place +0.50",
+     "face": "proud"
+    },
+    {
+     "who": "g",
+     "at": "place +1.20",
+     "look": "left"
+    },
+    {
+     "who": "g",
+     "at": "place +1.30",
+     "do": "peek",
+     "from": "bottom",
+     "show": 880,
+     "along": 0.365
+    },
+    {
+     "who": "me",
+     "at": "place +1.60",
+     "face": "shocked"
+    },
+    {
+     "who": "g",
+     "at": "place +1.90",
+     "do": "honk",
+     "where": 0.06,
+     "lift": 1.05
+    },
+    {
+     "who": "me",
+     "at": "place +1.95",
+     "face": "scream",
+     "arm": "up"
+    },
+    {
+     "who": "me",
+     "at": "place +2.40",
+     "do": "peek",
+     "show": 0
+    },
+    {
+     "who": "g",
+     "at": "place +3.00",
+     "look": "right"
+    },
+    {
+     "who": "me",
+     "at": "place +4.60",
+     "face": "scared",
+     "arm": "rest",
+     "look": "right"
+    },
+    {
+     "who": "me",
+     "at": "place +4.80",
+     "do": "peek",
+     "from": "bottom",
+     "show": 250,
+     "along": 0.12,
+     "slow": true,
+     "for": 0.5
+    },
+    {
+     "who": "me",
+     "at": "place +5.70",
+     "look": "left"
+    },
+    {
+     "who": "me",
+     "at": "place +6.50",
+     "look": "right"
+    },
+    {
+     "who": "me",
+     "at": "place +7.10",
+     "do": "peek",
+     "from": "bottom",
+     "show": 440,
+     "along": 0.12,
+     "slow": true,
+     "face": "happy",
+     "for": 0.5
+    },
+    {
+     "who": "g",
+     "at": "place +8.20",
+     "look": "left"
+    },
+    {
+     "who": "me",
+     "at": "place +8.35",
+     "face": "shocked"
+    },
+    {
+     "who": "me",
+     "at": "place +8.70",
+     "do": "peek",
+     "show": 0
+    },
+    {
+     "who": "g",
+     "at": "place +9.50",
+     "look": "right"
+    }
+   ]
+  }
+ }
+}

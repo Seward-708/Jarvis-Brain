@@ -21,7 +21,8 @@ function noise(n) { let s = n * 2654435761 >>> 0; return () => (s = Math.imul(s 
 function face(size, w = 600) { g.font = `${w} ${size * S}px ${FONT}`; }
 let late = null;                                                               // words across the middle, while the picture is broken there: written after it, so they stay in one piece
 function text(s, x, y, how = {}) {
-  const { size = 40, w = 600, color = INK, o = 1, at = "left", max = 0, back = false, line = 1.18, clean = false } = how; if (o <= 0 || !s) return 0;
+  const { size = 40, w = 600, color = INK, o = 1, at = "left", max = 0, back = false, line = 1.18, clean = false, type = 1 } = how; if (o <= 0 || !s) return 0;
+  if (type < 1 && !(max && wide(s, size, w) > max)) { const all = String(s), got = all.slice(0, Math.max(1, Math.ceil(all.length * type))), full = wide(all, size, w); return text(got, at === "center" ? x - full / 2 : at === "right" ? x - full : x, y, { ...how, at: "left", type: 1 }); }      // it is typed, letter by letter
   g.save(); g.globalAlpha *= o; face(size, w); g.textBaseline = "middle"; g.textAlign = at;
   const rows = []; let r = "";
   for (const p of String(s).split(/\s+/)) { const n = r ? r + " " + p : p; if (max && r && g.measureText(n).width > max) { rows.push(r); r = p; } else r = n; }
@@ -63,7 +64,7 @@ function mark(x, y, dx, dy, words, c, t, a, b, side) {                     // a 
   let Y = clamp(y + dy, 50 * S, H - (tall ? 460 : 110) * S); const q = (size * .59 + 24) * S;
   for (const [u, v, top, low, way] of kept) if (a < v && (b ?? 1e9) > u && Y + q > top && Y - q < low) Y = way > 0 ? low + q : top - q;
   line(x, y, mix(x, x + dx, k), mix(y, Y, k), c, tall ? 4 : 3, o); if (pale) dot(x, y, tall ? 13 : 10, "#10233c", o); dot(x, y, tall ? 9 : 7, c, o);
-  text(words, x + dx + (right ? 16 : -16) * S, Y, { size, color: c, o: o * tw(t, a + .15, .3), at: right ? "left" : "right", back: true });
+  text(words, x + dx + (right ? 16 : -16) * S, Y, { size, color: c, o: o * clamp((t - a - .15) / .08), type: (t - a - .15) / .35, at: right ? "left" : "right", back: true });
 }
 
 // --- 3D: parts, moves, camera, labels ---
@@ -460,7 +461,7 @@ DRAW.stripes = (t, d, q, box) => {
 };
 // --- true sizes next to each other ---
 DRAW.sizes = (t, d, q) => {
-  backdrop(t); const m = Math.max(...q.items.map(i => i.value)), n = q.items.length, x = W * (tall ? .08 : .1), full = Math.min(W * (tall ? .84 : .74), ...q.items.map(i => (W * .93 - x - 40 * S - wide(i.label, 44, 700)) * m / i.value)), top = H * (tall ? .24 : .3), step = H * (tall ? .4 : .5) / Math.max(1, n - 1 || 1);
+  backdrop(t); const m = Math.max(...q.items.map(i => i.value)), n = q.items.length, x = W * (tall ? .08 : .1), full = Math.min(W * (tall ? .84 : .74), ...q.items.map(i => (W * .93 - x - 40 * S - wide(i.label, 44, 700)) * m / i.value)), top = H * (tall ? .24 : .3), step = H * (tall ? .4 : .46) / Math.max(1, n - 1 || 1);
   closer(t, d); text(q.title, x, H * (tall ? .15 : .16), { size: 46, o: vis(t, -.5), max: W * .84 });
   q.items.forEach((i, k) => { const y = top + k * step, o = vis(t, i.at), w = full * i.value / m * tw(t, i.at + .1, i.for || 1.6, io), c = tone(i.tone, k ? "wrong" : "right"); if (o <= 0) return;
     text(i.name, x, y - 44 * S, { size: high(36), w: 500, o }); g.save(); g.globalAlpha = o; g.fillStyle = c; g.beginPath(); g.roundRect(x, y - 8 * S, Math.max(w, 3 * S), 46 * S, Math.min(4 * S, w / 2)); g.fill(); g.restore();
@@ -468,7 +469,7 @@ DRAW.sizes = (t, d, q) => {
 };
 // --- a curve that is drawn while the voice explains it ---
 DRAW.graph = (t, d, q) => {
-  backdrop(t); const x0 = W * (tall ? .12 : .14), x1 = W * (tall ? .92 : .8), y0 = H * (tall ? .62 : .8), y1 = H * (tall ? .26 : .2), a = q.x.range, b = q.y.range, X = v => mix(x0, x1, (v - a[0]) / (a[1] - a[0])), Y = v => mix(y0, y1, (v - b[0]) / (b[1] - b[0])), k = tw(t, 0, .8, io);
+  backdrop(t); const x0 = W * (tall ? .12 : .14), x1 = W * (tall ? .92 : .8), y0 = H * (tall ? .62 : .77), y1 = H * (tall ? .26 : .2), a = q.x.range, b = q.y.range, X = v => mix(x0, x1, (v - a[0]) / (a[1] - a[0])), Y = v => mix(y0, y1, (v - b[0]) / (b[1] - b[0])), k = tw(t, 0, .8, io);
   text(q.title, x0, y1 - (tall ? 110 : 86) * S, { size: 46, o: vis(t, -.5), max: x1 - x0 }); line(x0, y0, mix(x0, x1, k), y0, TONE.soft, 3); line(x0, y0, x0, mix(y0, y1, k), TONE.soft, 3); text(q.x.name, x1, y0 + (tall ? 112 : 46) * S, { size: high(30), w: 500, color: TONE.soft, at: "right", o: k }); text(q.y.name, x0 + 18 * S, y1 - (tall ? 32 : 22) * S, { size: high(30), w: 500, color: TONE.soft, o: k });
   for (const v of q.x.ticks || []) text(String(v), X(v), y0 + 46 * S, { size: high(28), w: 500, color: TONE.soft, at: "center", o: tall || X(v) < x1 - wide(q.x.name, 30) - 60 * S ? k : 0 });
   for (const l of q.lines) { const c = tone(l.tone, "right"), P = l.pts.map(p => [X(p[0]), Y(p[1]), 0]), u = (l.even ? clamp : io)((t - l.at) / (l.for || 2)); if (u <= 0) continue; const p = cut(P, u); g.save(); g.strokeStyle = c; g.lineWidth = 7 * S; g.lineJoin = g.lineCap = "round"; if (l.dash) g.setLineDash([22 * S, 16 * S]); g.beginPath(); p.forEach(z => g.lineTo(z[0], z[1])); g.stroke(); g.restore(); const e = p.at(-1); dot(e[0], e[1], 10, c); text(l.name, e[0] + 26 * S, e[1] + (l.dy || 0) * S, { size: high(36), color: c, o: tw(t, l.at + (l.for || 2) * .7), max: W - e[0] - 40 * S }); }
@@ -529,7 +530,31 @@ function brandName(name, y, size, t, at, slip) {                             // 
   text(head.trim(), x, y + rise, { size, w: 700, o }); const k = slip === undefined ? 0 : spring(t - slip); text(last, x + a, y + rise + 15 * S * k, { size, w: 700, o, color: k > .3 ? TONE.wrong : INK });
 }
 const spring = u => u <= 0 ? 0 : 1 - Math.exp(-u * 26) * Math.cos(u * 60);   // falls hard, shakes once, stands
+// --- the same ring in the bright look: on millimeter paper in daylight, words in dark ink ---
+const DARK = "#10233c", RED = "#e2391b", bounce = u => u <= 0 ? 0 : 1 - Math.exp(-u * 11) * Math.cos(u * 21);
+function inkName(name, y, size, t, a, fall) {                                // letter by letter. The last word stands a moment, then it slips
+  const w = name.split(" "), last = w.pop(), head = w.join(" ") + " ", L = wide(head, size, 700), R = wide(last, size, 700), x = W / 2 - (L + R) / 2, k = spring(t - fall), n0 = head.replace(/\s/g, "").length, jump = m => { const u = t - a - m * .03; return { k: bounce(u), dy: -.5 * size * S * Math.exp(-Math.max(0, u) * 11), turn: .4 * Math.exp(-Math.max(0, u) * 9) * (m % 2 ? 1 : -1) }; };
+  pieces(head.trim(), x, y, { size, at: "left", one: true, color: DARK }, jump); g.save(); g.translate(x + L + R / 2, y + 24 * S * k); g.rotate(.075 * k); pieces(last, 0, 0, { size, one: true, color: k > .25 ? RED : DARK }, n => jump(n0 + n)); g.restore();
+}
+function inkOpening(t, d, q, box) {
+  const drop = q.at ?? NAME, back = CLACK + .95; box.q ||= { type: "scene", look: "bright", drift: .4, parts: halves(), moves: [{ part: "L", at: -1, for: .01, pos: [-.62, 0, 0] }, { part: "R", at: -1, for: .01, pos: [.62, 0, 0] }, { part: "Lglow", at: CLACK, for: .3, fade: 1 }, { part: "Rglow", at: CLACK, for: .3, fade: 1 }],
+    camera: [{ eye: [.95, 2.15, 1.75], look: [0, 1.22, .1], lens: 46 }, { at: back, for: .75, eye: [0, .5, 10.4], look: [0, -.82, 0], lens: 44 }] };
+  const m = box.q.moves, u = clamp(t / CLACK) ** 3, gap = .62 * (1 - u), hit = t >= CLACK ? Math.exp(-(t - CLACK) * 9) * Math.cos((t - CLACK) * 70) * .02 : 0; m[0].pos = [-gap - hit, 0, 0]; m[1].pos = [gap + hit, -OFF, 0]; DRAW.scene(t, d, box.q, box);
+  const at = (x, y, z) => { const p = new T.Vector3(x, y, z).project(box.w.cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }, o = Math.min(clamp((t - CLACK - .12) / .1), 1 - tw(t, back - .05, .2));      // the step between the halves is measured
+  if (o > 0) { const [x, y] = at(0, 1.48, .3), [, y2] = at(0, 1.48 - OFF, .3), x1 = x + 150 * S * tw(t, CLACK + .12, .25); g.save(); g.globalAlpha = o; for (const v of [y, y2]) line(x - 30 * S, v, x1, v, RED, 5); line(x1 - 24 * S, y, x1 - 24 * S, y2, RED, 5); const u = tw(t, CLACK + .2, .22), tx = W * .74, ty = H * .2; line(x1 - 24 * S, (y + y2) / 2, x1 + (tx - 30 * S - x1) * u, (y + y2) / 2 + (ty + 70 * S - (y + y2) / 2) * u, RED, 5); g.restore(); pieces("1 mm", tx, ty, { size: 170, at: "left", color: RED }, i => { const v = t - CLACK - .36 - i * .1; return { k: bounce(v), turn: .3 * Math.exp(-Math.max(0, v) * 9), o }; }); }
+  const y = H * .77, size = 138; inkName(q.name, y, size, t, back + .5, drop); text(q.line, W / 2, y + size * S * 1.06, { size: 42, w: 600, at: "center", color: "#3d5a80", clean: true, o: clamp((t - drop - .25) / .1), type: (t - drop - .25) / .7 });
+}
+function inkEnding(t, d, q, box) {                                             // left: the ring closes, slips again and is put right once more. right: a sheet with room for the next film
+  const FALL = 8.2, k = spring(t - FIT) - spring(t - FALL) + spring(t - FALL - 1.5), ok = k > .5; box.q ||= { type: "scene", look: "bright", drift: .6, wall: .13, parts: halves(), camera: [{ eye: [1.95, .45, 8.9], look: [1.95, .02, 0], lens: 40 }, { at: 0, for: d, eye: [1.95, .45, 8.3], look: [1.95, .02, 0] }], moves: [{ part: "R", at: -1, for: .01, pos: [0, 0, 0] }, { part: "Lglow", at: -1, for: .1, fade: 1 }, { part: "Rglow", at: -1, for: .1, fade: 1 }] };
+  box.q.moves[0].pos = [.012 * (1 - Math.min(k, 1)), -OFF * (1 - k), 0]; DRAW.scene(t, d, box.q, box); box.w.by.Rglow.grp.mat.color.set(ok ? GLOW.right : GLOW.wrong); text(q.name, 60 * S, H * .1, { size: 46, w: 700, color: DARK, clean: true });
+  if (t > FALL && t < FALL + 1.75) { const p = new T.Vector3(0, 1.5, .2).project(box.w.cam), x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H, v = t - FALL - .12, o = clamp((FALL + 1.72 - t) / .15); const u = clamp(v / .15); line(x + 8 * S, y - 12 * S, x + (8 + 70 * u) * S, y - (12 + 52 * u) * S, RED, 5, o); pieces("1 mm", x + 96 * S, y - 84 * S, { size: 84, at: "left", color: RED }, i => ({ k: bounce(v - i * .1), o })); }      // the old mistake, once more
+  const a = FIT + .55, z = bounce(t - a), w = W * .43, h = w * 9 / 16; if (z <= 0) return; g.save(); g.translate(W * .74, H * .36); g.scale(z, z); g.rotate(.012); g.fillStyle = "rgba(20,40,70,.28)"; g.fillRect(-w / 2 - 6 * S, -h / 2 + 2 * S, w + 34 * S, h + 34 * S); g.fillStyle = "#fffefa"; g.fillRect(-w / 2 - 14 * S, -h / 2 - 14 * S, w + 28 * S, h + 28 * S); g.strokeStyle = DARK; g.lineWidth = 5 * S; g.strokeRect(-w / 2, -h / 2, w, h);
+  for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.fillStyle = "#d9b25c"; g.beginPath(); g.arc(x * (w / 2 + 2 * S), y * (h / 2 + 2 * S), 11 * S, 0, 7); g.fill(); g.lineWidth = 3 * S; g.stroke(); }
+  if (q.next) { text("NEXT", 0, -h * .33, { size: 40, w: 700, color: RED, at: "center", clean: true, o: clamp((t - a - .35) / .1), type: (t - a - .35) / .3 }); let size = 92; const fits = z => { face(z, 700); let n = 1, r = ""; for (const p of q.next.split(/\s+/)) { const c = r ? r + " " + p : p; if (r && g.measureText(c).width > w * .86) { n++; r = p; } else r = c; } return n * z * 1.12 * S < h * .56 && q.next.split(/\s+/).every(p => g.measureText(p).width < w * .86); }; while (size > 24 && !fits(size)) size -= 2; pieces(q.next, 0, h * .07, { size, max: w * .86, color: DARK }, i => ({ k: bounce(t - a - .6 - i * .13) })); }
+  g.restore();
+}
 DRAW.opening = (t, d, q, box, sh) => {
+  if (q.look === "bright" && q.sign === "ring") return inkOpening(t, d, q, box);
   if (q.sign === "goose") return TOON.opening(t, d, q, box, sh);
   if (SIGN[q.sign]) return signed(t, d, q, box, false);
   box.q ||= { type: "scene", stars: false, drift: .55, light: [-.6, .9, 1.1], parts: halves(), moves: [
@@ -547,6 +572,7 @@ DRAW.opening = (t, d, q, box, sh) => {
 };
 const FIT = 1.5;
 DRAW.ending = (t, d, q, box, sh) => {
+  if (q.look === "bright" && q.sign === "ring") return inkEnding(t, d, q, box);
   if (q.sign === "goose") return TOON.ending(t, d, q, box, sh);
   if (SIGN[q.sign]) return signed(t, d, q, box, true);
                                              // left: the ring and the words. right: room for the next film and the subscribe button of YouTube
@@ -611,6 +637,28 @@ function ornament(sign, y, k, t) {                                           // 
 }
 
 // --- the cartoon: people, places, things and a map. All drawn in cartoon.js ---
+/** words that come one by one. each(i) gives what one word (or one letter, "one") does now: { k: its size, o, dy, turn, color }. edge: thick black around it, back: a dark plate behind all, free: nobody has to read them any more */
+function pieces(s, x, y, how, each) {
+  const { size, max = 0, at = "center", line = 1.12, color = "#fff8ea", edge = false, back = false, one = false, shadow = false } = how; g.save(); face(size, 700); g.textBaseline = "middle"; g.textAlign = "center"; g.lineJoin = "round";
+  const rows = [[]], h = size * S * line, all = []; for (const p of String(s).split(/\s+/)) { const r = rows.at(-1); if (max && r.length && g.measureText([...r, p].join(" ")).width > max) rows.push([p]); else r.push(p); } let L = 1e9, R = -1e9; const y0 = y - (rows.length - 1) * h / 2, wd = q => g.measureText(q).width;
+  rows.forEach((r, j) => { const w = wd(r.join(" ")), x0 = at === "center" ? x - w / 2 : at === "right" ? x - w : x; L = Math.min(L, x0); R = Math.max(R, x0 + w); let done = ""; for (const q of r) { for (const c of one ? q : [q]) { all.push([c, x0 + (wd(done) + wd(done + c)) / 2, y0 + j * h, wd(c)]); done += c; } done += " "; } });
+  const m = g.getTransform(), a = g.globalAlpha, now = all.map(([, , , cw], i) => each(i, cw)); if (a > .3 && !how.free && now.some(e => (e.k ?? 1) > .5 && (e.o ?? 1) > .3)) { boxed.push([String(s), L * m.a + m.e, (y0 - h * .36) * m.d + m.f, (R - L) * m.a, ((rows.length - 1) * h + h * .72) * m.d]); const z = size * S * Math.hypot(m.a, m.b) / H; if (z > (letters.get(String(s)) || 0)) letters.set(String(s), z); }
+  if (back) { const p = 14 * S; g.fillStyle = "rgba(5,10,22,.9)"; g.beginPath(); g.roundRect(L - p, y0 - h / 2 - p * .4, R - L + 2 * p, rows.length * h + p * .8, 6 * S); g.fill(); }
+  for (const pass of [shadow && 0, edge && 1, 2]) if (pass !== false) all.forEach(([c, px, py], i) => { const e = now[i], k = e.k ?? 1; if (k <= .01 || (e.o ?? 1) <= 0) return; g.save(); g.globalAlpha = a * clamp(e.o ?? 1) * (pass ? 1 : .9); g.translate(px + (pass ? 0 : 5 * S), py + (e.dy || 0) + (pass ? 0 : 9 * S)); g.rotate(e.turn || 0); g.scale(k, k);
+    if (pass < 2) { g.strokeStyle = "#0a0a0a"; g.lineWidth = Math.max(9, size * .2) * S; g.strokeText(c, 0, size * .035 * S); } else { g.fillStyle = e.color || color; g.fillText(c, 0, 0); } g.restore(); });
+  g.restore();
+}
+/** the subtitle: the word he says now jumps up and gets a colour */
+function spoken(c, t, x, y, how, hot) {
+  const W_ = (c.w || []).map(q => q[0]), i = W_.findLastIndex(a => t >= a - .04), on = i >= 0 && t < c.w[i][1] + .14 ? i : -1, u = t - c.a, z = c.w ? 1 - .16 * Math.exp(-u * 16) * Math.cos(u * 26) : 1; g.save(); g.translate(x, y); g.scale(z, z);
+  pieces(c.text, 0, 0, how, (n, wd) => { if (n !== on) return {}; const v = t - W_[n] + .04, room = Math.min(.1, .15 * how.size * S / wd); return { k: 1 + room * (.55 + .75 * Math.exp(-v * 8) * Math.cos(v * 15)), dy: -.13 * how.size * S * Math.exp(-v * 9), color: hot }; }); g.restore();
+}
+/** a place and a year on a torn strip of paper, stamped on the picture */
+function stampOn(s, x, y, size, t, a, b, mid) {
+  const u = t - a, o = Math.min(clamp(u / .06), 1 - tw(t, (b ?? 1e9) - .2, .2)); if (o <= 0) return; face(size, 700); const w = g.measureText(s).width / 2 + 30 * S, h = size * .86 * S, P = new Path2D(), n = 7;
+  for (let i = 0; i <= n; i++) P[i ? "lineTo" : "moveTo"](-w - (i % 2 ? 0 : 9 * S), -h + 2 * h * i / n); for (let i = n; i >= 0; i--) P.lineTo(w + (i % 2 ? 9 * S : 0), -h + 2 * h * i / n); P.closePath();
+  g.save(); g.translate(mid ? x : x + w, y); g.rotate(-.03 + .05 * Math.exp(-u * 9) * Math.cos(u * 38)); const k = 1 + .8 * Math.exp(-u * 17); g.scale(k, k); g.globalAlpha *= o; g.lineJoin = "round"; g.save(); g.translate(6 * S, 10 * S); g.fillStyle = "rgba(40,20,10,.35)"; g.fill(P); g.restore(); g.fillStyle = "#fffaf0"; g.fill(P); g.strokeStyle = "#14100c"; g.lineWidth = 6 * S; g.stroke(P); text(s, 0, 3 * S, { size, w: 700, at: "center", color: "#2a1c10", clean: true }); g.restore();
+}
 function loud(s, size, color = "#fff8ea", at = "center", o = 1, max = 0) {       // thick letters with a black edge, at the origin
   if (o <= 0) return; g.save(); g.globalAlpha *= o; face(size, 700); g.textAlign = at; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = "#0a0a0a";
   const rows = [""]; for (const w of String(s).split(/\s+/)) { const n = (rows.at(-1) + " " + w).trim(); if (max && rows.at(-1) && g.measureText(n).width > max) rows.push(w); else rows[rows.length - 1] = n; }
@@ -618,25 +666,35 @@ function loud(s, size, color = "#fff8ea", at = "center", o = 1, max = 0) {      
   g.save(); g.globalAlpha *= o; rows.forEach((r, i) => text(r, 0, y + i * h, { size, w: 700, color, at, clean: true })); g.restore();
 }
 const into = (c, f) => { const was = g, b = boxed; g = c; boxed = []; try { return f(); } finally { g = was; boxed = b; } };      // draws on another canvas
-const KIT = { now: () => ({ g, W, H, S, tall }), into, renderer, noise, text, wide, vis, tw, tone, loud, plain: (s, x, y, size, color, max) => text(s, x, y, { size, w: 700, color, at: "center", max, clean: true }) };
+const KIT = { now: () => ({ g, W, H, S, tall }), into, renderer, noise, text, pieces, wide, vis, tw, tone, loud, plain: (s, x, y, size, color, max) => text(s, x, y, { size, w: 700, color, at: "center", max, clean: true }) };
 const isToon = sh => ["stage", "map", "card"].includes(sh.show.type) || sh.show.sign === "goose";
 READY.stage = async () => TOON.load(KIT); READY.map = async () => TOON.loadMap(KIT); READY.opening = READY.ending = async q => { if (q.sign === "goose") await TOON.load(KIT); };
 READY.card = READY.stage; DRAW.card = TOON.card; DRAW.stage = TOON.stage; DRAW.map = TOON.map;
 
 /** very big words for the first seconds: they fill the width, stand there at once when they come first, and jump up otherwise */
 function shoutAt(h) {                                                          // its letters, its lines, the middle of the first line and where it ends
-  const s = String(h.text).toUpperCase(), all = s.split(/\s+/), room = W * (tall ? .93 : .6); let best = null;
-  for (let n = 1; n <= Math.min(tall ? 3 : 2, all.length); n++) for (const c of splits(all, n)) { const rows = c.map(r => r.join(" ")), z = Math.min(tall ? 200 : 150, ...rows.map(r => 100 * room / (wide(r, 100, 700) + 20 * S)), (tall ? .215 : .3) * H / S / n / .98); if (!best || z > best.z + .5) best = { z, rows }; }
-  const { z, rows } = best, y = H * (tall ? .068 : .08) + z * .5 * S; return { z, rows, y, end: y + ((rows.length - 1) * .98 + .5) * z * S };
+  const s = String(h.text).toUpperCase(), all = s.split(/\s+/), room = W * (h.room || (tall ? .93 : .6)); let best = null;
+  for (let n = 1; n <= Math.min(h.rows || (tall ? 3 : 2), all.length); n++) for (const c of splits(all, n)) { const rows = c.map(r => r.join(" ")), z = Math.min(h.room ? 230 : tall ? 200 : 150, ...rows.map(r => 100 * room / (wide(r, 100, 700) + 20 * S)), (tall ? .215 : .3) * H / S / n / .98); if (!best || z > best.z + .5) best = { z, rows }; }
+  const { z, rows } = best, y = h.y !== undefined ? H * h.y - (rows.length - 1) * .49 * z * S : H * (tall ? .068 : .08) + z * .5 * S; return { z, rows, y, end: y + ((rows.length - 1) * .98 + .5) * z * S };
 }
 function shout(h, t) {
-  const a = h.at <= .3 ? -1 : h.at, o = Math.min(1, clamp((t - a) / .08), 1 - tw(t, (h.until ?? 1e9) - .2, .2)); if (o <= 0) return;
-  const { z, rows, y } = shoutAt(h), u = t - a, k = a < 0 ? 1 + .012 * Math.sin(t * 5) : 1 - Math.exp(-u * 12) * Math.cos(u * 22); g.save(); g.translate(W / 2, y); g.scale(Math.max(.01, k), Math.max(.01, k)); g.rotate(-.022); rows.forEach((r, i) => { g.save(); g.translate(0, i * z * .98 * S); g.save(); g.translate(5 * S, 9 * S); loud(r, z, "#0a0a0a", "center", .9 * o); g.restore(); loud(r, z, h.tone ? tone(h.tone) : i === rows.length - 1 ? "#ffd21f" : "#ffffff", "center", o); g.restore(); }); g.restore();
+  const a = h.at <= .3 ? -9 : h.at, b = (h.until ?? 1e9) - .42; if (t < a || t > b + .5) return;      // the letters come one after another, never stand quite still, and fall out of the picture one after another
+  const { z, rows, y } = shoutAt(h); let from = 0; g.save(); g.translate(W * (h.x ?? .5), y); g.rotate(-.022);
+  rows.forEach((r, i) => { const n0 = from; from += r.replace(/\s/g, "").length; pieces(r, 0, i * z * .98 * S, { size: z, one: true, edge: true, shadow: true, free: t > b, color: h.tone ? tone(h.tone) : i === rows.length - 1 ? "#ffd21f" : "#ffffff" }, n => { const m = n0 + n, u = t - a - m * .032, v = clamp((t - b - (m * 7 % 5) * .022) / .33); return u <= 0 ? { k: 0 } : { k: 1 - Math.exp(-u * 12) * Math.cos(u * 20), dy: z * S * (4.2 * v * v - .9 * v - .55 * Math.exp(-u * 11) - .014 * Math.sin(t * 3.4 - m * .6)), turn: (.5 * Math.exp(-u * 9) + 1.3 * v) * (m % 2 ? 1 : -1) + .012 * Math.sin(t * 2.6 + m), o: 1 - v ** 4 }; }); }); g.restore();
+}
+/** a rubber stamp that comes down on the picture: one hard word about what one sees */
+function rubber(h, t) {
+  const u = t - h.at, b = h.until ?? 1e9; if (u < 0 || t >= b) return; const s = String(h.text).toUpperCase(), c = h.tone ? tone(h.tone) : "#cf2a1e", full = tall ? 122 : 104, size = Math.min(full, full * (W * (tall ? .84 : .5) - 130 * S) / wide(s, full, 700)), w = wide(s, size, 700) / 2 + 34 * S, l = size * .64 * S, k = 1 + 1.5 * Math.exp(-u * 22), r = noise(11);
+  const edge = m => { const P = new Path2D(); P.roundRect(-w - m * S, -l - m * S, 2 * (w + m * S), 2 * (l + m * S), Math.max(5, 9 + m * .5) * S); return P; };
+  g.save(); g.translate(W * (h.x ?? .5), H * (h.y ?? (tall ? .3 : .22))); g.rotate((h.turn ?? -6) * Math.PI / 180 + .035 * Math.exp(-u * 11) * Math.sin(u * 60)); g.scale(k, k); g.globalAlpha *= Math.min(clamp(u / .05), clamp((b - t) / .12));
+  g.save(); g.translate(5 * S, 10 * S); g.fillStyle = "rgba(40,20,10,.35)"; g.fill(edge(27)); g.restore(); g.fillStyle = "#fffaf0"; g.fill(edge(27)); g.strokeStyle = c; g.lineWidth = 9 * S; g.stroke(edge(9)); g.lineWidth = 3 * S; g.stroke(edge(-3)); text(s, 0, size * .035 * S, { size, w: 700, color: c, at: "center", clean: true });
+  g.fillStyle = "#fffaf0"; for (let i = 0; i < 60; i++) { const x = (r() * 2 - 1) * (w + 12 * S), y = (r() * 2 - 1) * (l + 12 * S), q = (1 + 5 * r() ** 4) * S; g.beginPath(); g.ellipse(x, y, q * (1 + 2 * r()), q, r() * 3, 0, 7); g.fill(); } g.restore();      // worn: the paper looks through the ink
 }
 const splits = (l, n) => n === 1 ? [[l]] : Array.from({ length: l.length - n + 1 }, (_, i) => splits(l.slice(i + 1), n - 1).map(r => [l.slice(0, i + 1), ...r])).flat();
 
 // --- one frame ---
 const boxes = new Map();
+const subsAt = toon => H * (tall ? toon ? .795 : .765 : toon ? .945 : .892);           // the middle of the subtitle: on a phone over its buttons, in a wide film at the lower edge, over the note
 function judge(sh) {                                                           // words that leave the picture or lie on each other
   if (sh.show?.type === "stage") boxed = boxed.filter(([, x, y, w, h]) => x + w > 0 && x < W && y + h > 0 && y < H);      // a sign that the camera has left is not a fault
   boxed.forEach(([s, x, y, w, h], i) => {
@@ -664,7 +722,7 @@ function bigHead(h) {
 function bigWords(h, t) {
   const { z, R, top, line } = bigHead(h), o = vis(t, h.at, h.until); if (o <= 0) return; const plain = w => w.toLowerCase().replace(/[^a-z0-9]/g, ""), hot = new Set(String(h.loud || "").split(/\s+/).map(plain)), k = 1 + .1 * (1 - tw(t, h.at, .3)); g.save(); g.translate(tall ? W / 2 : 60 * S, top + line / 2); g.scale(k, k); g.globalAlpha = o;
   R.forEach((r, i) => { face(z, 700); g.textAlign = "left"; g.textBaseline = "middle"; const s = r.join(" "), wd = g.measureText(s).width; let x = tall ? -wd / 2 : 0; const y = i * line, m = g.getTransform(); if (o > .3) { boxed.push([s, x * m.a + m.e, (y - z * S * .36) * m.d + m.f, wd * m.a, z * S * .72 * m.d]); letters.set(s, z * S / H); }
-    for (const pass of [0, 1]) { let X = x; for (const w of r) { const c = hot.has(plain(w)) ? (pale ? "#e2391b" : "#ff6440") : pale ? "#10233c" : "#fffaf0"; g.fillStyle = c; g.lineJoin = "round"; if (!pass) { g.shadowColor = pale ? "rgba(255,255,255,.95)" : "rgba(2,8,22,.9)"; g.shadowBlur = z * .22 * S; g.strokeStyle = pale ? "rgba(255,253,246,.9)" : "rgba(3,10,26,.75)"; g.lineWidth = z * (pale ? .1 : .07) * S; g.strokeText(w, X, y); g.shadowBlur = 0; g.shadowColor = "transparent"; } else g.fillText(w, X, y); X += g.measureText(w + " ").width; } } });
+    for (const pass of [0, 1]) { let X = x, n = R.slice(0, i).reduce((a, q) => a + q.length, 0); for (const w of r) { const up = h.at > .3 ? tw(t, h.at + .07 * n++, .3) : 1; g.save(); g.globalAlpha *= up; g.translate(0, 46 * S * (1 - up)); const c = hot.has(plain(w)) ? (pale ? "#e2391b" : "#ff6440") : pale ? "#10233c" : "#fffaf0"; g.fillStyle = c; g.lineJoin = "round"; if (!pass) { g.shadowColor = pale ? "rgba(255,255,255,.95)" : "rgba(2,8,22,.9)"; g.shadowBlur = z * .22 * S; g.strokeStyle = pale ? "rgba(255,253,246,.9)" : "rgba(3,10,26,.75)"; g.lineWidth = z * (pale ? .1 : .07) * S; g.strokeText(w, X, y); g.shadowBlur = 0; g.shadowColor = "transparent"; } else g.fillText(w, X, y); X += g.measureText(w + " ").width; g.restore(); } } });
   g.restore();
 }
 /** where the name under a real picture stands upright: under the title */
@@ -673,7 +731,7 @@ async function frame(sh, t) {
   boxed = []; pale = !!LIGHT.air(sh.show)?.pale;
   const look = sh.colors || HOME; BACK = look.back; for (const k of ["right", "wrong", "gold"]) { TONE[k] = look[k]; if (k !== "gold") GLOW[k] = parseInt(look[k].slice(1), 16); } if (!sh.colors) GLOW.wrong = 0xff7a5c;
   if (!boxes.has(sh)) { const b = {}; boxes.set(sh, b); await READY[sh.show.type]?.(sh.show, b); }
-  const box = boxes.get(sh), d = sh.dur, title = tall && !isToon(sh) ? (sh.heads || []).map(h => h.big ? [h.at, h.until ?? 1e9, 0, bigHead(h).top + bigHead(h).R.length * bigHead(h).line + 14 * S, 1] : [h.at, h.until ?? 1e9, H * .1 - 38 * S, H * .1 + 38 * S, 1]) : []; kept = tall && !isToon(sh) && sh.subs?.length ? [...title, [-1e9, 1e9, H * .765 - 41 * S, H * .765 + 41 * S, -1]] : title;
+  const box = boxes.get(sh), d = sh.dur, title = tall && !isToon(sh) ? (sh.heads || []).filter(h => !h.stamp).map(h => h.big ? [h.at, h.until ?? 1e9, 0, bigHead(h).top + bigHead(h).R.length * bigHead(h).line + 14 * S, 1] : [h.at, h.until ?? 1e9, H * .1 - 38 * S, H * .1 + 38 * S, 1]) : []; kept = !isToon(sh) && sh.subs?.length ? [...title, [-1e9, 1e9, subsAt() - (tall ? 41 : 34) * S, subsAt() + (tall ? 41 : 34) * S, -1]] : title;
   if (!tall && !box.plates && !isToon(sh) && sh.heads?.length && ["scene", "photo"].includes(sh.show.type)) { if (sh.show.type === "scene" && !box.w) DRAW.scene(0, d, sh.show, box, sh); box.plates = plates(sh, box, d); boxed = []; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = "none"; const off = sh.mend !== undefined ? spring(t - .12) - spring(t - sh.mend) : spring(t - sh.slip), broken = t >= sh.slip || sh.mend !== undefined && t > .12 && t < sh.mend + 1.5; late = broken ? [] : null; const P = sh.show.type === "scene" && sh.show.photo, [from, to] = wiped(t, P), real = to - from > W / 2; if (from > 0 || to < W || !P) DRAW[sh.show.type](t, d, sh.show, box, sh); if (P) cover(t, d, P, box.photo); const words = late || []; late = null;
   if (broken) {                                                               // the moment of the mistake: the picture itself breaks. "mend": it is broken once more, and at that word it clicks back
@@ -684,11 +742,11 @@ async function frame(sh, t) {
   if (k > .01) { const c = box.copy ||= new OffscreenCanvas(W, H); c.getContext("2d").drawImage(cv, 0, 0); const z = 1 + (t > d / 2 ? .16 : .1) * k; g.filter = `blur(${14 * k * S}px) brightness(${1 + .25 * k})`; g.drawImage(c, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z); g.filter = "none"; }
   const toon = isToon(sh), say = (s, x, y, size, color, at, o, max) => { g.save(); g.translate(x, y); loud(s, size, color, at, o, max); g.restore(); };
   const over = h => toon && (sh.heads || []).find(b => b.big && b !== h && b.at <= h.at && (b.until ?? 1e9) > h.at);      // a small line that comes while big words stand there belongs under them
-  for (const h of sh.heads || []) if (h.big && toon) shout(h, t); else if (h.big) bigWords(h, t); else if (over(h)) say(h.text, W / 2, shoutAt(over(h)).end + 52 * S, Math.min(tall ? 70 : 64, 96 * W * .88 / wide(h.text, 100, 700)), h.tone ? tone(h.tone) : "#fff8ea", "center", vis(t, h.at, h.until), W * .88); else if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", back: tall || !!box.plates?.[sh.heads.indexOf(h)], max: W * (tall ? .88 : .8) });
+  for (const h of sh.heads || []) if (h.stamp) rubber(h, t); else if (h.big && toon) shout(h, t); else if (h.big) bigWords(h, t); else if (over(h)) pieces(h.text, W / 2, shoutAt(over(h)).end + 52 * S, { size: Math.min(tall ? 70 : 64, 96 * W * .88 / wide(h.text, 100, 700)), max: W * .88, one: true, edge: true, color: h.tone ? tone(h.tone) : "#fff8ea" }, i => { const u = t - h.at - i * .016, o = vis(t, h.at - .3, h.until); return { k: u <= 0 ? 0 : 1 + .5 * Math.exp(-u * 16), o }; }); else if (toon && sh.show.look === "paper" && !h.tone) stampOn(h.text, tall ? W / 2 : 52 * S, tall ? H * .13 : 92 * S, tall ? 74 : 54, t, h.at, h.until, tall); else if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), type: (t - h.at) / .4, at: tall ? "center" : "left", back: tall || !!box.plates?.[sh.heads.indexOf(h)], max: W * (tall ? .88 : .8) });
   if (sh.chapter) { const o = vis(t, .15, 3); text(sh.chapter, W - 60 * S, 90 * S, { size: 30, w: 500, color: TONE.gold, at: "right", back: true, o: tall ? 0 : o }); if (!tall && o > 0) { const L = 150 * S * tw(t, .3, .6), x = W - 60 * S, y = 122 * S; line(x - L, y + 5 * S, x, y + 5 * S, TONE.wrong, 3, o); line(x - 156 * S - L, y, x - 156 * S, y, TONE.right, 3, o); } }
   const note = real ? P.credit : sh.note; if (note && !tall) text(note, 60 * S, H - 48 * S, { size: 28, w: 500, color: "#c6d4e6", back: true, o: tw(t, sh.first ? .3 : 0, .3) });
   if (note && tall && (real || sh.show.type === "photo")) text(note, W / 2, noteAt(sh), { size: 43, w: 500, color: "#c6d4e6", back: true, at: "center", max: W * .9 });   // a real picture always names its maker. What a drawing notes has no room here: it stands in the text under the video (film.noted)
-  if (tall) for (const c of sh.subs || []) if (t >= c.a && t < c.b) if (toon) say(c.text, W / 2, H * .795, 76, "#fff8ea", "center", 1, W * .84); else text(c.text, W / 2, H * .765, { size: 60, w: 700, at: "center", max: W * .86, back: true });
+  for (const c of sh.subs || []) if (t >= c.a && t < c.b) spoken(c, t, W / 2, subsAt(toon), toon ? { size: tall ? 76 : 58, max: W * .84, edge: true } : { size: tall ? 60 : 46, max: W * .86, color: INK, back: true, line: 1.18 }, "#ffd84d");
   if (t > .35 && t < d - .35) judge(sh);
   const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, toon ? "rgba(20,10,0,.16)" : `rgba(0,3,12,${LIGHT.air(sh.show)?.vig ?? .45})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
   if (sh.thumb && toon) return TOON.thumb(sh);
@@ -696,7 +754,7 @@ async function frame(sh, t) {
     const G = g.createLinearGradient(0, 0, W * .75, 0); G.addColorStop(0, "rgba(4,9,20,.88)"); G.addColorStop(1, "rgba(4,9,20,0)"); g.fillStyle = G; g.fillRect(0, 0, W, H);
     let z = 230; while (z > 90 && sh.thumb.split(" ").some(w => wide(w, z, 700) > W * .52)) z -= 10; text(sh.thumb, 80 * S, H * .5, { size: z, w: 700, color: tone(sh.thumbTone, "ink"), max: W * .56, line: 1.02 }); return;
   }
-  const dark = sh.last ? io((t - d + .6) / .55) : 0; if (dark > 0) { g.fillStyle = `rgba(5,10,20,${dark})`; g.fillRect(0, 0, W, H); }  // only the end. The very first picture is what YouTube shows when a video opens: it is complete at once
+  const dark = sh.last && !sh.stay ? io((t - d + .6) / .55) : 0; if (dark > 0) { g.fillStyle = `rgba(5,10,20,${dark})`; g.fillRect(0, 0, W, H); }  // only the end. The very first picture is what YouTube shows when a video opens: it is complete at once
 }
 function free(sh) { const b = boxes.get(sh); if (b?.w) b.w.sc.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); boxes.delete(sh); }
 

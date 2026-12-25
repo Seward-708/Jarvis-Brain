@@ -33,7 +33,7 @@ export default {
     const at = []; for (let i = 0; i < 420; i++) { const d = 6.1 + 24 * r() ** 1.6; at.push([(r() - .5) * .8 * d, 7.6 - d, .8 + .5 * r()]); } tufts(land, x, at, { hue: 80, sat: 42, lum: 36, w: .3, h: .17 });
   },
   move(land, { t, q }) {
-    const flag = land.getObjectByName("cloth"), c = land.getObjectByName("crane")?.getObjectByName("load"); if (flag) { const P = flag.geometry.attributes.position, p = flag.userData.p; for (let i = 0; i < P.count; i++) { const x = p[i * 3], y = p[i * 3 + 1], k = (.42 - y) / .84; P.setZ(i, k * (.09 * Math.sin(x * 7 + t * 5.2 + y * 3) + .05 * Math.sin(t * 3.1 + x * 3))); P.setX(i, x * (1 - .05 * k) + k * .05 * Math.sin(t * 2.3)); } P.needsUpdate = true; flag.geometry.computeVertexNormals(); }
+    const flag = land.getObjectByName("cloth"), c = land.getObjectByName("crane")?.getObjectByName("load"); if (flag) { const P = flag.geometry.attributes.position, p = flag.userData.p; for (let i = 0; i < P.count; i++) { const x = p[i * 3], y = p[i * 3 + 1], k = (.42 - y) / .84; P.setZ(i, .05 + k * (.15 + .09 * Math.sin(x * 7 + t * 5.2 + y * 3) + .05 * Math.sin(t * 3.1 + x * 3))); P.setX(i, x * (1 - .05 * k) + k * .05 * Math.sin(t * 2.3)); } P.needsUpdate = true; flag.geometry.computeVertexNormals(); }
     if (c) { c.rotation.z = .055 * Math.sin(t * 1.9); c.rotation.x = .03 * Math.sin(t * 1.4 + 1); }
   },
   over(g, x) {

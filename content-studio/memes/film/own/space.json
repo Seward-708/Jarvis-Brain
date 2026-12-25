@@ -1,0 +1,29 @@
+{
+ "look": "bright",
+ "next": "One more small mistake",
+ "open": {
+  "say": "A Millimeter Off.",
+  "wait": 2.6,
+  "pause": 1.75,
+  "show": {
+   "type": "opening",
+   "sign": "ring",
+   "look": "bright",
+   "name": "$name",
+   "line": "$line",
+   "at": "Off"
+  }
+ },
+ "end": {
+  "say": "See you at the next small mistake.",
+  "wait": 2.6,
+  "pause": 7.6,
+  "show": {
+   "type": "ending",
+   "sign": "ring",
+   "look": "bright",
+   "name": "$name",
+   "next": "$next"
+  }
+ }
+}

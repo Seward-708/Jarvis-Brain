@@ -294,7 +294,7 @@ def pieces(say, most=7):
 
 def words_only(s, title, kind):
     """The picture of a shot that did not come right: only its words. On the channel of the cartoon the man says them."""
-    P = pieces(s["say"]); keep = {k: s[k] for k in ("say", "src", "pause", "slip", "mend", "spoken") if k in s}
+    P = pieces(s["say"]); keep = {k: s[k] for k in ("say", "src", "pause", "slip", "mend", "stay", "spoken") if k in s}
     if "pause" in keep: keep["pause"] = min(1, keep["pause"]) if isinstance(keep["pause"], (int, float)) else .45      # nothing moves on a card after its last word
     if not toon(): return {**keep, "plain": True, "show": {"type": "quote", "text": s["say"], "who": title} if kind == "quote" else {"type": "list", "title": title, "items": [{"text": p, "at": p if k else 0, "ok": True} for k, p in enumerate(P)]}}
     q = s.get("show") if isinstance(s.get("show"), dict) else {}; him = next((c for c in q.get("cast") or [] if isinstance(c, dict) and c.get("who") == "hero"), {})
@@ -338,9 +338,10 @@ def frame(first=True):
           "- A person of height h fits in from head to feet when the camera is h x lens / 20 away, and is about 0.4 x h wide with the arms. Show one person with the thing, two at most, or go close to the upper body or to the hands at the thing.\n")
         +'- Everything that matters, and every label, stands between 15 % and 70 % of the height: the big subtitles stand below that, and the buttons of the phone lie on the lowest part and on the right edge. Labels have at most 3 words, and two labels never stand at the same height.\n'
         +("" if toon() else "- The heads stand in the middle at a tenth of the height, and the words of a dim beside the middle of its line, on the right, or on the left with side left: keep both places empty, nothing stands or passes there.\n"))
-    return ('THIS CHAPTER IS ALSO SHOWN UPRIGHT, 9 wide and 16 high, as a Short for phones. There the same camera shows only half as much to the left and right, and one and a half times as much from top to bottom. Give everything that would be cut off or lie on something there values of its own for the upright version, in "tall": '
+    low = 'THE SUBTITLES of the film stand in the picture, at its lower edge. Nothing that matters stands in the lowest seventh of the wide picture: no label, no writing, and no small thing that one must see.\n'
+    return low+(('THIS CHAPTER IS ALSO SHOWN UPRIGHT, 9 wide and 16 high, as a Short for phones. There the same camera shows only half as much to the left and right, and one and a half times as much from top to bottom. Give everything that would be cut off or lie on something there values of its own for the upright version, in "tall": '
         +('a person or a thing {"x": 0.7, "tall": {"x": 0.6}}, a walk {"to": 0.8, "tall": {"to": 0.7}}, a label or a camera. A person is about 0.25 wide there.' if toon() else 'a camera {"eye": [...], "look": [...], "tall": {"eye": [...], "look": [...]}}, a label, a measure, a part or a head. An upright picture shows 21 x distance / lens from left to right.')
-        +' "tall" changes nothing in the wide film. When only the upright version is wrong, change only "tall".\n') if first else ""
+        +' "tall" changes nothing in the wide film. When only the upright version is wrong, change only "tall".\n') if first else "")
 
 
 def around(m, some, most=6):
@@ -610,7 +611,7 @@ def see(i, m, facts, only, b, say, what):
     keep([n for n in only if not any(n in x[1] for x in todo)])
     for j, A in enumerate(asks):
         files, mine, tall = [x[0] for x in A], [n for x in A for n in x[1]], A[0][2]
-        v = brain.ask(f"Read the picture {files[0].name} in this folder"+(f", then {' and '.join(f.name for f in files[1:])}" if files[1:] else "")+". "+("It shows a video for phones, 9 wide and 16 high. Three pictures next to each other under one line of text are one shot: its number, the spoken words, and three moments from left to right. The big words low in the picture are the subtitles, they are always right.\n" if tall else "Each row is one shot of a film: its number, the spoken words, and three moments from left to right.\n")+
+        v = brain.ask(f"Read the picture {files[0].name} in this folder"+(f", then {' and '.join(f.name for f in files[1:])}" if files[1:] else "")+". "+("It shows a video for phones, 9 wide and 16 high. Three pictures next to each other under one line of text are one shot: its number, the spoken words, and three moments from left to right. The big words low in the picture are the subtitles, they are always right.\n" if tall else "Each row is one shot of a film: its number, the spoken words, and three moments from left to right. The words at the lower edge of the picture are the subtitles, they are always right.\n")+
                 "All spoken words:\n"+"\n".join(f"shot {n}: {S[n-1][1]['say']}" for n in sorted(mine))+"\n"+(f"In shot {sign[0]} the picture breaks on purpose: from one moment on its right half stands a little lower, along a thin line in the middle. That is the sign of this channel. It is always right, never call it a fault.\n" if sign and sign[0] in mine else "")+"For every shot ask: does the picture show what the words say? Is the important thing visible, large enough and not cut off or hidden? Do parts float, cross each other or look broken? Can all words be read? "
                 +(f"Does the joke read at once? Is the man of the channel easy to find, and is the true fact visible although he brags? {can_draw()}Never ask for anything else." if toon() else "Is it physically right? Is it beautiful enough for a good science channel? Nobody is shown dying, being buried, hurt or dead, also not in a legend: never ask for it, and call it broken when you see it.")+"\n"
                 +(wished(m)+"Never ask for something that goes against this wish, and call a picture broken that does.\n" if m.get("wish") else "")+
@@ -698,7 +699,7 @@ def begins(i, m):
     """{number of the shot: the second at which it begins in the video that goes out}."""
     try:
         p = film.plan(i, m, lambda t: None) or []; a, b = (m.get("short") or {}).get("shots") or (1, 0)
-        return {s["n"]: round(s["at"], 1) for s in (film.shift(p[a-1:b]) if small() and b else film.dress(m, p))}
+        return {s["n"]: round(s["at"], 1) for s in (film.shift(p[a-1:b]) if small() and b else film.dress(m, p, i))}
     except (brain.Tired, meme.Later): raise
     except (RuntimeError, *SLIPS): return {}
 

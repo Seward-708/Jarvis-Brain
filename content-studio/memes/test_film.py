@@ -70,6 +70,19 @@ try:
     ok("our opening comes after the first chapter, our closing at the end", kinds == ["number", "number", "opening", "number", "ending"] and d3[3]["at"] == 9.4 and d3[-1]["last"] and not d3[3]["last"] and d3[-1]["show"]["next"] == "" and len(fake) == 3, kinds)
     c = [(round(t-4, 2), k) for t, k, _ in film.cues(d3) if 4 <= t < 9.3]
     ok("the sounds of the opening fall on its pictures", (1.3, "clack") in c and (3.0, "slip") in c and "CLACK = 1.3, NAME = 3;" in kit, c)
+    # --- every long film gets our own short opening and closing in the look of its channel: they speak, and their words are recorded once for all films
+    keep, asked, two = (film.brand, film.voice, film.heard), [], {"chapters": [{"title": "One", "shots": [1, 2]}, {"title": "Two", "shots": [3]}], "next": "The film after this"}
+    film.voice = lambda i, m, say=print: (asked.append(i), [(Path("x.wav"), {"dur": .4*len(s["say"].split())+.2, "words": [[w, round(.4*k+.1, 2), round(.4*k+.4, 2)] for k, w in enumerate(s["say"].split())]}) for _, s in film.shots(m)])[1]; film.heard = lambda i, p, say: []
+    for ch, other in (("space", "macro"), ("history", "bright")):
+        film.brand = lambda: next(k for k in film.brands.built() if k["id"] == ch); b_ = film.brand(); mine_ = [{**s, "heads": [], "show": {"type": "stage", "cast": [{"id": "me", "who": "hero", "wear": "viking"}]}} for s in fake]
+        d = film.dress({**two, "look": b_["film_look"]}, mine_, "x", lambda t: None); a, z = d[2], d[-1]; words_ = json.dumps([a, z])
+        ok(f"a long film of {ch} gets the short opening and the closing of its channel, and both speak", [s["n"] for s in d] == [1, 2, "opening", 3, "ending"] and a["words"] and z["words"] and z["subs"] and a["dur"] < 8 and 5 < z["dur"] < 20 and z["last"] and not a["last"] and "The film after this" in words_ and b_["name"] in words_ and "$" not in words_ and round(d[3]["at"], 3) == round(4+a["dur"], 3), ([s["n"] for s in d], a["dur"], z["dur"], words_[:400]))
+        ok(f"their sounds have a place: {ch}", all(x[0] >= 0 for x in film.cues(d)) and any(4 <= x[0] < 4+a["dur"] for x in film.cues(d)), film.cues(d)[:9])
+        ok(f"a film in another look keeps the drawn opening: {ch}", [bool(s["words"]) for s in film.dress({**two, "look": other}, mine_, "x", lambda t: None)] == [True, True, False, True, False])
+    ok("the hero wears in them what he wears in this film", "viking" in json.dumps(a["show"]) and "viking" in json.dumps(z["show"])); ok("the words of the opening and the closing are recorded once for all films", set(asked) == {"_ours"}, asked)
+    film.heard = lambda i, p, say: ["shot opening: the script says one thing, we hear another"]; said_ = []; ok("an opening that he does not speak clearly never stops a film: then the drawn one stands there", [bool(s["words"]) for s in film.dress({**two, "look": "paper"}, mine_, "x", said_.append)] == [True, True, False, True, False] and "not spoken clearly" in said_[-1], said_)
+    ok("a film with one chapter has no opening", film.dress({"chapters": [{"title": "One", "shots": [1, 2, 3]}]}, fake, "x") is fake); film.brand, film.voice, film.heard = keep
+    x = film.subs({"words": [["One", .1, .4], ["small", .5, .8], ["bolt", .9, 1.2]], "dur": 3}, film.LINE); ok("a subtitle knows when each of its words is spoken", len(x) == 1 and x[0]["text"] == "One small bolt" and x[0]["w"] == [[.1, .4], [.5, .8], [.9, 1.2]], x)
     def cartoon():
         # the cartoon channel: one man tells every story
         real_brand = film.brand; film.brand = lambda: next(k for k in film.brands.built() if k["id"] == "history")
@@ -280,7 +293,7 @@ for x in q["lines"]:
     ok("a film is looked at wide, and its Short upright", got_ and saw == [((1, 2, 3, 4), False), ((1, 2), True), ((1,), False), ((1,), True)], saw)
     ok("what is wrong only upright is repaired only upright", len(anim) == 1 and filmbrain.PHONE+"go back Why: cut off" in anim[0] and "ALSO SHOWN UPRIGHT" in anim[0] and s0(new)["show"]["camera"][0]["tall"] == {"eye": [0, 2, 20]}, [p[-900:] for p in anim])
     ok("the checker reads all spoken words of its shots", "shot 2: It was ten times too big here" in heard[0] and "shot 3" not in heard[1])
-    ok("the Animator of a one minute video thinks upright from the start", "THIS VIDEO IS UPRIGHT" in next(p for p in asked if "ANIMATOR" in p) and filmbrain.frame(False) == "" and "ALSO SHOWN UPRIGHT" in filmbrain.frame(), [p[:80] for p in asked])
+    ok("the Animator of a one minute video thinks upright from the start", "THIS VIDEO IS UPRIGHT" in next(p for p in asked if "ANIMATOR" in p) and "UPRIGHT" not in filmbrain.frame(False) and "THE SUBTITLES" in filmbrain.frame(False) and "ALSO SHOWN UPRIGHT" in filmbrain.frame() and "THE SUBTITLES" in filmbrain.frame(), [p[:80] for p in asked])
     (meme.QUEUE/"both.json").unlink()
     film.pictures, film.plan, film.sheet, film.upright, film.hollow = real_f
     up_ = copy.deepcopy(new); q = s0(up_)["show"]; wide_ = {"dur": 5, "show": q, "heads": []}; was_ = film.look_of(wide_); q["camera"][0]["tall"]["eye"] = [0, 2, 30]
