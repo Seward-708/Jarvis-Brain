@@ -21,9 +21,10 @@ tool("claude", r'''
 def keep(f, x): open(f+".new", "w").write(json.dumps(x)); os.replace(f+".new", f)      # it can be stopped at any moment
 k = a.index("-p")+1; p = a[k] if k < len(a) and not a[k].startswith("--") else sys.stdin.read()
 open(T+"/asked", "a").write(json.dumps(p)+"\n")
-if os.path.exists(T+"/down"):
+if os.path.exists(T+"/down") and json.load(open(T+"/down")).get("only", "") in p:
     d = json.load(open(T+"/down")); d["times"] = d.get("times", 10**6)-1
     keep(T+"/down", d) if d["times"] > 0 else os.unlink(T+"/down")
+    if d.get("kill"): os.kill(os.getpid(), d["kill"])
     time.sleep(d.get("sleep", 0)); sys.stdout.write(d.get("out", "")); sys.stderr.write(d.get("err", "")); sys.exit(d.get("code", 1))
 if os.path.exists(T+"/replies"):
     r = json.load(open(T+"/replies")); x = r.pop(0)
@@ -208,8 +209,33 @@ try:
 
     @part("1 time-out")
     def _():
-        down("", 0, sleep=5); r = drive('out([fails(brain.ask, "slow", timeout=.3) for _ in range(3)]+[fails(brain.ask, "other", timeout=.3)])')
-        ok("no answer in time is something to wait for, but a question that never gets one ends with a reason", [x[0] for x in r] == ["Away", "Away", "RuntimeError", "Away"] and all("Claude" in x[1] and "timed out after" not in x[1] for x in r), r)
+        down("", 0, sleep=5, only="slow"); r = drive('out([fails(brain.ask, "slow", timeout=.3) for _ in range(3)]+[fails(brain.ask, "slow other", timeout=.3)])')
+        ok("no answer in time is something to wait for, but a question that never gets one, while others do, ends with a reason", [x[0] for x in r] == ["Away", "Away", "RuntimeError", "Away"] and all("Claude" in x[1] and "timed out after" not in x[1] for x in r), r)
+        down("", 0, sleep=1.5); r = drive('real = subprocess.run; subprocess.run = lambda *a, **k: real(*a, **{**k, "timeout": min(.3, k.get("timeout") or 9)}); out([fails(brain.ask, "slow2") for _ in range(5)])')
+        ok("an internet that is silent for everybody is no fault of the question: it waits as long as it takes", [x[0] for x in r] == ["Away"]*5, r)
+
+    @part("1 shutdown")
+    def _():
+        got = {}
+        for s in (1, 2, 15, 9): (S/"work/claude-late.json").unlink(missing_ok=True); down(kill=s, only="slow"); got[s] = [x[0] for x in drive('out([fails(brain.ask, "slow") for _ in range(4)])')]
+        ok("a Mac that is shut down during the same question again and again does not make it a fault", all(got[s] == ["Away"]*4 for s in (1, 2, 15)), got); ok("a question that has no room in the memory three times still ends", got[9][:3] == ["Away", "Away", "RuntimeError"], got)
+
+    @part("6 disk full")
+    def _():
+        films("a-film"); r = drive('''
+            import film; n = []; (meme.WORK/"a-film").mkdir(parents=True, exist_ok=True); full_ = lambda: OSError(28, "No space left on device"); said = []; naps_ = []
+            faults_ = [full_(), RuntimeError("ffmpeg failed: av_interleaved_write_frame(): No space left on device"), subprocess.CalledProcessError(1, "x", stderr="")]
+            filmbrain.write, filmbrain.true_words, filmbrain.look, film.make = lambda *a: None, lambda *a: [], lambda *a: True, lambda *a, **k: (_ for _ in ()).throw(faults_[0])
+            a = fails(story.finish, "a-film", quiet); b = fails(filmbrain.finish, "a-film", quiet); faults_.pop(0); c = fails(filmbrain.finish, "a-film", quiet)
+            box = [full_(), full_()]; nap_ = time.sleep; clock = [0]; real_time = time.time; time.sleep = lambda s: clock.__setitem__(0, clock[0]+s); time.time = lambda: real_time()+clock[0]
+            def work():
+                if box: raise box.pop()
+                return "done"
+            d = fails(lambda: said.append(story.patient(work, said.append))); time.time, time.sleep = real_time, nap_
+            free = meme.shutil.disk_usage; import types; meme.shutil.disk_usage = lambda p: types.SimpleNamespace(free=5e6); e = meme.full(RuntimeError("the browser closed by itself")); meme.shutil.disk_usage = free
+            out([a, b, c, d, said, e, meme.full(RuntimeError("the browser closed by itself")), meme.full(brain.Away("x")), (meme.WORK/"a-film/stopped.txt").exists()])''')
+        ok("a full disk makes a film wait, with a sentence that says what to do, and is no fault of the film", all(x and x[0] == "Later" and "disk" in x[1] and "Free 10 GB" in x[1] for x in r[:3]) and not r[8], r)
+        ok("the job in the line goes on by itself when there is room again", r[3] is None and r[4][-1] == "done" and any("disk" in str(x) for x in r[4][:-1]), r); ok("a browser that ends because the disk is full counts too, and only then", r[5:8] == [True, False, False], r)
 
     @part("1 12 one message")
     def _():

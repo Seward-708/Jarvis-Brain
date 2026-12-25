@@ -98,6 +98,50 @@ try:
     film.tidy("full", {str(d/"pieces/new.mp4")}); ok("the pieces of older versions go away when a film is finished", [f.name for f in (d/"pieces").iterdir()] == ["new.mp4"])
     f = T/"small.json"; f.write_text("old"); real = Path.replace; Path.replace = lambda *a: (_ for _ in ()).throw(OSError("off")); fails(film.keep, f, "new"); Path.replace = real; a = f.read_text(); film.keep(f, "new"); ok("a small file is whole or as it was", a == "old" and f.read_text() == "new")
 
+    # --- files that a hard end of the Mac has cut
+    cut_ = lambda f: f.write_bytes(f.read_bytes()[:f.stat().st_size*6//10]); JOBS = []
+    pg = io.BytesIO(); Image.effect_noise((320, 180), 60).convert("RGB").save(pg, "JPEG"); pg = pg.getvalue()
+    class Drawer:                                         # a stand-in for the browser
+        def __init__(self, pics, jobs, sink, say): self.jobs, self.sink = jobs, sink; JOBS.append(len(jobs))
+        def run(self, n):
+            for j in self.jobs:
+                put = self.sink(j); [put(k, pg) for k in j["frames"]]; put(None, b"")
+    real_studio, film.Studio = film.Studio, Drawer; long_ = [{**p1[0], "dur": 8.5}]; film.draw("cut", long_, (320, 180), T/"a.mp4", quiet); whole_ = (T/"a.mp4").stat().st_size; P_ = sorted((meme.WORK/"cut/pieces").glob("*.mp4")); film.draw("cut", long_, (320, 180), T/"a.mp4", quiet)
+    cut_(P_[0]); P_[1].write_bytes(b""); e = fails(film.draw, "cut", long_, (320, 180), T/"a.mp4", quiet); ok("a drawn piece that is cut is drawn again, the whole ones are kept", e is None and JOBS == [3, 2] and (T/"a.mp4").stat().st_size == whole_, (e, JOBS))
+    z = P_[2].read_bytes(); P_[2].write_bytes(z[:len(z)//3]+bytes(len(z)//2)+z[len(z)//3+len(z)//2:]); a = film.rotten(P_); ok("a piece with a hole in the middle is found when the film is played to its end", a is True and [f.exists() for f in P_] == [True, True, False] and film.rotten(P_[:2]) is False, a); film.Studio = real_studio
+    v = T/"v.wav"; tone(v, 160); v.with_suffix(".json").write_text(json.dumps({"dur": 2.0, "words": [["a", 0, 1]]})); v.with_suffix(".times").write_text("[{\"wo"); a = film.spoken(v) is not None, film.when_said(v); v.with_suffix(".json").write_text('{"dur": 2.'); b = film.spoken(v), v.with_suffix(".times").exists()
+    v.with_suffix(".json").write_text(json.dumps({"dur": 2.0, "words": [["a", 0, 1]]})); cut_(v); ok("a spoken line whose sound or note is cut counts as not spoken", a == (True, None) and b == (None, False) and film.spoken(v) is None, (a, b))
+    said_ = []; film.voice = real_voice; story_hear, story.hear = story.hear, lambda f: None; real_run = film.subprocess.run
+    def speak(a, **k):
+        if "voice.py" not in str(a[1:2]): return real_run(a, **k)
+        for x in json.loads(k["input"]): said_.append(x["text"]); tone(x["out"], 160, 1.0); Path(x["out"]).with_suffix(".json").write_text(json.dumps({"dur": 1.0, "words": words(x["text"])}))
+        return types.SimpleNamespace(returncode=0, stderr="")
+    film.subprocess.run = speak; film.py, py_ = (lambda: sys.executable), film.py; V = movie(shot({}, "One small line."), shot({}, "Another small line.")); got = film.voice("vo", V, quiet); got[0][0].with_suffix(".json").write_text(""); e = fails(film.voice, "vo", V, quiet)
+    ok("a cut note of the voice does not stop the film: only this line is spoken again", e is None and said_ == ["One small line.", "Another small line.", "One small line."], (e, said_)); film.subprocess.run, film.py, story.hear = real_run, py_, story_hear
+    ref = film.SPOKEN/f"{meme.CHANNEL}.wav"; ref.parent.mkdir(parents=True, exist_ok=True); tone(ref, 160); ref.with_suffix(".json").write_text('{"seed": 3, "so'); r_, n = film.own_ref(); ok("a cut note about the own voice never changes the voice", ref.exists() and r_ == ref and n["seed"] == 1 and not list(ref.parent.glob("*before*")) and film.own_ref()[1] == n, n); ref.unlink(); ref.with_suffix(".json").unlink()
+    d = meme.WORK/"yes"; d.mkdir(parents=True, exist_ok=True); shutil.copy(T/"a.mp4", d/"final.mp4"); shutil.copy(T/"a.mp4", d/"short.mp4"); (d/"plan.json").write_text("[]"); (d/"thumbnail.jpg").write_bytes(pg)
+    meme.QUEUE.mkdir(parents=True, exist_ok=True); (meme.QUEUE/"yes.json").write_text(json.dumps({**good, "short": {"shots": [1, 1], "title": "t", "description": "d"}})); film.keep(d/"joined.txt", film.words_of("yes")); a = film.fresh("yes"), meme.damaged("yes")
+    keep_ = {f: (d/f).read_bytes() for f in ("final.mp4", "short.mp4", "plan.json")}; got = {}
+    for f in keep_: cut_(d/f) if f != "plan.json" else (d/f).write_text('[{"n": 1'); got[f] = meme.damaged("yes"), film.fresh("yes"), str(fails(meme.approve, "yes", "approve yes")); (d/f).write_bytes(keep_[f])
+    ok("a finished video that is cut is never fresh and gets no yes, and it says so in plain words", a == (True, []) and all(x == [f] and y is False and "damaged" in z and "Try again" in z for f, (x, y, z) in got.items()) and not (d/"approval.json").exists() and film.fresh("yes"), (a, got))
+
+    # --- a video of one minute is only drawn upright
+    real_ = {k: getattr(film, k) for k in ("pictures", "plan", "heard", "render", "faults", "stills", "check", "texts")}; made = []
+    film.pictures = film.stills = lambda *a, **k: None; film.plan = lambda i, m, say=print: real_["plan"](i, m, say); film.heard = lambda *a: []; film.faults = lambda *a: []; film.check = lambda *a: []
+    def render(i, p, size, out, say): made.append((out.name, size)); out.write_bytes(b"film "+out.name.encode()+bytes(9)); return {"voice_over_bed": 12, "pieces": set()}
+    film.render = render; film.voice = lambda i, m, say=print: [(Path("x.wav"), {"dur": len(s["say"].split())*.3, "words": words(s["say"])}) for _, s in film.shots(m)]
+    for n, quick in (("one", True), ("film", False)): (meme.QUEUE/f"{n}.json").write_text(json.dumps({**good, "short": {"shots": [1, 2], "title": "t", "description": "d"}, **({"quick": True} if quick else {})})); made.append(fails(film.make, n, quiet))
+    ok("a video of one minute is drawn once, upright, a film wide and its Short upright", made == [("film.mp4", film.TALL), None, ("film.mp4", film.BIG), ("short.mp4", film.TALL), None] and (meme.WORK/"one/final.mp4").read_bytes() == (meme.WORK/"one/short.mp4").read_bytes(), made)
+    for k, v in real_.items(): setattr(film, k, v)
+
+    # --- what stands in public under the video
+    src = movie(shot({"type": "scene", "parts": []}, src=[3]), shot({"type": "scene", "parts": []}, src=[1, 3]), sources=[{"title": f"Page {n}", "url": f"https://a.org/{n}"} for n in (1, 2, 3)]); t = film.texts(src, [])[0]
+    ok("only the sources that a sentence rests on stand under the video, counted from one", "1. Page 1 https" in t and "2. Page 3 https" in t and "Page 2" not in t, t)
+    N_ = lambda *n: film.noted(movie(*[{**shot(scene([BALL])), "note": x} for x in n])); t = N_("Drawing, not to scale. The cap, cut open", "Drawing. The wall is cut open here", "Drawing. Half of the men")
+    ok("the text under the video has no pieces of sentences from the small notes", t == "\n\nThe drawings are not to scale. The wall is cut open here.", t)
+    ring = {"id": "left", "shape": "cyl", "mat": "concrete", "r": 4.9, "hole": 3.4, "h": 1, "pos": [0, 0, 0], "sweep": [0, 60]}; F_ = lambda s: bool(film.flicker([ring, {**ring, "id": "right", "sweep": s}]))
+    ok("pieces of a ring at different angles do not flicker, pieces that lie in each other do", [F_(s) for s in ([180, 240], [60, 120], [-60, 0], [30, 90], [0, 60], [330, 390], [0, 360])] == [False, False, False, True, True, True, True], [F_(s) for s in ([180, 240], [60, 120], [-60, 0], [30, 90], [0, 60], [330, 390], [0, 360])])
+
     # --- the small server of the drawings
     s_, err = film.Studio(T, [], lambda j: None, quiet), io.StringIO(); threading.Thread(target=s_.srv.serve_forever, daemon=True).start()
     with contextlib.redirect_stderr(err):
@@ -159,6 +203,13 @@ try:
     g = draws("wait", WAIT, True, at=(.2, .97)); ok("upright: a thing that waits outside the wide picture and is seen too early is found", any("towel" in x and "waits for its word" in x for x in g["early"]), g["early"]); ok("one that is invisible, far away, hidden or part of the picture is right", not any(g[k] for k in WAIT if k != "early"), g)
     ok("the wide picture says nothing about it", not any(draws("waitwide", WAIT, at=(.5,)).values()))
     g = draws("alone", {"corner": scene([slab("table", 0), towel(pos=[0, 4.75, 0])], moves=comes), "above": scene([slab("table", 0), towel()], moves=comes)}, True, at=(.2,), whole=2); ok("in a video that is only upright a piece at the edge is found, a whole thing in the picture is not", g["corner"] and not g["above"], g)
+
+    # --- a scene outside has a sky
+    dam = lambda **k: scene([{"id": "dam", "shape": "box", "mat": "concrete", "size": [2, 2, 1], "pos": [0, 1, 0]}], floor=0, labels=[{"on": {"part": "dam"}, "text": "The dam", "at": 0}], **k); SKY_ = {"none": dam(), "day": dam(sky="day"), "dusk": dam(sky="dusk"), "night": dam(sky="night"), "above": {**dam(sky="day"), "floor": None, "camera": [{"eye": [0, 9, 1], "look": [0, 0, 0]}]}}; SKY_["above"].pop("floor")
+    for tall in (False, True):
+        way = "upright" if tall else "wide"; g = draws("sky_"+way, SKY_, tall, at=(.6,)); top = {k: pic(f"sky_{way}_{k}", 0).crop((0, 0, 60, 40)).resize((1, 1)).getpixel((0, 0)) for k in SKY_}; low = {k: pic(f"sky_{way}_{k}", 0).crop((0, int(pic(f"sky_{way}_{k}", 0).height*.6), 30, int(pic(f"sky_{way}_{k}", 0).height*.62))).resize((1, 1)).getpixel((0, 0)) for k in SKY_}
+        ok(f"a scene outside has a day, a dusk or a night, {way}", not any(g.values()) and top["day"][2] > 110 and top["day"][2] > top["day"][0]+50 and sum(top["none"]) < 120 and sum(top["night"]) < 160 and low["day"] != low["none"] and len(set(top.values())) >= 4, (top, low, {k: v for k, v in g.items() if v}))
+    ok("a word in a scene that the program does not know is said to the Animator, and stops no finished film", any("sky must be one of" in x for x in film.strange(movie(shot(dam(sky="sunny"))))) and any('no "weather"' in x and "shot 2" in x for x in film.strange(movie(shot(dam(sky="day")), shot(dam(weather="rain"))))) and film.strange(movie(shot(dam(sky="day", stars=True)))) == [] and not any("weather" in x or "sky" in x for x in film.check(movie(shot(dam(weather="rain", sky="sunny"))))))
 
     # --- measures: the line never runs through its own words
     rod = {"id": "rod", "shape": "box", "mat": "dark", "size": [.1, .1, .1], "pos": [0, -9, 0]}; dim = lambda a, b_, text, **k: scene([rod], dims=[{"a": a, "b": b_, "text": text, "at": 0, "tone": "wrong", **k}], drift=0)

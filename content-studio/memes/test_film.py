@@ -36,6 +36,7 @@ sys.path.insert(0, str(S)); sys.dont_write_bytecode = True; os.chdir(S)
 for _ in range(2): opened = subprocess.run([sys.executable, "film.py", "start"], capture_output=True, text=True)      # twice: the second time changes nothing
 os.environ["MEME_CHANNEL"] = "space"
 import brain, channels, film, filmbrain, meme
+strange = film.strange; film.strange = lambda m, **k: [x for x in strange(m) if '"bright"' not in x]      # the drawings of this test count their versions under a name that no real drawing has
 res = []
 def ok(name, cond, info=""):
     res.append(bool(cond)); print(("PASS  " if cond else "FAIL  ")+name+("" if cond else f"\n      {str(info)[:600]}"), flush=True)
@@ -216,8 +217,8 @@ for x in q["lines"]:
         if "JUDGE" in p: return [{"n": 0, "marks": {q: 5 for q in ("question", "cause", "turn", "people", "sources", "draw", "fresh")}, "problem": "p", "fix": "f"}]
         if "collect everything needed" in p: return {"sources": [{"title": "Report", "url": "https://a.org/1"}], "facts": [{"fact": "f", "src": [1], "sure": "certain"}]*6, "how_it_works": "h", "pictures": {}, "open": []}
         if "FACT CHECKER" in p: return {"ok": True, "wrong": []} if not verdicts or verdicts.pop(0) else {"ok": False, "wrong": [{"say": "x", "why": "y", "better": "z"}]}
-        if "WRITER of a film" in p: return {"chapters": [{"title": "One", "mood": "calm", "lines": [{"say": "The loose bolt sings in the wind and nobody hears it at first because the river below is louder", "src": [1], "see": "a bolt"}]*10}], "thumb": "One loose bolt"}
-        return {"title": "One", "mood": "calm", "shots": [scene("The loose bolt sings in the wind and nobody hears it at first because the river below is louder", show={**scene("x")["show"], "moves": [{"part": "b", "at": "bolt", "by": [1, 0, 0]}]})]*10}
+        if "WRITER of a film" in p: return {"chapters": [{"title": "One", "mood": "calm", "lines": [{"say": "The loose bolt sings in the wind and nobody hears it because the river is louder", "src": [1], "see": "a bolt"}]*10}], "thumb": "One loose bolt"}
+        return {"title": "One", "mood": "calm", "shots": [scene("The loose bolt sings in the wind and nobody hears it because the river is louder", show={**scene("x")["show"], "moves": [{"part": "b", "at": "bolt", "by": [1, 0, 0]}]})]*10}
     verdicts = []; filmbrain.brain.ask = quick_ask; before = brain.read(meme.WORK/"ideas.json", [])
     i = story.idea("a bolt that sang", quiet); many = lambda w: sum(w in p for p in asked)
     count = lambda: (many("FACT CHECKER"), many("WRITER of a film")); up = filmbrain.REPAIRS; draft = meme.WORK/i/"draft.json"
@@ -233,7 +234,7 @@ for x in q["lines"]:
     ok("when only the style is left after two repairs the script goes on", again([S_], [S_, S_], [S_]) == (3, 3) and not verdicts, count())
     ok("a wrong fact is always repaired, also beside style and without a name", again([S_], [S_], [S_, F_], [{"say": "x"}], []) == (5, 5) and not verdicts, count())
     del asked[:]; m = filmbrain.write(i, quiet) if "chapters" not in meme.load(i) else meme.load(i); again()
-    ok("your own idea becomes a one minute video on a film channel, without a second question", m.get("quick") is True and len(m["chapters"]) == 1 and m["short"]["shots"] == [1, 10] and "165 to 185" in "".join(asked) and "whole story is on the channel" not in m["short"]["description"], m.get("short"))
+    ok("your own idea becomes a one minute video on a film channel, without a second question", m.get("quick") is True and len(m["chapters"]) == 1 and m["short"]["shots"] == [1, 10] and "135 to 150" in "".join(asked) and "whole story is on the channel" not in m["short"]["description"], m.get("short"))
     ok("it goes to YouTube and TikTok as a Short, and leaves no idea or note behind", meme.places(i) == ("youtube", "tiktok") and meme.places("hubble")[0] == "film" and brain.read(meme.WORK/"ideas.json", []) == before and brain.read(meme.WORK/"typed.json", []) == [])
     lost.append(1); ok("an idea without a true story is not invented, and your words are kept", "no true story" in fails(story.idea, "a bolt that flew to Mars", quiet) and brain.read(meme.WORK/"typed.json", []) == ["a bolt that flew to Mars"])
     # weak pictures go back alone: the part is checked as a part, the film as a whole

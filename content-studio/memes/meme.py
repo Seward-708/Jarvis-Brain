@@ -20,7 +20,7 @@
 
 Add --channel NAME to any command to work on another channel (see channels.py). Without it: the cat channel.
 """
-import argparse, csv, datetime, hashlib, json, os, re, secrets, shutil, subprocess, sys, time
+import argparse, csv, datetime, errno, hashlib, json, os, re, secrets, shutil, struct, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -49,6 +49,17 @@ BANNED = ("smartphone", "tiktok", "instagram", "vertical video", "youtube")
 
 class Later(RuntimeError):
     """Nothing is wrong with the video. This Mac has no room for it right now."""
+
+
+FULL = "The disk of this Mac is full. Free 10 GB, then this goes on by itself"
+
+
+def full(e):
+    """Did this stop because the disk is full? Chrome and other helpers often do not say so, then the disk itself is asked."""
+    if isinstance(e, Later) or not isinstance(e, (OSError, RuntimeError, subprocess.SubprocessError)): return False
+    if getattr(e, "errno", None) in (errno.ENOSPC, errno.EDQUOT) or re.search(r"no space left|disk (is )?full|quota exceeded|ENOSPC", str(e), re.I): return True
+    try: return shutil.disk_usage(HERE).free < 200e6
+    except OSError: return False
 
 
 def die(m):
@@ -103,7 +114,23 @@ def load(i):
     return json.loads((QUEUE/f"{i}.json").read_text())
 
 
+KNOWN = {}                                    # path: (what the script and the channel are, its faults)
+
+
 def problems(i):
+    """What is wrong with a script. A film is long, and the page asks for all of them every few seconds: one that has not changed is not checked again."""
+    f = QUEUE/f"{i}.json"
+    def of(p):
+        try: s = p.stat(); return s.st_mtime_ns, s.st_size
+        except OSError: return None
+    now = [of(p) for p in (f, HERE/"work/kits.json", HERE/"kits/kits.json", HERE/"kits/names.json", ROOT/"channel.json")]
+    if now[0] and KNOWN.get(str(f), (None,))[0] == now: return list(KNOWN[str(f)][1])
+    bad = problems_(i)
+    if now[0] and '"kind": "film"' in f.read_text()[:4000]: KNOWN[str(f)] = now, list(bad)
+    return bad
+
+
+def problems_(i):
     try:
         m = load(i)
     except json.JSONDecodeError as e:
@@ -323,12 +350,43 @@ def technical(i):
     return bad
 
 
+def cut(f):
+    """Is a film cut off? Its parts name their own sizes, so that is seen without playing it. The length in the head of the file says nothing about it."""
+    with open(f, "rb") as h:
+        size, at = f.stat().st_size, 0
+        while at < size:
+            h.seek(at); b = h.read(16); n = struct.unpack(">I", b[:4])[0] if len(b) > 7 else 0
+            if not at and b[4:8] != b"ftyp": return False      # not an mp4: probe() says what it is
+            n = struct.unpack(">Q", b[8:])[0] if n == 1 and len(b) == 16 else size-at if not n and len(b) > 7 else n
+            if n < 8 or at+n > size: return True
+            at += n
+    return not size
+
+
+LOOKED = {}                                   # path: (its size and time, is it damaged)
+
+
+def damaged(i):
+    """The files of a finished video that are not as they were when it was made: a hard end of the Mac or a bad disk cut them. They are looked at again only when they changed."""
+    d, sizes, out = WORK/i, read(WORK/i/"pick.json").get("sizes") or {}, []
+    for n in ("final.mp4", "short.mp4", "thumbnail.jpg", "plan.json"):
+        try: s = (d/n).stat()
+        except OSError: continue
+        now, k = (s.st_size, s.st_mtime_ns, s.st_ctime_ns), str(d/n)
+        if LOOKED.get(k, ("",))[0] != now:
+            try: bad = cut(d/n) if n.endswith(".mp4") else json.loads((d/n).read_text()) is None if n == "plan.json" else not s.st_size
+            except (OSError, ValueError): bad = True
+            LOOKED[k] = now, bad
+        if LOOKED[k][1] or sizes.get(n, s.st_size) != s.st_size: out.append(n)
+    return out
+
+
 def bad_film(i, p):
     bad = [] if (p["w"], p["h"]) == (1920, 1080) else [f"wrong size {p['w']}x{p['h']}"]
     if not p["audio"]:
         bad.append("no sound track")
     need = ["plan.json"]+(["short.mp4"] if load(i).get("short") else [])+(["thumbnail.jpg"] if load(i).get("thumb") else [])
-    return bad+[f"{f} is missing" for f in need if not (WORK/i/f).exists()]
+    return bad+[f"{f} is missing" for f in need if not (WORK/i/f).exists()]+[f"{f} is damaged" for f in damaged(i)]
 
 
 def printed(i):
@@ -369,13 +427,14 @@ def report(i):
 def approve(i, words):
     if not (WORK/i/"final.mp4").exists():
         die("nothing to approve yet")
-    bad = problems(i) + technical(i)
+    if damaged(i): die("A file of this video is damaged. Press Try again, then it is put together once more. What is ready is kept.")
+    no, tech = problems(i), technical(i)
     if whole(load(i)):
         import story
-        if not story.fresh(i, load(i)):
-            bad.append("the script or a clip changed after this video was made; make it again first")
-    if bad:
-        die("cannot approve: " + "; ".join(bad))
+        if not story.fresh(i, load(i)): no.append("the script or a clip changed after this video was made")
+    if no or tech:
+        print("Not ready: "+"; ".join(no+tech), flush=True)      # the exact words are for the log
+        die("This video needs more work first: "+("the script changed after it was made" if any("after this video" in x for x in no) else "its script is not complete" if no else "a test of the finished video found a fault")+". Press Try again.")
     if not re.search(rf"\bapprove {re.escape(i)}(?![\w-])", words.lower()):
         die(f"the owner's message must say: approve {i}")
     if re.search(r"\b(don'?t|do not|not|never)\b", words.lower()):
@@ -478,19 +537,21 @@ def log(i, site, views, watched):
     print("Saved.")
 
 
-def results():
-    f = ROOT/"results.csv"
-    if not f.exists():
-        print("No numbers yet."); return
+def results(): print(results_text())
+
+
+def results_text():
+    f, out = ROOT/"results.csv", []
+    if not f.exists(): return "No numbers yet."
     latest = {}
     for r in csv.DictReader(open(f)):
         try: int(r["views"]), float(r["percent_watched"])
         except (TypeError, ValueError): continue     # a line that was cut in the middle
         latest[r["meme"], r["site"]] = r         # the newest entry replaces older ones
     for r in sorted(latest.values(), key=lambda r: -float(r["percent_watched"])):
-        print(f"{r['meme']:20} {r['site']:8} {int(r['views']):>9,} views  {float(r['percent_watched']):.0f}% watched")
+        out.append(f"{r['meme']:20} {r['site']:8} {int(r['views']):>9,} views  {float(r['percent_watched']):.0f}% watched")
     n = len({m for m, _ in latest})
-    print(f"\n{n} posted. " + ("Too early to judge; wait for 10." if n < 10 else "Enough to compare."))
+    return "\n".join([*out, f"\n{n} posted. " + ("Too early to judge; wait for 10." if n < 10 else "Enough to compare.")])
 
 
 def night(chosen, n, hq, hours):

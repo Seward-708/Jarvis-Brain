@@ -100,7 +100,7 @@ SERVER = re.compile(r"API Error:? \(?5\d\d|internal server error|overloaded|api_
 USED_UP = re.compile(r"hit your .{0,40}limit|usage limit|limit reached|rate.?limit|out of (extra )?usage|API Error:? \(?429", re.I)
 OFFLINE = re.compile(r"connection error|(could not|unable to|can.t|cannot) (connect|reach)|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|ENETDOWN|EHOSTUNREACH|getaddrinfo|fetch failed|\bnetwork\b|socket hang up|timed out|connection (was )?(closed|lost|reset|refused)|\binternet\b", re.I)
 REFUSAL = re.compile(r"\s*(API Error|Not logged in|Login expired|Invalid API key|OAuth token|Please run /login|Failed to authenticate|You.ve hit your|You.re out of|Claude AI usage limit|Unable to connect|Request timed out)", re.I)      # some of them come without an error code
-AWAY, LATE = meme.HERE/"work/claude-away.json", meme.HERE/"work/claude-late.json"
+AWAY, LATE, SPOKE = meme.HERE/"work/claude-away.json", meme.HERE/"work/claude-late.json", meme.HERE/"work/claude-spoke"
 
 
 def refused(out, err):
@@ -116,8 +116,18 @@ def refused(out, err):
     return RuntimeError((out or err)[-300:] or "Claude ended without an answer")
 
 
-def late(prompt, why):
-    """No answer in time is mostly the internet or a busy server. But a question that gets none three times is itself too large, and must not eat the plan for ever."""
+def answers():
+    """Does Claude answer at all? A tiny question. It is asked only after a large one got no answer in time."""
+    try: r = subprocess.run([shutil.which(meme.path({"reviewer": "claude", **meme.config()}["reviewer"])), "-p", 'Answer with only this: {"ok": true}', "--no-session-persistence", "--strict-mcp-config", "--tools", ""], cwd=meme.WORK, capture_output=True, text=True, timeout=90, stdin=subprocess.DEVNULL)
+    except (OSError, TypeError, subprocess.SubprocessError): return False
+    return not r.returncode and bool(r.stdout.strip()) and not REFUSAL.match(r.stdout)
+
+
+def late(prompt, why, began):
+    """No answer in time is mostly the internet or a busy server, and then every question gets none. Only when others are answered, this one is itself too large: after three times it must not eat the plan for ever."""
+    try: heard = SPOKE.stat().st_mtime > began
+    except OSError: heard = False
+    if not heard and not answers(): return Away(why)
     k = hashlib.sha256(prompt.encode()).hexdigest()[:12]; d = read(LATE, {}); n = d.pop(k, 0)+1
     try: write(LATE, {**dict(list(d.items())[-40:]), k: n})
     except OSError: pass
@@ -168,15 +178,16 @@ def once(prompt, tools, timeout, cwd):
     if not exe:
         raise RuntimeError("Claude is not available")
     meme.WORK.mkdir(parents=True, exist_ok=True)
-    long = len(prompt.encode()) > 100000                       # Linux takes at most 128 KB in one argument, so a very long question goes in like typed text
+    began, long = time.time(), len(prompt.encode()) > 100000                       # Linux takes at most 128 KB in one argument, so a very long question goes in like typed text
     try:
         r = subprocess.run([exe, "-p", *([] if long else [prompt]), "--no-session-persistence", "--strict-mcp-config", *(["--allowedTools", tools] if tools else []), "--tools", tools],
                            cwd=cwd or meme.WORK, capture_output=True, text=True, timeout=timeout, **({"input": prompt} if long else {"stdin": subprocess.DEVNULL}))
-    except subprocess.TimeoutExpired: raise silent(late(prompt, "Claude took too long to answer")) from None
-    if r.returncode < 0 or r.returncode in (129, 130, 137, 143): raise silent(late(prompt, "Claude was stopped in the middle of its answer"))      # the Mac shuts down, or had no memory left
+    except subprocess.TimeoutExpired: raise silent(late(prompt, "Claude took too long to answer", began)) from None
+    if r.returncode in (-1, -2, -15, 129, 130, 143): raise silent(Away("Claude was stopped in the middle of its answer"))      # the Mac shuts down, or somebody ended it: that says nothing about the question
+    if r.returncode < 0 or r.returncode == 137: raise silent(late(prompt, "Claude was stopped in the middle of its answer", began))      # no memory left
     if r.returncode or REFUSAL.match(r.stdout): raise silent(refused(r.stdout.strip()[-600:], r.stderr.strip()[-600:]))
     try:
-        AWAY.unlink(missing_ok=True)                           # it answers again
+        AWAY.unlink(missing_ok=True); SPOKE.touch()            # it answers again
         if (k := hashlib.sha256(prompt.encode()).hexdigest()[:12]) in (d := read(LATE, {})): d.pop(k); write(LATE, d)
     except OSError: pass                                       # a full disk must not cost the answer
     for m in re.finditer(r"[\[{]", r.stdout):              # the first real JSON in the answer
@@ -224,7 +235,7 @@ def learned():
         d = meme.WORK/i/"dropped.txt"
         if d.exists() and "owner said no" in d.read_text():
             no.append(f"{cap}: {d.read_text().split(':', 1)[-1].strip()}")
-    r = subprocess.run([sys.executable, str(meme.HERE/"meme.py"), "results", "--channel", meme.CHANNEL], capture_output=True, text=True).stdout.strip()
+    r = meme.results_text().strip()                       # the page asks for this every few seconds: no program is started for it
     return {"owner_rules": m.get("notes", ""), "liked": list(dict.fromkeys(like))[-25:], "refused": no[-40:], "asked_to_change": [f"{x['caption']}: {x['why']}" for x in m.get("changes", [])][-20:], "numbers": r}
 
 
@@ -451,7 +462,7 @@ def accept(x, liked=True):
         i, n = f"{base}-{n}", n+1
     if x.get("kind") == "film":
         import filmbrain
-        write(meme.QUEUE/f"{i}.json", {"kind": "film", **{k: x[k] for k in filmbrain.IDEA if k in x}})
+        write(meme.QUEUE/f"{i}.json", {"kind": "film", **{k: x[k] for k in (*filmbrain.IDEA, "wish") if k in x}})
     else:
         write(meme.QUEUE/f"{i}.json", {k: x[k] for k in KEEP if k in x})
     if liked:

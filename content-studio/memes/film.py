@@ -14,7 +14,7 @@
 A film is queue/ID.json with "kind": "film". film/WRITE.md says how it is written. Add --channel NAME for another channel.
 It never approves or posts anything.
 """
-import argparse, collections, contextlib, copy, hashlib, http.client, http.server, itertools, json, math, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
+import argparse, collections, contextlib, copy, hashlib, http.client, http.server, itertools, json, math, os, re, secrets, shutil, signal, struct, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 from pathlib import Path
 import brands, meme
 
@@ -339,8 +339,15 @@ def flicker(parts):
     """Two round parts that share a surface fight for the same pixels, and the picture sizzles."""
     c = [p for p in parts if p.get("shape") == "cyl" and not p.get("turn") and "r2" not in p and {"r", "h"} <= set(p)]
     bad = []
+    def apart(a, b):
+        """Two pieces of a ring that stand at different angles never touch. Pieces that only meet at an edge do not lie in each other either."""
+        x, y = a.get("sweep"), b.get("sweep")
+        if not (x and y): return False
+        (s, e), (t, f) = sorted(x), sorted(y)
+        return e-s < 360 and f-t < 360 and all(t+n >= e or f+n <= s for n in range(-1080, 1081, 360))
     for k, a in enumerate(c):
         for b in c[k+1:]:
+            if apart(a, b): continue
             pa, pb = a.get("pos") or [0, 0, 0], b.get("pos") or [0, 0, 0]
             if a.get("in") != b.get("in") or pa[0] != pb[0] or pa[2] != pb[2] or a.get("copies") or b.get("copies"): continue
             if min(pa[1]+a["h"]/2, pb[1]+b["h"]/2)-max(pa[1]-a["h"]/2, pb[1]-b["h"]/2) < .01: continue
@@ -348,6 +355,22 @@ def flicker(parts):
             if min(a["r"], b["r"])-max(ha, hb) < 1e-4: continue                       # one stands free inside the other
             if ha and ha == hb or a["r"] == b["r"] or a.get("sweep") and a.get("sweep") == b.get("sweep"): bad.append(f"{a.get('id')} and {b.get('id')} share a surface and will flicker: make the hole, the size or the cut a little different")
     return bad
+
+
+SKIES = ("day", "dusk", "night")      # the same names as in kit.js
+
+
+def strange(m, off=False):
+    """Words in a 3D scene that the program does not know. It would leave them out without a word, so the Animator hears it once. A finished film is not stopped by them: it was drawn and watched without. With off they are taken out: they are worth one question, not a whole picture."""
+    out = []
+    for n, (_, s) in enumerate(shots(m), 1):
+        q = s.get("show") if isinstance(s, dict) and isinstance(s.get("show"), dict) else {}
+        if q.get("type") != "scene": continue
+        if off:
+            for k in [k for k in q if k not in KINDS["scene"] and k not in ("type", "stars", "sky") or k == "sky" and q[k] not in SKIES]: del q[k]
+        out += [f"shot {n}: a scene has no {json.dumps(k)}, so it would not be seen. It can have: {', '.join([*KINDS['scene'], 'stars', 'sky'])}" for k in q if k not in KINDS["scene"] and k not in ("type", "stars", "sky")]
+        if q.get("sky") is not None and q["sky"] not in SKIES: out.append(f"shot {n}: sky must be one of: {', '.join(SKIES)}")
+    return out
 
 
 def check_stage(q):
@@ -415,6 +438,22 @@ def models():
     return Path(meme.path(meme.config().get("film_models") or str(VENV/"models")))
 
 
+def spoken(o):
+    """What was written down about one spoken line: its length and its words. None when it is not there, or when the note or the sound is cut: then the line is spoken again."""
+    try:
+        x = json.loads(o.with_suffix(".json").read_text()); x["words"][0], float(x["dur"])
+        with open(o, "rb") as h: b = h.read(8)
+        if b[:4] != b"RIFF" or struct.unpack("<I", b[4:8])[0]+8 <= o.stat().st_size: return x
+    except (OSError, ValueError, KeyError, TypeError, IndexError, struct.error): pass
+    for k in (".json", ".times", ".heard", ".good"): o.with_suffix(k).unlink(missing_ok=True)
+
+
+def when_said(o):
+    """The times that the listener wrote down for one line, or None."""
+    try: x = json.loads(o.with_suffix(".times").read_text()); return x if isinstance(x, list) else None
+    except (OSError, ValueError): return None
+
+
 def voice(i, m, say=print):
     """One sound file for each shot, made once for the same words and voice."""
     own, sp, d = brand().get("voice") == "own" and not m.get("voice_wish"), float(m.get("speed") or 1), meme.WORK/i/"voice"
@@ -423,14 +462,15 @@ def voice(i, m, say=print):
     d.mkdir(parents=True, exist_ok=True)
     f = lambda s: d/(hashlib.sha256(f"{v}|{sp}|{s['spoken'] if s.get('spoken') else s['say']}|3".encode()).hexdigest()[:16]+".wav")
     out = [f(s) for _, s in shots(m)]
-    todo = {str(o): (s.get("spoken") or s["say"]) for o, (_, s) in zip(out, shots(m)) if not o.with_suffix(".json").exists()}
+    todo = {str(o): (s.get("spoken") or s["say"]) for o, (_, s) in zip(out, shots(m)) if not spoken(o)}
     if todo:
         if not os.access(py(), os.X_OK): raise RuntimeError("the free voice is not installed. Run: python3 film.py setup")
         say(f"Recording the voice: {len(todo)} pieces.")
         r = subprocess.run([py(), str(KIT/"voice.py"), str(models()), v, str(sp)], input=json.dumps([{"text": t, "out": o} for o, t in todo.items()]), capture_output=True, text=True, timeout=1800)
         if r.returncode: raise RuntimeError("the voice failed: "+r.stderr.strip()[-300:])
-    rec = {o: json.loads(o.with_suffix(".json").read_text()) for o in out}
-    new = [o for o in rec if not o.with_suffix(".times").exists()]
+    rec = {o: spoken(o) for o in out}
+    if not all(rec.values()): raise RuntimeError("the voice failed: a line was not written completely")
+    new = [o for o in rec if when_said(o) is None]
     if new:                                                # the listener says when each word is really spoken
         import story
         from concurrent.futures import ThreadPoolExecutor
@@ -438,7 +478,7 @@ def voice(i, m, say=print):
             for o, w in zip(new, x.map(story.hear, new)):
                 if w is not None: keep(o.with_suffix(".times"), json.dumps(w))
     for o in rec:
-        if o.with_suffix(".times").exists(): rec[o]["words"] = retime(rec[o]["words"], json.loads(o.with_suffix(".times").read_text()), rec[o]["dur"])
+        if t := when_said(o): rec[o]["words"] = retime(rec[o]["words"], t, rec[o]["dur"])
     return [(o, rec[o]) for o in out]
 
 
@@ -474,7 +514,10 @@ def own_ref(again=False):
     """The recording that defines the voice. New words for how it sounds, or "another one", make a new voice. The one before is put aside, never deleted.
     A voice the owner chose has "locked" in its note: then only the owner's own "another one" changes it, never a changed text."""
     ref = SPOKEN/f"{meme.CHANNEL}.wav"; note, sound = ref.with_suffix(".json"), brand().get("sound") or "A calm narrator with a clear, warm voice"
-    old = json.loads(note.read_text()) if note.exists() else {}
+    try: old = json.loads(note.read_text()) if note.exists() else {}
+    except (OSError, ValueError): old = {}
+    if note.exists() and not old.get("seed"):            # the note is cut. The voice is still there, and nobody asked for another one
+        old = {"seed": 1, "sound": sound, "locked": True} if ref.exists() else {}; old and keep(note, json.dumps(old))
     if again or old.get("sound") != sound and not (old.get("locked") and ref.exists()):
         SPOKEN.mkdir(parents=True, exist_ok=True)
         if ref.exists(): ref.replace(next(f for n in range(1, 10**6) if not (f := SPOKEN/f"{meme.CHANNEL}-before-{n}.wav").exists()))
@@ -537,17 +580,19 @@ def own_voice(i, m, say=print):
     if not ref.exists(): ref = own_job([], say)
     key = hashlib.sha256(ref.read_bytes()).hexdigest(); every = [s for _, s in shots(m)]; text = lambda s: s.get("spoken") or s["say"]
     out = [d/(hashlib.sha256(f"{key}|{text(s)}|1".encode()).hexdigest()[:16]+".wav") for s in every]
-    todo = {o: text(s) for o, s in zip(out, every) if not o.with_suffix(".json").exists() or not o.with_suffix(".good").exists()}
+    todo = {o: text(s) for o, s in zip(out, every) if not spoken(o) or not o.with_suffix(".good").exists()}
     if todo: say(f"Recording the voice: {len(todo)} pieces.")
     best, own = {}, height(ref) if todo else 0
     for turn in range(3):
         if not todo: break
         if turn: say(f"Recording the voice again: {len(todo)} pieces were not clear.")
         tries = {o: o.with_name(f"{o.stem}-{turn}.wav") for o in todo}
-        fresh = [{"text": t, "out": str(tries[o]), "seed": 11+turn} for o, t in todo.items() if not tries[o].with_suffix(".json").exists()]      # after a stop only what is missing is spoken
+        fresh = [{"text": t, "out": str(tries[o]), "seed": 11+turn} for o, t in todo.items() if not spoken(tries[o])]      # after a stop only what is missing is spoken
         if fresh: own_job(fresh, say)
         for o, t in list(todo.items()):
-            f = tries[o]; w = story.hear(f); q = json.loads(f.with_suffix(".json").read_text()); said = " ".join(x["word"] for x in w or [])
+            f = tries[o]; w = story.hear(f); q = spoken(f)
+            if not q: raise RuntimeError("the own voice failed: a line was not written completely")
+            said = " ".join(x["word"] for x in w or [])
             mark = 1.0 if w is None or re.search(r"\d", said+t) and len(said) > len(t)*.4 else likeness(t, said)
             high = height(f) if own else 0; off = abs(high/own-1) if high else 0; rank = (mark >= .93, -off if mark >= .93 else mark)      # first the right words, then the height of the chosen voice
             if o not in best or rank > best[o]:
@@ -819,7 +864,7 @@ class Studio:
                     elif p == "done":
                         j[1](None, None); me.warn.update((j[0]["shot"]["n"], x) for x in json.loads(b or b"[]"))
                         with me.L: me.open.pop(q["job"]); me.done += 1
-                        me.say(f"Drawing: {me.done} of {me.all} pieces.") if me.done % max(1, me.all//50) == 0 else None
+                        me.say(f"Drawing part {me.done} of {me.all}.") if me.done % max(1, me.all//50) == 0 else None
                     self.out(200)
                 except (OSError, RuntimeError, ValueError) as e:
                     me.bad.append((str(e), None)); self.out(500)
@@ -900,17 +945,36 @@ def stills(i, want, size=BIG, say=lambda t: None, check=True):
     return [f"shot {n}: {x}" for n, x in sorted(s.warn)]
 
 
+def frames(f):
+    """How many pictures are in a piece. 0 when it is cut."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", str(f)], capture_output=True, text=True).stdout.strip().strip(",")
+    return int(r) if r.isdigit() else 0
+
+
+def rotten(pieces):
+    """Plays every piece of a finished film, and throws away those that can not be read to their end. True when there were some: then the film is put together once more."""
+    from concurrent.futures import ThreadPoolExecutor
+    def bad(f): r = subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-f", "null", "-"], capture_output=True, text=True); return bool(r.returncode or r.stderr.strip())
+    with ThreadPoolExecutor(4) as x: gone = [f for f, b in zip(pieces, x.map(bad, pieces)) if b]
+    for f in gone: Path(f).unlink(missing_ok=True)
+    return bool(gone)
+
+
 def draw(i, plan_, size, out, say=print):
     """All frames, in pieces of 4 seconds that are kept. A changed shot costs only its own time."""
-    seg, kit, jobs, files = meme.WORK/i/"pieces", stamp(), [], []
-    seg.mkdir(parents=True, exist_ok=True)
+    seg, kit, files = meme.WORK/i/"pieces", stamp(), []
+    seg.mkdir(parents=True, exist_ok=True); want = {}
     for sh in plan_:
         n, look = round(sh["dur"]*FPS), look_of(sh)
         photo = "".join(hashlib.sha256((pics(i)/k).read_bytes()).hexdigest() for k in photos(sh))
         for a in range(0, n, 120):
             fr = [a, min(n, a+120)]
-            f = seg/(hashlib.sha256(f"{kit}|{size}|{look}|{photo}|{fr}".encode()).hexdigest()[:20]+".mp4"); files.append(f)
-            if not f.exists() and not any(j["file"] == str(f) for j in jobs): jobs.append({"id": f"j{len(jobs)}", "shot": sh, "frames": list(range(*fr)), "fps": FPS, "w": size[0], "h": size[1], "file": str(f)})
+            f = seg/(hashlib.sha256(f"{kit}|{size}|{look}|{photo}|{fr}".encode()).hexdigest()[:20]+".mp4"); files.append(f); want.setdefault(f, (sh, range(*fr)))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(4) as x:                       # a piece that a hard end of the Mac has cut is drawn again
+        for f, n in zip(kept := [f for f in want if f.exists()], x.map(frames, kept)):
+            if n != len(want[f][1]): f.unlink(missing_ok=True)
+    jobs = [{"id": f"j{k}", "shot": sh, "frames": list(fr), "fps": FPS, "w": size[0], "h": size[1], "file": str(f)} for k, (f, (sh, fr)) in enumerate((f, x) for f, x in want.items() if not f.exists())]
     def sink(j):
         f = Path(j["file"]); part = f.with_suffix(f".{os.getpid()}.part.mp4"); j["got"] = []
         p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-g", "60",
@@ -919,6 +983,7 @@ def draw(i, plan_, size, out, say=print):
             if n is not None: p.stdin.write(b); j["got"].append(n); return
             p.stdin.close(); err = p.stderr.read().decode()
             if p.wait() or len(j["got"]) != len(j["frames"]): raise RuntimeError("packing the pictures failed: "+err[-300:])
+            with open(part, "rb") as h: os.fsync(h.fileno())      # really on the disk before it gets its name
             part.rename(f)
         return put
     if jobs:
@@ -1076,13 +1141,12 @@ def heard(i, plan_, say):
     import difflib, story
     bad = []
     for s in plan_:
-        f = Path(s["wav"]).with_suffix(".heard")
-        if not f.exists():
+        f = Path(s["wav"]).with_suffix(".heard"); wrong = lambda: not re.search(r"\d", f.read_text(errors="replace")) and difflib.SequenceMatcher(None, "".join(flat(s["say"])), "".join(flat(f.read_text(errors="replace")))).ratio() < .82
+        if not f.exists() or wrong():                     # an old note that does not fit may be cut: it is listened to once more
             w = story.hear(s["wav"])
             if w is None: return None
             keep(f, " ".join(x["word"] for x in w))
-        a, b = "".join(flat(s["say"])), "".join(flat(f.read_text()))
-        if not re.search(r"\d", f.read_text()) and difflib.SequenceMatcher(None, a, b).ratio() < .82: bad.append(f"shot {s['n']}: the script says '{s['say'][:70]}', we hear '{f.read_text()[:70]}'")
+        if wrong(): bad.append(f"shot {s['n']}: the script says '{s['say'][:70]}', we hear '{f.read_text()[:70]}'")
     return bad
 
 
@@ -1194,7 +1258,11 @@ def load(u, say=print, waits=(3, 15, 60, 180)):
         time.sleep(w)
 
 
-def pictures(i, m, say=print):
+def half_photo(f):
+    with open(f, "rb") as h: a = h.read(2); h.seek(max(0, f.stat().st_size-2)); return not a or a == b"\xff\xd8" and h.read(2) != b"\xff\xd9"
+
+
+def pictures(i, m, say=print, waits=(3, 15, 60, 180)):
     """The real photos of the film. Only from places whose pictures are free to use, and only pictures. A busy site, no internet or a cut download only make the film wait."""
     from PIL import Image
     d = pics(i); d.mkdir(parents=True, exist_ok=True); lost, later, need, asked = {}, [], shown(m), False
@@ -1202,12 +1270,12 @@ def pictures(i, m, say=print):
     for n, p in (m.get("pictures") or {}).items():
         if n not in need: continue
         if not re.fullmatch(r"[\w-]{1,60}", n) or not p.get("credit"): lost[n] = "needs a simple name and a credit"; continue
-        if (d/n).exists(): continue
+        if (d/n).exists() and not half_photo(d/n): continue
         u = urllib.parse.urlsplit(str(p.get("url")))
         if u.scheme != "https" or u.hostname not in PHOTO_HOSTS: lost[n] = "only NASA and Wikimedia pictures are allowed"; continue
         if asked: time.sleep(2)                                # one after the other, with a breath between
         asked = True
-        try: b = load(p["url"], say)
+        try: b = load(p["url"], say, waits)
         except (OSError, http.client.HTTPException) as e:
             if getattr(e, "code", None) in (None, *BUSY) and not isinstance(e, http.client.InvalidURL): later.append(f"{n}: {e}")
             else: lost[n] = str(e)
@@ -1220,16 +1288,21 @@ def pictures(i, m, say=print):
             if min(im.size) < 500: raise ValueError(f"it is too small: {im.size}")
         except (OSError, ValueError, Image.DecompressionBombError) as e: lost[n] = str(e); continue
         finally: tmp.unlink(missing_ok=True)
-        im.save(d/n, "JPEG", quality=94); say(f"Loaded picture {n}.")
+        im.save(tmp, "JPEG", quality=94); tmp.replace(d/n); say(f"Loaded picture {n}.")
     if lost: raise Unusable(lost)
     if later: raise meme.Later("the site with the real photos does not answer at the moment. The film waits and goes on by itself, everything that is ready is kept. "+"; ".join(later)[:300])
+
+
+SENTENCE = re.compile(r"\b(is|are|was|were|has|had|have|does|do|did|can|could|would|may|might|must|will|shows?|stands?|means?|comes?|came|looks?|looked|gives?|gave|lies|lay|made|took|moves?|moved|began|knows?|knew|says?|said)\b", re.I)
 
 
 def noted(m, short=False):
     """What stands small under the drawings of the wide film. An upright picture has no room for letters that one can read on a phone, so there the text under the video says it (filmbrain.py puts it into the text of the short)."""
     every = [s for _, s in shots(m)]; p = (m.get("short") or {}).get("shots"); every = every[p[0]-1:p[1]] if short and p else every
     said = [re.fullmatch(r"(?:drawing(?:, (not to scale))?[.,]\s*)?(.*?)[.\s]*", " ".join(str(s["note"]).split())+".", re.I) for s in every if s.get("note") and s["show"].get("type") != "photo"]
-    own = list(dict.fromkeys(g[2][:1].upper()+g[2][1:]+"." for g in said if g and g[2])); plain = any(g and g[1] for g in said) or any(s["show"].get("type") == "scene" and not s.get("note") for s in every)
+    own = list(dict.fromkeys(x[:1].upper()+x[1:]+"." for g in said if g and g[2] for x in re.split(r"(?<=[a-z)])\.\s+(?=[A-Z])", g[2]))); part = [x for x in own if not x.startswith("Drawing of ") and (len(x.split()) < 4 or not SENTENCE.search(x))]
+    own = [x for x in own if x not in part]                 # "The cap, cut open" is right under a drawing, but nobody understands it alone. The general sentence stands for it
+    plain = bool(part) or any(g and g[1] for g in said) or any(s["show"].get("type") == "scene" and not s.get("note") for s in every)
     return "\n\n"+" ".join([*(["The drawings are not to scale."] if plain else []), *own])[:900] if plain or own else ""
 
 
@@ -1238,7 +1311,8 @@ def texts(m, plan_):
     mmss = lambda t: f"{int(t//60)}:{int(t%60):02d}"
     marks = [(0, m["chapters"][0]["title"])]+[(s["at"], s["chapter"]) for s in plan_ if s["chapter"]]
     body = m["description"].strip()+("\n\nCHAPTERS\n"+"\n".join(f"{mmss(t)} {n}" for t, n in marks) if len(marks) > 2 else "")
-    body += "\n\nSOURCES\n"+"\n".join(f"{k}. {s['title']} {s['url']}" for k, s in enumerate(m["sources"], 1))
+    used = {n for _, s in shots(m) for n in s.get("src") or ()}      # only what the film really says something from. A source that nobody used is no source
+    body += "\n\nSOURCES\n"+"\n".join(f"{k}. {s['title']} {s['url']}" for k, s in enumerate([s for n, s in enumerate(m["sources"], 1) if n in used] or m["sources"], 1))
     cr = sorted({p["credit"] for n, p in (m.get("pictures") or {}).items() if n in shown(m)})
     if m.get("quick"): body += noted(m)
     body += "\n\nDrawings, animation, music and sounds are made by this channel. The voice is made by a computer."+(f" Pictures: {'; '.join(cr)}." if cr else "")
@@ -1306,7 +1380,7 @@ def made_from(i):
 
 def fresh(i, m=None):
     f = meme.WORK/i/"joined.txt"
-    return (meme.WORK/i/"final.mp4").exists() and f.exists() and f.read_text() == words_of(i)
+    return (meme.WORK/i/"final.mp4").exists() and f.exists() and f.read_text() == words_of(i) and not meme.damaged(i)
 
 
 def make(i, say=print):
@@ -1320,16 +1394,22 @@ def make(i, say=print):
     if bad: raise RuntimeError("the voice says it wrong: "+"; ".join(bad)[:600])
     say(f"The film is {p[-1]['at']+p[-1]['dur']:.0f} seconds long, with {len(p)} pictures.")
     whole = dress(m, p)                      # p stays as written: the short and the thumbnail count its shots
-    info = render(i, whole, BIG, d/"film.mp4", say)
-    say("Checking the finished film.")
-    bad = faults(d/"film.mp4", whole, BIG)
+    up = m.get("quick") is True and m.get("short") and upright(m, p); up = up if up and len(up) == len(whole) else None      # a video of one minute is only seen upright, so it is only drawn upright
+    def checked(plan_, size, f):
+        """Renders and measures. A kept piece that can not be read is drawn again, once: that is no fault of the film."""
+        x = render(i, plan_, size, f, say); say("Checking the finished film."); wrong = faults(f, plan_, size)
+        if wrong and rotten(sorted(x.get("pieces", ()))): say("Some finished pieces were damaged. They are drawn again."); x = render(i, plan_, size, f, say); wrong = faults(f, plan_, size)
+        return x, wrong
+    if up and sum(s["dur"] for s in up) > 175: raise RuntimeError("the short is longer than 3 minutes")
+    info, bad = checked(*((up, TALL) if up else (whole, BIG)), d/"film.mp4")
     if info["voice_over_bed"] < 6: bad.append(f"the music is too loud under the voice ({info['voice_over_bed']} dB)")
     if bad: (d/"faults.txt").write_text("\n".join(bad)); raise RuntimeError("the finished film has faults: "+"; ".join(bad)[:600])
-    if m.get("short"):
+    if up and not bad: shutil.copy2(d/"film.mp4", d/"_short.mp4"); (d/"_short.mp4").replace(d/"short.mp4")
+    elif m.get("short"):
         say("Making the short.")
         q = upright(m, p)
         if sum(s["dur"] for s in q) > 175: raise RuntimeError("the short is longer than 3 minutes")
-        info["pieces"] = info.get("pieces", set()) | render(i, q, TALL, d/"short.mp4", say).get("pieces", set()); bad += ["short: "+x for x in faults(d/"short.mp4", q, TALL)]
+        x, wrong = checked(q, TALL, d/"short.mp4"); info["pieces"] = info.get("pieces", set()) | x.get("pieces", set()); bad += ["short: "+x for x in wrong]
     if m.get("thumb"):
         t = m["thumb"]; s = {**copy.deepcopy(p[t["shot"]-1]), "thumb": t["words"], "thumbTone": t.get("tone"), "first": True, "last": True, "heads": [], "note": "", "chapter": ""}
         s["show"]["labels"] = []
@@ -1342,7 +1422,7 @@ def make(i, say=print):
     if bad: (d/"faults.txt").write_text("\n".join(bad)); raise RuntimeError("the finished film has faults: "+"; ".join(bad)[:600])
     (d/"faults.txt").unlink(missing_ok=True); (d/"approval.json").unlink(missing_ok=True); (d/"dropped.txt").unlink(missing_ok=True)
     (d/"film.mp4").replace(d/"final.mp4")
-    keep(d/"pick.json", json.dumps({"take": f"film, {len(p)} shots", "from": 0, "to": 0}))
+    keep(d/"pick.json", json.dumps({"take": f"film, {len(p)} shots", "from": 0, "to": 0, "sizes": {n: (d/n).stat().st_size for n in ("final.mp4", "short.mp4", "thumbnail.jpg") if (d/n).exists()}}))
     keep(d/"joined.txt", words_of(i))
     tidy(i, info.get("pieces"))
     say("The film is ready. It waits for you.")

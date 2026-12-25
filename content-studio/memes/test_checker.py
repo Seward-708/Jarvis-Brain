@@ -19,6 +19,7 @@ os.environ.update(HOME=str(T), HERMES_HOME=str(T/".hermes"), PATH=f"{T/'bin'}:"+
 sys.path.insert(0, str(S)); sys.dont_write_bytecode = True; os.chdir(S)
 subprocess.run([sys.executable, "film.py", "start"], capture_output=True, text=True); os.environ["MEME_CHANNEL"] = "space"
 import brain, film, filmbrain, meme
+strange = film.strange; film.strange = lambda m, **k: [x for x in strange(m) if '"bright"' not in x]      # the drawings of this test count their versions under a name that no real drawing has
 res = []
 def ok(name, cond, info=""):
     res.append(bool(cond)); print(("PASS  " if cond else "FAIL  ")+name+("" if cond else f"\n      {str(info)[:700]}"), flush=True)
@@ -168,7 +169,7 @@ try:
     tried("13: chapters", chapters)
 
     def texts():
-        r = Room().on(); r.at = i = new("notes"); m = meme.load(i); m["short"]["noted"] = ""; film.shots(m)[0][1]["note"] = "Drawing of the legend"; filmbrain.save(i, m); a = meme.load(i)["short"]["description"]
+        r = Room().on(); r.at = i = new("notes"); m = meme.load(i); m["short"]["noted"] = ""; film.shots(m)[0][1]["note"] = "The boat is from the legend"; filmbrain.save(i, m); a = meme.load(i)["short"]["description"]
         filmbrain.true_words(i, quiet); n = len(r.other); m = meme.load(i); film.shots(m)[0][1]["note"] = "The exact shape is not known"; filmbrain.save(i, m); b = meme.load(i)["short"]["description"]; filmbrain.true_words(i, quiet)
         ok("the text of the Short follows the notes on the drawings, also when a repair changes one", a.startswith("See the film. #x\n\n") and "legend" in a and "exact shape" in b and "legend" not in b and b.startswith("See the film. #x\n\n"), (a, b))
         ok("only the new note is asked, not the whole text once more", len(r.other) == n+1 and "exact shape" in r.other[-1] and "See the film" not in r.other[-1].split("WORDS IN THE PICTURES")[1], r.other[n:])
@@ -177,7 +178,7 @@ try:
 
     def scripts():
         W = lambda n: {"chapters": [{"title": "One", "mood": "calm", "lines": [{"say": "The loose bolt sings in the wind all night", "src": [1], "see": "x"}]*(n//9)}], "thumb": "One bolt", "title": "The bolt", "description": "A true story."}
-        r = Room().on(); r.at = i = idea("words", quick=True); order, sizes = [], [90, 180]
+        r = Room().on(); r.at = i = idea("words", quick=True); order, sizes = [], [90, 140]
         def answer(p):
             kind = "facts" if "collect everything" in p else "script" if "WRITER" in p[:60] else "check"; order.append((kind, p)); return copy.deepcopy(FACTS) if kind == "facts" else W(sizes.pop(0)) if kind == "script" else {"ok": True, "wrong": []}
         r.answer = answer; r.draw = lambda x: {"say": x["say"], "src": [1], "show": {**shot(1)["show"], "moves": [{"part": "b", "at": .5, "by": [1, 0, 0]}]}}; brain.ask = r.ask; e = fails(filmbrain.write, i, told.append)
@@ -185,7 +186,7 @@ try:
         i = idea("short", quick=True); order.clear(); sizes[:] = [90]*9; e = fails(filmbrain.write, i, told.append); ok("49: a script that stays too short is kept for the next try", "too short" in e and (meme.WORK/i/"draft.json").exists(), e)
         x = filmbrain.lines_right({"chapters": [{"title": "One", "lines": [{"say": 'He said "stop" [loudly] to '+"all the men of the town "*4+"and left. Then "+"the wind came again and again "*5+"in 1932", "src": "2"}]}]}, 2)["chapters"][0]["lines"]
         ok("49: a line that is too long for one picture is cut at a sentence, and signs that nobody can say go away", len(x) == 2 and x[0]["say"].startswith("He said stop loudly to") and x[0]["say"].endswith("and left.") and x[1]["src"] == [1] and "of 48" not in str(film.check_shot({}, {**shot(1), **x[1], "show": shot(1)["show"]}, 2)), x)
-        i = idea("list", quick=True); order.clear(); sizes[:] = [180]; brain.ask = REAL[(brain, "ask")]; brain.once = lambda p, *x: [r.ask(p)]*(2 if "collect everything" in p and "Your last answer was a list" not in p else 1); e = fails(filmbrain.write, i, told.append)
+        i = idea("list", quick=True); order.clear(); sizes[:] = [140]; brain.ask = REAL[(brain, "ask")]; brain.once = lambda p, *x: [r.ask(p)]*(2 if "collect everything" in p and "Your last answer was a list" not in p else 1); e = fails(filmbrain.write, i, told.append)
         ok("49: an answer in a list is taken, and a longer list is asked again", e == "" and sum("collect everything" in p for _, p in order) == 2, e); brain.once = REAL[(brain, "once")]
         r = Room().on(); i = new("mark"); b = json.dumps(meme.load(i)); (meme.WORK/i/"chapters").mkdir(exist_ok=True); [(meme.WORK/i/f).write_text("{}") for f in ("draft.json", "script.json", "chapters/1.json")]; filmbrain.save(i, {"kind": "film", **I}); brain.ask = lambda p, *a, **k: {**I, "caption": "Another bridge?"}; filmbrain.change(i, "another bridge", quiet)
         ok("4: a changed idea gets new facts and new words", meme.load(i)["caption"] == "Another bridge?" and not any((meme.WORK/i/f).exists() for f in ("facts.json", "draft.json", "script.json", "chapters/1.json")))
@@ -199,6 +200,36 @@ try:
         brain.ask = lambda *a, **k: (_ for _ in ()).throw(Tired("The Claude plan is used up for now.")); e = fails(filmbrain.quick, "why did the bridge hum", quiet); ok("1: a used up plan is not called an idea without sources", e.startswith("Tired"), e)
         filmbrain.QUICK = False
     tried("49: scripts", scripts)
+
+    def owner():
+        WISH = "Why did the bridge hum? The answer comes at the end, not in the first sentence."; r = Room({1: [{"kind": "broken", "why": "it is dark", "fix": "more light"}]}).on(); asked = []
+        def answer(p):
+            if '"marks"' in p: return [{"n": 0, "marks": {k: 9 for k in filmbrain.TESTS}, "problem": "", "fix": "", "missing": []}]
+            if "Find 1 true stories" in p: return [copy.deepcopy(I)]
+            if "collect everything" in p: return copy.deepcopy(FACTS)
+            if "WRITER" in p[:60]: return {"chapters": [{"title": "One", "mood": "calm", "lines": [{"say": "The loose bolt sings in the wind all night", "src": [1], "see": "x"}]*15}], "thumb": "One bolt", "title": "The bolt", "description": "A true story."}
+            return {"ok": True, "wrong": []}
+        r.answer = answer; r.draw = lambda x: {"say": x["say"], "src": [1], "show": {**shot(1)["show"], "moves": [{"part": "b", "at": .5, "by": [1, 0, 0]}], "bright": r.n}}; brain.ask = lambda p, *a, **k: (asked.append(p), r.ask(p))[1]
+        i = filmbrain.quick(WISH, quiet); r.at = i; filmbrain.write(i, told.append); filmbrain.look(i, told.append); who = {w: [p for p in asked if t in p] for w, t in (("judge", "JUDGE of film ideas"), ("facts", "RESEARCHER of a film."), ("writer", "WRITER of a film"), ("fact checker", "FACT CHECKER. You did not"), ("animator", "You are the ANIMATOR"), ("pictures", "Read the picture"))}
+        ok("everybody who works on a film reads what the owner typed, not only the one who finds the idea", all(P and all("THE OWNER ASKS FOR: "+WISH in p for p in P) for P in who.values()), {k: [("comes at the end" in p) for p in P] for k, P in who.items()}); t = film.texts(meme.load(i), [])[0]; ok("the wish never stands in the public text", "OWNER" not in t and "comes at the end" not in t, t)
+        ok("a video of one minute gets about 65 to 72 seconds of words", "135 to 150 spoken words" in who["writer"][0], who["writer"][0][-900:]); ok("one is one: no '1 shots' and no '1 faults'", any("repairing 1 shot." in t for t in told) and not any(re.search(r"\b1 (repaired )?(shots|faults|pictures|sentences)\b", t) for t in told), [t for t in told if "1 " in t])
+        x = {**copy.deepcopy(I), "kind": "film", "wish": WISH, "judge": {"average": 9}}; k = brain.accept(x, liked=False); ok("an idea that waited for a yes keeps the wish too", meme.load(k).get("wish") == WISH, meme.load(k)); (meme.QUEUE/f"{k}.json").unlink(); (meme.QUEUE/f"{i}.json").unlink()
+        said_ = []; asks = []
+        def ask(p, *a, **k):
+            asks.append(p)
+            if "The owner watched it" in p: return {"voice": "", "shots": [{"shot": 1, "say": "Exactly 96 men died here while the bolt moves", "picture": ""}, {"shot": 2, "say": "Nobody saw the wheel that day", "picture": ""}, {"shot": 3, "say": "", "picture": "darker"}]}
+            if "FACT CHECKER" in p: return {"wrong": [{"shot": 1, "why": "the report counts 95", "better": "About 95 men died here while the bolt moves"}, {"shot": 2, "why": "one man saw it", "better": ""}]}
+            L = json.loads(re.search(r"THE CHAPTER: [^\n]*\n(\[.*\])\n", p)[1]); s = shot(1); s["show"]["moves"][0]["at"] = .5; s["show"]["bright"] = len(asks); return {"title": "x", "mood": "calm", "shots": [{**s, "say": L[0]["say"]}]}
+        i = new("newwords"); m = meme.load(i); m["wish"] = "Funny."; filmbrain.save(i, m); brain.ask = ask; e = fails(filmbrain.change, i, "say how many died", said_.append); q = [p for p in asks if "FACT CHECKER" in p]; S_ = said(i)
+        ok("new words after a change are compared with the sources before the voice says them", e == "" and len(q) == 1 and "Exactly 96 men" in q[0] and S_[0]["say"].startswith("About 95 men") and S_[1]["say"] == line(2) and any("is not right" in t for t in said_), (e, len(q), [s["say"] for s in S_], said_))
+        ok("a change says what it does, and a later repair knows it", said_[0] == "Reading your wish." and any("picture 1 of 3 new" in t for t in said_) and meme.load(i)["wish"] == "Funny. Later the owner said: say how many died", (said_, meme.load(i).get("wish")))
+        n = []; brain.ask = lambda p, *a, **k: (n.append(p), {"title": "x", "mood": "calm", "shots": [{**shot(k), "show": {**shot(k)["show"], "weather": "rain", "sky": "sunny"}} for k in (1, 2)]})[1]
+        mine_ = film.strange; film.strange = strange; got = filmbrain.draw_plan({**meme.load(new("odd")), "chapters": []}, {"title": "x", "mood": "calm", "shots": [shot(1), shot(2)]}, copy.deepcopy(FACTS), [], told.append); film.strange = mine_; ok("a word that the drawing program does not know costs one question, never the picture", len(n) == 2 and 'no "weather"' in n[1] and [set(s_["show"]) & {"weather", "sky"} or s_["show"]["type"] for s_ in got["shots"]] == ["scene", "scene"], (len(n), n[-1][-300:], got["shots"]))
+        i = new("public"); brain.ask = lambda p, *a, **k: {"wrong": [{"id": n, "why": "x", "better": "A bolt was loose. #x"} for n in range(1, 12) if f'"id": {n}, "shot": 0' in p and "See the film" in p.split(f'"id": {n}, ')[1].split('"id"')[0]]}; told.clear(); filmbrain.true_words(i, told.append)
+        ok("a repair of the text under the video is said in one sentence", "Fact checker: the text under the video was put right." in told and not any("See the film" in t for t in told), told)
+        i = new("oldnotes"); (meme.WORK/i).mkdir(parents=True, exist_ok=True); brain.write(meme.WORK/i/"passed.json", ["a", "b"]); brain.write(meme.WORK/i/"mended.json", {line(1): 3}); a = filmbrain.Book(i).mended; brain.write(meme.WORK/i/"passed.json", {}); ok("notes of the program before do not use up the repairs of a film", a == {} and filmbrain.Book(i).mended == {line(1): 3}, a)
+        t = [filmbrain.for_owner(e) for e in (RuntimeError("Expecting value: line 1 column 1 (char 0)"), ValueError("Expecting value"), KeyError("words"))]; ok("the owner never reads words of Python", all("Press Try again" in x and "Expecting" not in x and "words" not in x for x in t), t); filmbrain.QUICK = False
+    tried("the wish of the owner", owner)
 
     def missing():
         marks = {k: 8 for k in filmbrain.TESTS}; gone = [["camel", "sheep"], []]; seen = []
@@ -237,7 +268,7 @@ try:
         r.look(i); ok("35: a picture in which only words changed is measured again, not judged again", len(r.looks) == n[0] and r.sheets[n[1]:] == [((1, 2), True)], (n, len(r.looks), r.sheets))
         i = new("text2", approved=True); m = meme.load(i); film.shots(m)[0][1]["note"] = "Built in 1900"; filmbrain.save(i, m); was = meme.load(i); a = filmbrain.true_words(i, told.append); ok("44: in an approved script a doubtful word is only a note", a is False and meme.load(i) == was and "1900" in file(i, "look.json")[0]["say"], file(i, "look.json"))
         lost = []
-        def pictures(i, m, say=print): raise film.Unusable({"small": "it is too small"})
+        def pictures(i, m, say=print, *a): raise film.Unusable({"small": "it is too small"})
         film.pictures = pictures; i = idea("photo"); r.answer = lambda p: {**copy.deepcopy(FACTS), "pictures": {"small": {"url": "https://x"}, "good": {"url": "https://y", "credit": "NASA", "shows": "it"}}} if "collect everything" in p else {}; fails(filmbrain.write, i, told.append)
         ok("6: a photo that can not be used is gone before the Animator sees it", list(file(i, "facts.json")["pictures"]) == ["good"], file(i, "facts.json"))
     tried("35: facts", facts)

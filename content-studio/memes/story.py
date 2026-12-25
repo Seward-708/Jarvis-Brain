@@ -316,7 +316,7 @@ def fresh(i, m):
         import film
         return film.fresh(i)
     f = meme.WORK/i/"joined.txt"
-    return (meme.WORK/i/"final.mp4").exists() and f.exists() and f.read_text() == joined_from(i, m)
+    return (meme.WORK/i/"final.mp4").exists() and f.exists() and f.read_text() == joined_from(i, m) and not meme.damaged(i)
 
 
 def redo(i, n):
@@ -380,7 +380,9 @@ def patient(work, say, pause=1800):
     import brain
     while True:
         try: return work()
-        except (brain.Tired, meme.Later) as e:
+        except Exception as e:
+            if meme.full(e): e = meme.Later(meme.FULL)      # a full disk is no fault of the video either
+            if not isinstance(e, (brain.Tired, meme.Later)): raise
             n = brain.nap(e, pause); say(f"{str(e).rstrip('.')}. I go on by myself {brain.again(e, pause)}.")
             if n in (300, pause): time.sleep(n); continue
             end = time.time()+n                      # a long nap goes by the clock: a Mac that slept in between must not sleep longer after it
@@ -400,6 +402,14 @@ def stopped():
 
 
 def finish(i, say=print):
+    """Makes the video. When the disk is full it waits like everything else: it does not fail."""
+    try: return finish_(i, say)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as e:
+        if meme.full(e): raise meme.Later(meme.FULL) from e
+        raise
+
+
+def finish_(i, say):
     """Does nothing when someone else on the team finished exactly this video while we waited for the Mac."""
     if meme.load(i).get("kind") == "film":
         import filmbrain
@@ -539,14 +549,16 @@ if __name__ == "__main__":
             i = patient(lambda: idea(thought, out), out) if o.cmd == "idea" else o.id
             film_ = meme.load(i).get("kind") == "film"
             if o.cmd == "finish" and film_:      # the others in the line do not have to wait for a video that is being made anyway
-                lock = claim(i)
+                lock = patient(lambda: claim(i), out)
                 if not lock: out("The team is making this video already."); sys.exit(0)
-            elif film_: lock = hold(i, out)
+            elif film_: lock = patient(lambda: hold(i, out), out)
             good = patient(lambda: finish(i, out) if film_ else turn(i, lambda: finish(i, out), out), out)
         except (RuntimeError, subprocess.TimeoutExpired) as e:
             became(thought); meme.die(str(e))
         except KeyboardInterrupt: stopped()      # what the sentence became is still known, so the next start goes on with it
-        became(thought); sys.exit(0 if good else 3)
+        try: became(thought)
+        except OSError: pass                     # the disk is full, but the video is ready
+        sys.exit(0 if good else 3)
     m = meme.load(o.id)
     if "scenes" not in m:
         meme.die(f"{o.id} is an old one-shot clip, not a story")

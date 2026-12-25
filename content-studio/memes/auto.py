@@ -164,6 +164,7 @@ def one():
             except (brain.Tired, meme.Later) as e:       # nothing is wrong with the video, and the next one would fail too
                 say(f"{i} is not finished: {e}. It goes on the next night."); break
             except Exception as e:
+                if meme.full(e): say(f"{i} is not finished: {meme.FULL}."); break
                 say(f"{i} FAILED: {e}")
         if not todo:
             say("No chosen story is left to make.")
