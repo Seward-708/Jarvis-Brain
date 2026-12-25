@@ -50,6 +50,7 @@ const ARMS = {                                                                  
 };
 Object.assign(ARMS, { aim: [10, -15, "fist", 0, 0] });                            // both hands on a rifle
 const AIM = [50, -25, "fist", 0];
+const LIE = { rest: [-70, -44, "open", -38, -86, "open"], up: [-104, -128, "open", -40, -90, "open"], heart: [-30, -100, "flat", -20, -120, "flat"], carry: [-84, -112, "flat", -34, -80, "open"], wave: [-100, -140, "open", -38, -86, "open"] };      // on his belly: forward is what was up before
 const NEAR = { rest: [116, 80, "relax", 0], hold: [112, 214, "fist", 0], up: [172, 254, "open", 0], shrug: [128, 212, "open", -14], hip: [148, 28, "fist", -14], back: [106, 58, "relax", 0] };
 
 // --- a head: eyes, brows, a mouth that talks ---
@@ -172,6 +173,7 @@ function figure(p, o) {                                                         
 // --- the state of one person at a time: read from the acts ---
 const FAST = { walk: .34, run: .95, sneak: .22, flee: 1, chase: .92 }, SPOT = .5;           // before he is gone his legs run on the spot
 const JUMP = [[.083, 1.05, .92, 0], [.167, .96, 1.06, 27], [.25, .97, 1.04, 62], [.333, .98, 1.02, 53], [.375, 1, 1, 27], [.458, 1.06, .91, 0], [.542, 1.02, .97, 0]];   // until, how wide, how tall, how high: he ducks, his face changes in the air, he lands flat
+const DIVE = .5, LIES = 118;                                                     // how long he flies, and how high his middle line lies over the ground on his belly
 const strides = u => 2 * PI * (4.2 * u + 2.2 * u * u);                                                                                                                    // an emu on the spot: its long legs have smooth steps, not held drawings
 const away = u => 2160 * u * u + 174 * u, until = d => (Math.sqrt(174 * 174 + 8640 * d) - 174) / 4320;                                                                   // how far he is after u seconds, in the units of the figure
 function state(c, t) {
@@ -191,6 +193,10 @@ function state(c, t) {
       s.x += dist * e; if (gone && k >= 1) s.o = 0; if (u < wait + len) break; continue;
     }
     if (a.do === "jump") { const j = JUMP.find(j => u < j[0] - 1e-3); s.awake = u < 1.2; if (j) [, s.fat, s.long, s.y] = j; else if (u < 1.8 && /scared|scream/.test(s.face)) s.shake = 1; }
+    if (a.do === "dive") {                                                       // he throws himself forward and lands on his belly, his face up. "to" is the place of his chest; before the act begins he already flies when "at" is less than 0
+      const k = clamp(u / DIVE), x1 = (a.to ?? s.x + s.dir * .3) - s.dir * 560 * U() * (c.size || 1) / W; s.go = k < 1 ? "run" : "stand"; s.ph = PI * 1.5; s.x = mix(s.x, x1, k); s.turn = mix(18, 84, Math.min(1, k * 1.15) ** 1.4); s.y = 250 * Math.sin(PI * Math.min(1, k * .86 + .14)) * (1 - k * .35) + LIES * io(k); s.flat = 1; s.awake = u < 1;
+      if (u >= DIVE) { const v = u - DIVE, b = Math.exp(-v * 7) * Math.abs(Math.sin(v * 15)); s.y = LIES + 46 * b; s.turn = 84 - 5 * b; } if (k < 1) break; continue;
+    }
     if (a.do === "ride") s.x = mix(s.x, a.to ?? s.x, io(clamp(u / (a.for ?? 1.4))));             // on something that moves, at its speed, without steps
     if (a.do === "hop") { const n = a.for || 1; if (u < n) s.y = 46 * Math.abs(Math.sin(u * 9)); }
     if (a.do === "shake") { if (u < (a.for || 1.5)) s.shake = 1; }
@@ -226,19 +232,21 @@ function person(c, t, sh, talk, p, s, X, y0, u) {
   if (aims) near = AIM;
   if (s.go !== "stand" && s.arm !== "up") { const q = Math.sin(s.ph), r = run ? 1 : .55; if (A === "rest") far = [82 + 44 * q * r, 82 + 44 * q * r - (run ? 78 : 24), run ? "fist" : "relax", 0, 0]; if (!s.hold) near = [88 - 44 * q * r, 88 - 44 * q * r - (run ? 78 : 24), run ? "fist" : "relax", 0]; }
   if (s.face === "scream" && s.arm === "up") { const q = run ? side : Math.sin(t * 34); far[0] += 7 * q; far[1] += 13 * q; if (!s.hold) { near[0] += 7 * q; near[1] += 13 * q; } }
+  if (s.flat) { const q = LIE[s.arm] || LIE.rest, w = 5 * Math.sin(t * 9), v = .75 * (84 - s.turn); far = [q[0] + v + (s.arm === "wave" ? 3 * w : 0), q[1] + v + w, q[2], 0, 1]; near = [q[3] + v, q[4] + v - w, q[5], 0]; }
   const hunch = s.go === "sneak" ? .16 : 0;
   g.save(); g.globalAlpha *= s.o; g.translate(X, y0 - s.y * u); g.rotate(s.turn * PI / 180 * s.dir); g.transform(1, 0, -(s.lean + hunch) * s.dir, 1, 0, 0); g.scale(u * s.dir * s.fat, u * (s.long + .008 * br)); g.scale(p.sx, p.sy); g.translate(-369, -962);
   g.translate(0, bobOf(s.go, s.ph));
-  const nod = (s.face === "proud" ? -6 : s.face === "sad" || s.face === "tired" ? 7 : 0) + (talk ? 2.4 * o * Math.sin(t * 13) : 0) + 1.2 * br + (s.face === "thinking" ? -5 : 0);
+  const nod = (s.face === "proud" ? -6 : s.face === "sad" || s.face === "tired" ? 7 : 0) + (talk ? 2.4 * o * Math.sin(t * 13) : 0) + 1.2 * br + (s.face === "thinking" ? -5 : 0) - (s.flat ? .9 * s.turn : 0);
   figure(p, { t, go: s.go, ph: s.ph, knock: s.shake * 13 * side, far, near, nearBack: c.behind && !s.hold, hold: s.hold, carry: s.carry, f, o: Math.max(o, f.open || 0), wide: f.round ? .3 : wide, bl, nod });
   if (f.sweat) for (let i = 0; i < 4; i++) { const v = ((t * 1.3 + i * .27) % 1), x = 200 + i * 80 + (i - 1.5) * 60 * v; shape(curve([[x, 80 - 90 * v + 170 * v * v - 16], [x + 9, 86 - 90 * v + 170 * v * v], [x, 96 - 90 * v + 170 * v * v], [x - 9, 86 - 90 * v + 170 * v * v]], true), "#9fd4ee", 4); }
-  g.restore(); return tip(c.who, X, y0, u, s, p.sy);
+  g.restore(); return s.flat ? tip(c.who, X + 480 * u * s.dir, y0, u, { ...s, y: 0 }, .62) : tip(c.who, X, y0, u, s, p.sy);
 }
 function held(h, t) {                                                            // in the near hand, which is at about 144, 548
   if (h === "spear") { ink([[150, 966], [140, 60]], 30, INK, false); ink([[150, 966], [140, 60]], 11, C.wood, false); shape(new Path2D("M139 -70 C176 -10 172 30 156 62 L124 62 C106 30 104 -10 139 -70 Z"), "#aab2be"); ink([[139, -30], [140, 50]], 6, "#5a616e", false); shape(box(120, 58, 40, 24, 6), C.iron, 9); return; }
   if (h === "torch") { ink([[148, 640], [138, 420]], 28); ink([[148, 640], [138, 420]], 11, C.wood); at(137, 392, 0, () => flame(t, 1)); return; }
   if (h === "flag") { ink([[150, 962], [138, 40]], 26); ink([[150, 962], [138, 40]], 9, C.wood); const q = i => 12 * Math.sin(t * 5 + i); shape(curve([[136, 60], [50, 50 + q(0)], [-40, 70 + q(1)], [-130, 56 + q(2)], [-122, 190 + q(2)], [-30, 200 + q(1)], [54, 186 + q(0)], [138, 196]], true), "#be3c38"); return; }
   if (h === "fork") { ink([[150, 966], [140, 220]], 28, INK, false); ink([[150, 966], [140, 220]], 10, C.wood, false); for (const q of [[[90, 90], [92, 200], [138, 236]], [[190, 90], [186, 200], [140, 236]], [[139, 70], [139, 236]]]) ink(q, 22); for (const q of [[[90, 90], [92, 200], [138, 236]], [[190, 90], [186, 200], [140, 236]], [[139, 70], [139, 236]]]) ink(q, 7, "#aab2be"); return; }
+  if (h === "sword") { at(144, 572, 8, () => thing(h, t, 1, 1.5)); return; } if (h === "pistol") { at(206, 572, -6, () => thing(h, t, 1, 1.35)); return; }
   if (h === "rifle") { at(146, 600, -91, () => rifle()); return; } if (h === "aimed") { at(486, 512, -4, () => rifle()); return; }
   at(142, 520, 0, () => thing(h, t, 1, 1.2));
 }
@@ -322,21 +330,43 @@ Object.assign(THING, {
   puff: t => { const w = 5 * Math.sin(t * 3); lump([[-84 - w, -70, 58], [82 + w, -74, 56], [-34, -132 - w, 66], [44, -136 + w, 60], [0, -62, 70]], "#ebe8e0"); },
   bang: t => { const s = z => poly(Array.from({ length: 18 }, (_, i) => { const a = i * PI / 9, r = (i % 2 ? 52 : i % 4 ? 96 : 116) * z * (1 + .05 * Math.sin(t * 40 + i)); return [r * Math.cos(a), -100 + r * Math.sin(a)]; })); shape(s(1), "#f08a2c"); shape(s(.6), "#ffe27a", 0); },
 });
+// the market cart, the city gate and what falls out of a sack
+const nut = (x, y, r, a = 0, c = "#c58f52") => at(x, y, a, () => { shape(curve([[-31, 4], [-27, -20], [-9, -33], [0, -36], [9, -33], [27, -20], [31, 4], [20, 26], [0, 33], [-20, 26]], true), c, 9); shape(curve([[-23, -4], [-17, -21], [-5, -27], [-10, -10], [-16, 2]], true), "#dcae73", 0); ink([[1, -35], [5, -12], [-2, 10], [1, 32]], 6, "#6e4422"); ink([[-20, 8], [-12, 3], [-9, 14]], 4.5, "#8a5a2e"); ink([[14, -18], [20, -8], [13, 2]], 4.5, "#8a5a2e"); ink([[12, 13], [19, 9]], 4.5, "#8a5a2e"); }, r / 34);
+const plump = (x, y, k, c = "#c9ad7c", a = 0) => at(x, y, a, () => { shape(curve([[-70, 0], [-88, -48], [-66, -102], [-26, -122], [-44, -160], [-10, -150], [16, -162], [42, -152], [26, -122], [66, -102], [88, -48], [70, 0]], true), c); ink([[-28, -121], [0, -115], [28, -121]], 11, "#7a5a34"); ink([[-52, -84], [-60, -54]], 6, "#9c8252"); ink([[44, -92], [56, -66], [54, -44]], 6, "#9c8252"); ink([[-16, -96], [-20, -76]], 6, "#9c8252"); }, k);
+const spokes = (x, y, r) => { shape(oval(x, y, r), "#7d5542"); shape(oval(x, y, r * .76), "#5b4a3c", 8); shape(oval(x, y, r * .76), null, 8); at(x, y, roll / r * 180 / PI, () => { for (let i = 0; i < 5; i++) at(0, 0, i * 36, () => { ink([[-r * .8, 0], [r * .8, 0]], 20, INK, false); ink([[-r * .8, 0], [r * .8, 0]], 8, "#b98a52", false); }); }); shape(oval(x, y, r * .2), "#a06a3c", 9); };
+const crenels = (x, y, w, h, n, c) => { const q = new Path2D(), b = w / (n * 2 - 1); q.moveTo(x, y); for (let i = 0; i < n; i++) { q.lineTo(x + i * 2 * b, y - h); q.lineTo(x + (i * 2 + 1) * b, y - h); q.lineTo(x + (i * 2 + 1) * b, y); if (i < n - 1) q.lineTo(x + (i * 2 + 2) * b, y); } q.closePath(); shape(q, c, 8); };
+const stones = (x, y, w, h, seed) => { const r = K.noise(seed); for (let i = 0; i < w * h / 5200; i++) { const a = x + r() * (w - 40), b = y + r() * (h - 24); ink([[a, b + 14], [a, b], [a + 26 + 10 * r(), b]], 4.5, "#a39b88", false); } };
+Object.assign(THING, {
+  walnut: () => nut(0, -33, 34), apple: () => { shape(curve([[0, -56], [-20, -66], [-36, -48], [-32, -16], [-14, 0], [0, -4], [14, 0], [32, -16], [36, -48], [20, -66]], true), "#cf4238", 9); shape(oval(-17, -44, 6, 10, .5), "#ee8d7c", 0); ink([[0, -56], [4, -78]], 7, "#5d4130"); shape(curve([[4, -70], [20, -88], [40, -84], [24, -68]], true), "#6f9a45", 6); },
+  nuts: () => { for (const [x, y, a] of [[-96, -30, 20], [96, -30, -30], [-34, -31, -12], [34, -31, 40], [-64, -76, 60], [2, -78, 10], [64, -76, -20], [-30, -120, -40], [32, -122, 25], [0, -160, 5]]) nut(x, y, 34, a, x % 3 ? "#c58f52" : "#b9824a"); },
+  opensack: () => { shape(curve([[-150, -8], [-164, -70], [-120, -118], [-40, -126], [40, -108], [96, -118], [120, -62], [100, -4], [30, 2], [-80, 4]], true), "#c9ad7c"); ink([[-120, -92], [-88, -78], [-60, -84]], 6, "#9c8252"); ink([[-104, -36], [-60, -30], [-16, -40]], 6, "#9c8252"); shape(oval(100, -60, 30, 60, -.08), "#4a3520"); g.save(); g.clip(oval(100, -60, 26, 55, -.08)); nut(92, -22, 28, 20); nut(112, -46, 26, -30); nut(90, -70, 26, 60); g.restore(); shape(oval(100, -60, 30, 60, -.08), null, 13, "#b0925c"); shape(oval(100, -60, 37, 67, -.08), null, 7); nut(150, -26, 26, 15); nut(196, -24, 24, -40); },
+  wagon: () => {
+    ink([[150, -122], [330, -84]], 30, INK, false); ink([[150, -122], [330, -84]], 13, "#a06a3c", false); for (const [x, y, k, c, a] of [[-120, -196, 1.05, "#bfa06c", -6], [104, -196, 1.02, "#bfa06c", 7], [-10, -214, 1.12, "#d3b887", 0]]) plump(x, y, k, c, a);
+    shape(poly([[-226, -224], [214, -224], [192, -110], [-200, -110]]), "#b07d48"); for (const y of [-186, -148]) ink([[-216, y], [205, y]], 7, "#7a5228", false); for (const x of [-196, 0, 180]) { ink([[x, -246], [x * .93, -104]], 30, INK, false); ink([[x, -246], [x * .93, -104]], 12, "#8a5a34", false); } spokes(-8, -84, 84);
+  },
+  gate: () => {
+    shape(box(-128, -470, 256, 470, 4), "#d8cfba"); stones(-110, -440, 220, 130, 41); crenels(-134, -468, 268, 40, 4, "#e4dcc8"); shape(box(-140, -474, 280, 22, 4), "#c6bba2", 8);
+    const arch = curve([[-98, 0], [-98, -200], [-78, -262], [0, -300], [78, -262], [98, -200], [98, 0]]); shape(arch, "#4b4038"); g.save(); g.clip(arch); shape(poly([[-98, 0], [-98, -300], [98, -300], [98, 0]]), "#3a322c", 0); for (let x = -72; x <= 72; x += 36) { ink([[x, -310], [x, -206]], 17, INK, false); ink([[x, -310], [x, -206]], 6, "#8a92a0", false); shape(poly([[x - 9, -206], [x + 9, -206], [x, -182]]), "#8a92a0", 6); } ink([[-100, -238], [100, -238]], 17, INK, false); ink([[-100, -238], [100, -238]], 6, "#8a92a0", false); g.restore(); shape(arch, null, 26, "#b7ab90"); shape(arch, null, 9);
+    for (const k of [-1, 1]) at(k * 206, 0, 0, () => { shape(box(-92, -540, 184, 540, 4), "#cfc5ad"); stones(-78, -510, 150, 490, 50 + k); g.save(); g.clip(box(-92, -540, 184, 540, 4)); g.fillStyle = "rgba(70,52,34,.16)"; g.fillRect(34, -540, 60, 540); g.restore(); crenels(-104, -536, 208, 44, 3, "#ddd4be"); shape(box(-110, -542, 220, 24, 4), "#c6bba2", 8); for (const y of [-430, -210]) { shape(box(-11, y, 22, 74, 10), "#4b4038", 8); } });
+  },
+  pistol: () => { shape(curve([[-92, -6], [-100, -30], [-74, -44], [-40, -62], [90, -66], [92, -50], [-6, -42], [-30, -30], [-52, -4], [-72, 8]], true), "#8a5a34", 9); shape(box(-34, -78, 134, 19, 5), "#9aa3b0", 8); shape(oval(-84, -14, 15), C.gold, 7); ink([[-28, -40], [-22, -22], [-4, -40]], 7); shape(curve([[-42, -74], [-52, -96], [-34, -98], [-26, -80]], true), "#7b8390", 7); },
+});
 let written = false;                                                             // a letter with real words has no drawn lines under them
 export const thing = (n, t, k = 1, z = 1) => { if (!THING[n]) return; g.save(); g.scale(k * z, z); g.lineCap = g.lineJoin = "round"; THING[n](t); g.restore(); };
 const SIZE = { crate: [90, 160], barrel: [84, 180], sack: [86, 168], scroll: [72, 156], letter: [70, 100], fire: [60, 120], tent: [260, 330], socks: [80, 170], pants: [110, 140], coins: [94, 150], coin: [58, 118], stone: [98, 122], pebble: [28, 50], block: [110, 110], grave: [150, 236], shield: [74, 230], sword: [40, 240], shovel: [36, 200], bucket: [62, 160], crown: [96, 130], quill: [84, 225], bread: [100, 90],
   chest: [110, 168], table: [170, 140], throne: [130, 435], sign: [130, 260], tree: [172, 455], ship: [300, 440], cart: [190, 200], house: [220, 385], bell: [70, 170], bone: [60, 55], cat: [70, 180], tulip: [46, 205], vase: [76, 200] };      // half as wide, and as high, as it is drawn: a label ends on the top of a thing
-Object.assign(SIZE, { wheat: [208, 400], bush: [172, 222], post: [22, 312], fence: [240, 256], gun: [210, 214], truck: [380, 418], train: [456, 356], newspaper: [108, 262], suitcase: [104, 168], medal: [40, 146], feather: [30, 206], pond: [352, 58], puff: [140, 204], bang: [112, 212] });
+Object.assign(SIZE, { wheat: [208, 400], bush: [172, 222], post: [22, 312], fence: [240, 256], gun: [210, 214], truck: [380, 418], train: [456, 356], newspaper: [108, 262], suitcase: [104, 168], medal: [40, 146], feather: [30, 206], pond: [352, 58], puff: [140, 204], bang: [112, 212], walnut: [34, 66], apple: [40, 88], nuts: [130, 194], opensack: [165, 127], wagon: [230, 398], gate: [316, 584], pistol: [104, 100] });
 function lay(p, t) {                                                             // where a thing is at this moment, also for labels
   const u0 = U() * 1.15 * (p.size || 1); let x = p.x ?? .5, y = p.y || 0, o = 1, turn = p.turn || 0, z = 1, k = 1, sh = 0;
   for (const a of p.acts) {
-    const u = t - a.at, d = a.for ?? { drop: .45, move: 1.4, pop: .5, fall: .6, build: 3, fade: .5, rise: 1, shake: 1 }[a.do]; if (a.do === "drop" && u < 0 || a.do === "pop" && u < 0 || a.do === "build" && u < 0) { o = 0; continue; } if (u < 0) continue; const e = clamp(u / d);
-    if (a.do === "drop") { o = 1; y += (1 - e * e) * 1.1; if (e >= 1) z = 1 - .12 * Math.exp(-(u - d) * 12) * Math.cos((u - d) * 40); } if (a.do === "pop") { o = 1; z = Math.max(.01, pop(u)); } if (a.do === "move") { x = mix(x, a.to ?? x, io(e)); y = mix(y, a.y ?? y, io(e)); if (a.size) z *= mix(1, a.size, io(e)); } if (a.do === "fall") turn += 86 * e * e * (a.to < x ? -1 : 1); if (a.do === "build") { o = 1; k = e; } if (a.do === "fade") o *= 1 - e; if (a.do === "rise") y += .35 * io(e) * (a.y ?? 1); if (a.do === "shake" && u < d) sh = 8 * Math.sin(t * 60);
+    const u = t - a.at, d = a.for ?? { drop: .45, move: 1.4, pop: .5, fall: .6, build: 3, fade: .5, rise: 1, shake: 1, roll: 1.4 }[a.do]; if (a.do === "drop" && u < 0 || a.do === "pop" && u < 0 || a.do === "build" && u < 0) { o = 0; continue; } if (u < 0) continue; const e = clamp(u / d);
+    if (a.do === "drop") { o = 1; y += (1 - e * e) * 1.1; if (e >= 1) z = 1 - .12 * Math.exp(-(u - d) * 12) * Math.cos((u - d) * 40); } if (a.do === "pop") { o = 1; z = Math.max(.01, pop(u)); } if (a.do === "move") { x = mix(x, a.to ?? x, io(e)); y = mix(y, a.y ?? y, io(e)); if (a.size) z *= mix(1, a.size, io(e)); } if (a.do === "roll") { const was = x, e2 = out(e); x = mix(x, a.to ?? x, e2); y = mix(y, a.y ?? y, e2) + .02 * (1 - e) * Math.abs(Math.sin(e * 14)); if (a.size) z *= mix(1, a.size, e2); turn += (x - was || (y - (p.y || 0)) * -1) * W / u0 / 34 * 57; } if (a.do === "fall") turn += 86 * e * e * (a.to < x ? -1 : 1); if (a.do === "build") { o = 1; k = e; } if (a.do === "fade") o *= 1 - e; if (a.do === "rise") y += .35 * io(e) * (a.y ?? 1); if (a.do === "shake" && u < d) sh = 8 * Math.sin(t * 60);
   }
   const [half, high] = p.what === "wall" ? [(p.n || 9) * 52, (p.rows || 4) * 58] : SIZE[p.what] || [90, 150], q = p.base ? upon(p, 0, t) : { X: x * W, Y: GY() - y * H + (p.front ? 40 * S : 0), o: 1 };
   return { X: q.X, Y: q.Y, u0, turn, z, k, sh, x: q.X, y: q.Y - (high - 10) * u0 * z, o: o * q.o, half: half * u0, high: high - 10, wide: half, long: p.what === "wall", dir: p.look === "left" ? -1 : 1 };
 }
 const DECK = { truck: [-187, 168, 150, 250, 1], train: [-254, 100, 160, 144, 1], cart: [0, 104, 130, 196, 1], ship: [0, 74, 190, 74] };      // the middle of the room for people and things, its floor, half of its length, the edge on which things stand. 1: a low wall hides their boots
+const ROUND = { walnut: 33, apple: 34 };                                         // they turn around their middle when they roll
 const SHOTS = { bang: 1, puff: 1 };                                              // these come out of the barrel of a gun, or of the rifle of a man who aims
 const mount = p => p.what === "gun" && p.base?.what === "truck" ? Math.max(0, 204 * (p.base.size || 1) / (p.size || 1) - 151) : 0;      // a gun on a truck stands so high that it looks over the cab
 const front = p => p.base ? !!p.base.who || !!SHOTS[p.what] || front(p.base) : !!p.front;                                                                  // who rides is in front or behind together with the truck
@@ -345,10 +375,14 @@ function upon(c, i, t) {                                                        
   const b = lay(c.base, t), one = !!c.who, [middle, floor, half, edge] = DECK[c.base.what] || [0, b.high, b.wide * .7, b.high], load = c.base.load.filter(x => !!x.who === one), all = load.reduce((a, x) => a + (x.n || 1), 0); let j = i; for (const x of load) { if (x === c) break; j += x.n || 1; } const both = load.length < c.base.load.length ? (one ? -.45 : .45) * half * b.dir : 0;      // people stand behind the things
   return { X: b.X + b.u0 * (b.dir * middle + both + (all > 1 ? (j / (all - 1) - .5) * (both ? 1 : 1.5) * half : 0) + b.sh), Y: b.Y - (one ? floor : edge) * b.u0 * b.z - mount(c) * U() * 1.15 * (c.size || 1), o: b.o };
 }
+const poured = (p, i) => {                                                      // one of many that roll out of a sack: each has its own way and its own time
+  const r = K.noise(i * 7919 + 13), n = p.n, w = p.spread ?? .5, [a, b, c, d] = [r(), r(), r(), r()]; return p.pour?.[i] || ((p.pour ||= [])[i] = { ...p, n: 1, pour: 0, turn: 360 * c, acts: p.acts.map(x => x.do !== "roll" ? x : { ...x, at: x.at + (x.over ?? .6) * i / n, for: (x.for ?? 1.4) * (.8 + .4 * d), to: (x.to ?? p.x ?? .5) + ((i * .618 + a * .2) % 1 - .5) * w, y: (x.y ?? p.y ?? 0) + (b - .5) * .14 * w, size: (x.size ?? 1) * (.86 + .28 * d) }) });
+};
 function prop(p, t) {
+  if (p.n > 1 && p.what !== "wall") { const L = lay(p, t), all = Array.from({ length: p.n }, (_, i) => poured(p, i)).map(q => [q, lay(q, t)]).filter(([q]) => !p.acts.length || t >= Math.min(...q.acts.map(a => a.at))).sort((a, b) => a[1].Y - b[1].Y); for (const [q] of all) prop(q, t); return L; }
   const L = lay(p, t), { X, Y, u0, turn, z, k, sh, o } = L; roll = X / u0 * L.dir;
   if (o > 0) { g.save(); g.globalAlpha *= o;
-    if (p.what === "wall") rampart(X, Y, u0, k, p); else if (p.what === "line") 0; else at(X + sh * u0, Y, turn, () => { g.scale(u0 * z * (z > 1 ? 1 / z : 1), u0 * z); pen = 1 / Math.max(1, (p.size || 1) / 1.3); const up = mount(p); if (up > 4) shape(box(-62, -8, 124, up + 14, 6), C.wood); written = !!p.text; thing(p.what, t, L.dir); written = false; if (p.driver && p.what === "truck") driver(p, t, L.dir); pen = 1; if (p.text) { g.scale(1 / (u0 * z), 1 / (u0 * z)); const y1 = (p.what === "sign" ? -205 : p.what === "grave" ? -100 : p.what === "newspaper" ? -224 : p.what === "letter" ? -52 : -80) * u0 * z, room = ({ sign: 236, scroll: 106, letter: 124, grave: 146 }[p.what] || 160) * u0 * z, words = String(p.text).split(/\s+/); let size = (p.what === "sign" ? 34 : 30) * u0 / S / .75;
+    if (p.what === "wall") rampart(X, Y, u0, k, p); else if (p.what === "line") 0; else at(X + sh * u0, Y - (ROUND[p.what] || 0) * u0 * z, turn, () => { g.scale(u0 * z * (z > 1 && !ROUND[p.what] ? 1 / z : 1), u0 * z); g.translate(0, ROUND[p.what] || 0); pen = 1 / Math.max(1, (p.size || 1) / 1.3); const up = mount(p); if (up > 4) shape(box(-62, -8, 124, up + 14, 6), C.wood); written = !!p.text; thing(p.what, t, L.dir); written = false; if (p.driver && p.what === "truck") driver(p, t, L.dir); pen = 1; if (p.text) { g.scale(1 / (u0 * z), 1 / (u0 * z)); const y1 = (p.what === "sign" ? -205 : p.what === "grave" ? -100 : p.what === "newspaper" ? -224 : p.what === "letter" ? -52 : -80) * u0 * z, room = ({ sign: 236, scroll: 106, letter: 124, grave: 146 }[p.what] || 160) * u0 * z, words = String(p.text).split(/\s+/); let size = (p.what === "sign" ? 34 : 30) * u0 / S / .75;
       const two = words.length > 1 && K.wide(p.text, size, 700) > room * 1.25; if (two) size *= .78; for (let i = 0; i < 40 && (two ? Math.max(K.wide(p.text, size, 700) / 1.75, ...words.map(q => K.wide(q, size, 700))) : K.wide(p.text, size, 700)) > room; i++) size *= .96; K.text(p.text, 0, y1, { size, w: 700, at: "center", color: "#2a1c10", max: two ? room : 0, line: 1.05 }); } }); g.restore(); }
   return L;
 }
@@ -422,7 +456,7 @@ function spot(c, s, i, t) {                                                     
   const n = c.n || 1, back = n > 1 ? i % 3 : 0, k = U() * (c.size || 1) * (1 - back * .1) * (c.back ? .72 : 1), G = GY(); if (c.base) { const q = upon(c, i, t); return { k, X: q.X, y0: q.Y, o: q.o }; }
   return { k, X: inside(s, (s.x + (n > 1 ? (i / (n - 1) - .5) * (c.spread || .5) : 0)) * W, k, t), y0: Math.max(G - 22 * S, G + (n > 1 ? 16 : 0) * S - back * 19 * S - (c.back ? 22 : 0) * S) - (c.y || 0) * H, o: 1 };
 }
-const waits = (c, s, X, k) => { const r = (FACE[c.who]?.[2] || 245) * k; return !c.base && s.go === "stand" && (X + r < 6 * S || X - r > W - 6 * S); };      // he stands outside, before he comes in
+const waits = (c, s, X, k) => { const r = (FACE[c.who]?.[2] || 245) * k; return !c.base && !s.flat && s.go === "stand" && (X + r < 6 * S || X - r > W - 6 * S); };      // he stands outside, before he comes in
 const mid = c => Math.round(((c.n || 1) - 1) / 2);                               // a label of a crowd points at the one in its middle
 const FACE = { emu: [112, 850, 324, 970], goose: [96, 296, 258, 414], sheep: [100, 130, 214, 250] }, TRUNK = { emu: [-314, 0, 215, 720], goose: [-178, 0, 236, 330], sheep: [-176, 0, 176, 240] };      // measured from behind to the front, from the ground up
 const REACH = { out: 345, point: 368, carry: 322, wave: 290, aim: 486 }, BRIM = { straw: 290, bicorne: 302, slouch: 262 }, HELD = { spear: 268, torch: 268, fork: 292, rifle: 300, flag: 505 };      // how far a hand comes out in front, a hat at the back, and what he holds
@@ -430,6 +464,7 @@ function folk(q, t, b) {
   const all = []; for (const c of q.cast || []) { const s = state(c, t), n = c.n || 1, eats = c.acts.some(a => a.do === "peck" && t >= a.at && t < a.at + (a.for || .9)); if (s.o < .3) continue;
     for (let i = 0; i < n; i++) { const { k, X, y0, o } = spot(c, s, i, t); if (o < .3 || waits(c, s, X, k)) continue; const man = !FACE[c.who], z = c.who === "goose" ? k * .92 : k, sy = man ? (b["p" + c.id + i] ||= looks(c, i)).sy : 1, wide = { shrug: 316, up: 276 }[s.arm] || 0;
       const put = ([a, lo, e, hi]) => [X + (s.dir > 0 ? a : -e) * z, y0 - (hi * sy + s.y) * z, X + (s.dir > 0 ? e : -a) * z, y0 - (lo * sy + s.y) * z];
+      if (s.flat) { all.push({ c, i, s, u: z, face: put([330, 90, 690, 420]), head: put([280, 60, 700, 560]), body: put([0, 0, 760, 330]), tip: { ...tip(c.who, X + 480 * z * s.dir, y0, z, { ...s, y: 0 }, .62) }, still: s.go === "stand" }); continue; }
       all.push({ c, i, s, u: z, face: put(FACE[c.who] ? eats && c.who === "emu" ? [240, 40, 520, 330] : FACE[c.who] : [-150, 485, 215, 800]), head: put(man ? [-(BRIM[(WEAR[c.wear] || {}).hat] || 252), 480, 194, (WEAR[c.wear] || {}).hat === "slouch" ? 1030 : 985] : FACE[c.who]), body: put(man ? [-Math.max(168, wide, s.arm === "aim" ? 0 : HELD[s.hold] || 0), 0, Math.max(200, wide, REACH[s.arm] || 0), 500] : TRUNK[c.who]), tip: tip(c.who, X, y0, z, s, sy), still: s.go === "stand" && !s.spin }); } }
   return all;
 }
@@ -505,7 +540,7 @@ export function stage(t, d, q, b, sh) {
     for (const [h, x, dir, a, ran] of s.drops) left(h, t, x * W, dir, t - a, ran, d - a, u, G);
     const n = c.n || 1; for (let i = n - 1; i >= 0; i--) {
       const p = b["p" + c.id + i] ||= looks(c, i), { k, X, y0, o } = spot(c, s, i, t), si = { ...s, o: own && waits(c, s, X, k) ? 0 : s.o * o, ph: s.ph + (n > 1 ? i * 1.9 : 0) };      // who waits outside is not drawn: the camera may show a little more than the stage
-      if (si.o <= 0) continue; if (!c.y && !c.base && s.y < 90) { g.fillStyle = "rgba(20,16,10,.2)"; g.beginPath(); g.ellipse(X, y0 + 2 * S, (c.who === "goose" ? 120 : 150) * k, 15 * k, 0, 0, 7); g.fill(); }
+      if (si.o <= 0) continue; if (!c.y && !c.base && s.y < (s.flat ? 200 : 90)) { g.fillStyle = "rgba(20,16,10,.2)"; g.beginPath(); g.ellipse(X + (s.flat ? 400 * k * s.dir : 0), y0 + 2 * S, (c.who === "goose" ? 120 : s.flat ? 520 : 150) * k, 15 * k, 0, 0, 7); g.fill(); }
       const w = c.who === "goose" ? goose(c, t, si, X, y0, k * .92) : c.who === "sheep" ? sheep(c, t, si, X, y0, k) : c.who === "emu" ? emu(c, t, si, X, y0, k, p.seed + i * .37) : person(c, t, sh, c.id === talk && i === 0, p, si, X, y0, k); if (i === mid(c)) where[c.id] = { ...w, o: si.o };
     }
     if (s.go === "run") for (let i = 0; i < 6; i++) { const k = ((t * 2.4 + i / 6) % 1), x = s.x * W - s.dir * (40 + 150 * k) * S; g.globalAlpha = 1 - k; shape(oval(x, G - (8 + 40 * k + i % 3 * 12) * S, (8 + 20 * k) * S), "#ebe8e0", 3 * S, "#8a867c"); g.globalAlpha = 1; }
@@ -522,7 +557,7 @@ export function stage(t, d, q, b, sh) {
 
 // --- faults of the stage that a program can measure. Only what is surely wrong: a measured fault always goes back to the Animator ---
 const WATER = { sea: 170, shore: 210, venice: 90 }, EDGE = { hills: 300, camp: 300, farm: 300, mountains: 420, ice: 420, dunes: 170, desert: 170, field: 200, forest: 200, wall: 270 };      // how high over the ground the water ends, and how high land can lie behind the people. Above it is only sky
-const SINKS = new Set("house tent table throne grave tree wheat bush post fence gun truck train cart wall sign fire barrel crate chest".split(" ")), FIRM = new Set([...SINKS, "ship", "block"]), LOW = new Set("barrel crate sack chest table cart bucket suitcase cat".split(" "));
+const SINKS = new Set("house tent table throne grave tree wheat bush post fence gun truck train cart wagon gate wall sign fire barrel crate chest".split(" ")), FIRM = new Set([...SINKS, "ship", "block"]), LOW = new Set("barrel crate sack opensack chest table cart bucket suitcase cat".split(" "));
 export function wrong(q, d, sh, b) {
   begin(); ready(q); const found = new Set(), hit = new Map(), n = Math.max(6, Math.ceil(d / .25)), cam = framed(q, d, sh, b), z = S * (tall ? .95 : 1), G = GY(), water = WATER[q.place], open = q.place === "sea", props = q.props || [];
   const busy = (c, t) => c.acts.some(a => t >= a.at - .02 && t < a.at + (a.for ?? { drop: .45, move: 1.4, pop: .5, fall: .6, build: 3, rise: 1, ride: 1.4 }[a.do] ?? .4) + .1 && a.do && a.do !== "shake"), count = (k, say) => { const x = hit.get(k) || { n: 0, say }; x.n++; hit.set(k, x); };

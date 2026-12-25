@@ -49,6 +49,7 @@ STAGE = {"place": "wall hills camp sea shore ice farm forest room palace city ve
          "do": "walk run sneak flee jump hop shake faint stand leave enter honk peck chase".split(), "prop_do": "drop pop move fall build fade rise shake".split()}
 for k, v in {"place": "field", "who": "emu", "wear": "digger farmer", "arm": "aim", "hold": "rifle fork", "do": "ride",               # Australia in 1932, and other stories from 1900 to 1945
              "what": "wheat bush post fence gun truck train newspaper suitcase medal feather pond puff bang"}.items(): STAGE[k] += v.split()
+for k, v in {"what": "walnut nuts apple opensack wagon gate pistol", "hold": "sword pistol", "do": "dive", "prop_do": "roll"}.items(): STAGE[k] += v.split()      # a farmer's cart at the gate of an old city
 
 
 class Broken(RuntimeError):
@@ -71,8 +72,8 @@ KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
     "photo": "img:s then:s at:c until:c view:{seen} moves:[seen] marks:[ring] wipe:{wipe} blur:{blur}", "seen": "at:c for:n x:n y:n w:N", "ring": "at:c until:c x:n y:n r:N text:t dx:n dy:n tone:s", "wipe": "at:c for:N", "blur": "at:c for:N px:n",
     "share": "n:i whole:t big:t small:t cut:c lit:c cutFor:N skin:s", "sizes": "title:t items:[size]", "size": "name:t value:n label:t at:c for:N tone:s", "graph": "title:t x:{axis} y:{axis} lines:[curve]", "axis": "name:t range:2 ticks:l", "curve": "name:t pts:P2 at:c for:N dy:n tone:s",
     "time": "title:t from:n to:n events:[event]", "event": "when:n label:t text:t at:c until:c tone:s", "list": "title:t items:[item]", "item": "text:t at:c mark:c tone:s", "number": "value:n from:n decimals:n unit:t before:t text:t at:c for:N textAt:c tone:s", "quote": "text:s who:t", "stripes": "disks:[disk]", "disk": "name:t says:t bend:n bendAt:c at:c aside:c tone:s",
-    "stage": "place:s sky:s cast:[one] props:[prop] acts:[act] bubbles:[bubble] labels:[label] camera:[seen]", "one": "id:s who:s x:n y:n n:i spread:n size:N wear:s face:s arm:s hold:s carry:s look:s color:s hair:s on:s", "prop": "id:s what:s x:n y:n size:N n:i rows:i turn:n text:t look:s on:s driver:s",
-    "act": "who:s at:c do:s to:n y:n size:N for:n face:s arm:s look:s hold:s carry:s", "bubble": "who:s text:t at:c until:c",
+    "stage": "place:s sky:s cast:[one] props:[prop] acts:[act] bubbles:[bubble] labels:[label] camera:[seen]", "one": "id:s who:s x:n y:n n:i spread:n size:N wear:s face:s arm:s hold:s carry:s look:s color:s hair:s on:s", "prop": "id:s what:s x:n y:n size:N n:i rows:i turn:n text:t look:s on:s driver:s spread:n",
+    "act": "who:s at:c do:s to:n y:n size:N for:n face:s arm:s look:s hold:s carry:s over:n", "bubble": "who:s text:t at:c until:c",
     "map": "view:{globe} moves:[globe] lines:[way] areas:[way] spots:[spot] walker:{walker}", "globe": "at:c for:N lon:n lat:n span:N", "way": "pts:P2 at:c until:c for:N tone:s kind:s", "spot": "lon:n lat:n text:t at:c until:c dx:n dy:n tone:s", "walker": "pts:P2 at:c for:N size:N wear:s face:s show:n"}.items()}
 MUST = {"size": "name value label", "item": "text", "globe_": "lon lat span", "axis": "name range", "walker": "pts at"}      # without these the picture says nothing
 
