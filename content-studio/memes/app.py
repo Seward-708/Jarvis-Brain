@@ -1303,16 +1303,49 @@ def door_shut():
     if DOOR.get("awake"): DOOR.pop("awake").terminate()
 
 
-def alive(note):
-    """The studio that already runs, or nothing. Nothing can also mean that it is slow: only the lock says that it is gone."""
+def alive(note, old=False):
+    """The studio that already runs, or nothing. Nothing can also mean that it is slow: only the lock says that it is gone. With old it is the server of a program from before December 25, 2026, which knows neither the lock nor the new buttons."""
     k = brain.read(note, {})
-    for path in ("alive", "data"):             # a server from before December 25, 2026 knows only the second one
+    for path in ("alive", "data") if old else ("alive",):
         try:
             r = urllib.request.Request(f"http://127.0.0.1:{int(k['port'])}/{path}", headers={"X-Key": k["key"]})
-            return k if urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=20).read()[:1] == b"{" else None
+            return k if urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=20).read()[:1] == b"{" and (path == "data" or not old) else None
         except urllib.error.HTTPError as e:
             if e.code != 404: return None
         except (OSError, KeyError, TypeError, ValueError, AttributeError, http.client.HTTPException): return None
+
+
+def end_old(note):
+    """After an update the server of the old program still runs. It gives the new pages to the window and does not know their buttons, and a second server beside it would make the same videos. So it ends here: it writes its line down, and the new one goes on with it. False: it does not end."""
+    k = alive(note, old=True)
+    if not k: return None
+    def out(*cmd):
+        try: return subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.splitlines()
+        except (OSError, subprocess.SubprocessError): return []
+    rows = {int(r.split(None, 1)[0]): r for r in out("ps", "-axww", "-o", "pid=", "-o", "command=") if r.strip()}; here = {f"{h}/app.py" for h in (meme.HERE, meme.HERE.resolve())}
+    door = {int(x) for x in out("/usr/sbin/lsof" if Path("/usr/sbin/lsof").exists() else "lsof", "-t", "-nP", f"-iTCP:{int(k['port'])}", "-sTCP:LISTEN") if x.strip().isdigit()}      # who has its address, however it was started
+    pids = [p for p, r in rows.items() if p not in (os.getpid(), os.getppid()) and re.search(r"app\.py.* --(serve|no-open)\b", r) and (p in door or any(h in r for h in here))]
+    for sig, wait in ((signal.SIGTERM, 40), (signal.SIGKILL, 5)) if pids else ():
+        for p in pids:
+            try: os.kill(p, sig)
+            except OSError: pass
+        end = time.monotonic()+wait
+        while time.monotonic() < end:
+            if not any(up(p) for p in pids): log("The server of the program before the update ended"); return k
+            time.sleep(.2)
+    return False
+
+
+def up(pid):
+    """Is this process still there? One that ended and that nobody has asked about yet counts as gone."""
+    try: s = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True, timeout=20).stdout.strip(); return bool(s) and s[0] != "Z"
+    except (OSError, subprocess.SubprocessError): return False
+
+
+def renew():
+    """The install command asks this: an old server makes room for the new one, and an open window goes on."""
+    note = meme.HERE/"work/app.json"
+    if k := alive(note, old=True): serve(k["port"])
 
 
 def hold(tries=20):
@@ -1372,7 +1405,9 @@ if __name__ == "__main__":
             webbrowser.open(url)              # an open page keeps the server awake
         sys.exit()
     mine = hold()                             # never two servers: both would make the same films
-    if not mine or alive(note):
+    old = mine and end_old(note)
+    if old: o.port = int(old["port"])         # the open window goes on at the same address
+    if not mine or old is False or alive(note):
         log("Channel Studio is already running."); sys.exit(1)
     s, first = None, o.port
     while not s:

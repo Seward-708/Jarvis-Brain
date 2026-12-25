@@ -239,6 +239,19 @@ def reasons():
 
 
 def kill_error():
+    # after an update the server of the old program still runs: it knows neither /alive nor the lock, and it gives the new pages to the window
+    OLD = """import http.server, json, os, signal, sys
+class H(http.server.BaseHTTPRequestHandler):
+    log_message = lambda *a: None
+    def do_GET(self): good = self.path == "/data" and self.headers.get("X-Key") == "k"*32; b = b'{"now": 1}' if good else b"no"; self.send_response(200 if good else 404); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+s = http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port")+1])), H); json.dump({"port": s.server_port, "key": "k"*32}, open("work/app.json", "w"))
+def off(*a): os.unlink("work/app.json"); open("work/line.json", "w").write(json.dumps([{"lane": "make", "channel": "history", "label": "Film number 1", "cmd": ["story.py", "finish", "film-1"], "about": "film-1", "pid": None}])); os._exit(0)
+signal.signal(signal.SIGTERM, off); s.serve_forever()
+"""
+    for how in ("the window", "the install command"):
+        b = Box("old"+how[4:7]); new = (b.s/"app.py").read_text(); (b.s/"app.py").write_text(OLD); old = subprocess.Popen([PY, "-B", str(b.s/"app.py"), "--serve", "--port", str(b.port)], cwd=b.s, env=b.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); until(lambda: (b.work/"app.json").exists()); time.sleep(.3); (b.s/"app.py").write_text(new)
+        w = b.run("--browser") if how == "the window" else subprocess.Popen([PY, "-B", "-c", "import app; app.renew()"], cwd=b.s, env=b.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); gone = until(lambda: old.poll() is not None, 30); up = until(b.ready, 30); again = until(lambda: b.made(), 20)
+        ok(f"{how} after an update: the old server ends, one new one goes on at the same address and with the line", gone and up and len(b.servers()) == 1 and json.loads((b.work/"app.json").read_text())["port"] == b.port and again == ["film-1"], (gone, bool(up), again, b.log()[-500:])); (b.act/"closed").touch(); [os.kill(p, signal.SIGTERM) for p in b.servers()]; w.poll() is None and (print("window", subprocess.run(["ps", "-o", "pid,etime,stat,args", "-p", str(w.pid)], capture_output=True, text=True).stdout, b.log()[-900:]), w.kill()); old.poll() is None and old.kill()
     b = Box("perm", LAME="kill"); b.start(); b.ask("film-0"); j = b.row("film-0", "working"); a = b.do("stop", job=j["id"]); c = b.end(); ok("macOS does not let the app stop a job that has just ended: Stop answers well, and the end is clean", a["ok"] and c == 0 and not (b.work/"app.json").exists() and "Traceback" not in b.log(), (a, c, b.log()[-300:]))
 
 
@@ -285,7 +298,7 @@ def broken():
     b = Box("broken", pace=".02"); repo(b); b.start(); b.ask(*FILMS); g = b.s/"growth.py"; was = g.read_text(); g.write_text(was+"\ndef half(:\n"); said = until(lambda: re.search(TIME+".*new program", b.log()), 12); b.says("film-0", "done"); on = until(lambda: b.running("film-1"), 8)
     ok("a new program that does not start: the old one goes on with the line, and the log says why", said and on and isinstance(b.get("/data"), dict) and b.srv[-1].poll() is None and "SyntaxError" in b.log(), (bool(said), on, b.log()[-300:]))
     a = b.do("update"); ok("and the button says it too", not a["ok"] and "does not start on this Mac" in a["why"], a); (b.s/"app.py").write_text((b.s/"app.py").read_text().replace('"hermes": HERMES["state"]', '"hermes": "v3"', 1)); g.write_text(was+"\n"); until(lambda: "A new program is here" in b.log(), 12); b.says("film-1", "done")
-    ok("repaired: then it runs", until(lambda: b.get("/data")["hermes"] == "v3", 12) and until(lambda: b.running("film-2"), 8) and b.made() == [*FILMS], (b.made(), b.log()[-300:]))
+    ok("repaired: then it runs", until(lambda: b.get("/data")["hermes"] == "v3", 12) and until(lambda: b.running("film-2") and b.made() == [*FILMS], 8), (b.made(), b.log()[-300:]))
 
 
 def stuck():

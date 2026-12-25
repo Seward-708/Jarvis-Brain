@@ -20,6 +20,8 @@ print(os.path.expanduser(c["python"]) if c.get("python") else ltx if os.path.exi
 [ -x .app-venv/bin/python ] || "$PY" -m venv .app-venv
 .app-venv/bin/python -m pip install -q --disable-pip-version-check pywebview pillow
 .app-venv/bin/python -c 'import app' || { echo "STOP: the app does not start. Send Claude the lines above."; exit 1; }
+# After an update the server of the old program ends here, and the new one goes on with its line. What is finished stays.
+.app-venv/bin/python -c 'import app; app.renew()' || true
 .app-venv/bin/python make_app.py "${1:-$HOME/Applications}"
 .app-venv/bin/python meme.py doctor || echo "The app is installed, but fix the lines that say FIX before you make videos."
 # The assistant (Hermes) learns about this studio, and stays on so the app and Telegram can reach it.
