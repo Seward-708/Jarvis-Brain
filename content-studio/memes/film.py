@@ -68,7 +68,7 @@ WRONG = (TypeError, KeyError, ValueError, AttributeError, IndexError, ZeroDivisi
 # The kind of every value that the drawing reads. n number, N more than 0, 1 to 2000 whole ones: i, c a CUE, s a word, t words or a number, 2 and 3 lists of so many numbers, h a hole, p a place, d a place or "down", o one or some words,
 # P2 and P3 a list of such points, T the points of a tube, l a list of numbers; [x] a list of these things, {x} one of them.
 KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
-    "shot": "heads:[head] note:t pause:n slip:c", "head": "text:t at:c until:c tone:s loud:t", "spark": "on:p at:c for:N r:N", "lamp": "at:c for:N to:n",
+    "shot": "heads:[head] note:t pause:n slip:c wait:n hold:[hush]", "hush": "before:s for:N", "head": "text:t at:c until:c tone:s loud:t", "spark": "on:p at:c for:N r:N", "lamp": "at:c for:N to:n",
     "scene": "parts:[part] moves:[move] camera:[eye] rays:[ray] labels:[label] dims:[dim] sparks:[spark] lamps:[lamp] floor:n light:3 drift:n sky:s look:s ground:s far:s clouds:n focus:n dust:n wall:n grain:n photo:{photo}",
     "part": "id:s shape:s mat:s in:s with:s pos:3 turn:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n turns:n wall:n waves:n ripples:n span:2 off:2 band:2 sweep:2 paint:s pitch:N head:s profile:P2 pts:T copies:{copies} through:s open:o wear:s skin:s pose:s hair:s tone:s hat:s side:s right:p left:p look:p",
     "copies": "n:i step:3 around:n start:n", "eye": "eye:3 look:3 lens:N at:c for:n",
@@ -77,10 +77,10 @@ KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
     "photo": "img:s then:s at:c until:c view:{seen} moves:[seen] marks:[ring] wipe:{wipe} blur:{blur}", "seen": "at:c for:n x:n y:n w:N turn:n", "ring": "at:c until:c x:n y:n r:N text:t dx:n dy:n tone:s", "wipe": "at:c for:N", "blur": "at:c for:N px:n",
     "share": "n:i whole:t big:t small:t cut:c lit:c cutFor:N skin:s", "sizes": "title:t items:[size]", "size": "name:t value:n label:t at:c for:N tone:s", "graph": "title:t x:{axis} y:{axis} lines:[curve]", "axis": "name:t range:2 ticks:l", "curve": "name:t pts:P2 at:c for:N dy:n tone:s",
     "time": "title:t from:n to:n events:[event]", "event": "when:n label:t text:t at:c until:c tone:s", "list": "title:t items:[item]", "item": "text:t at:c mark:c tone:s", "number": "value:n from:n decimals:n unit:t before:t text:t at:c for:N textAt:c tone:s", "quote": "text:s who:t", "stripes": "disks:[disk]", "disk": "name:t says:t bend:n bendAt:c at:c aside:c tone:s",
-    "stage": "place:s sky:s look:s fold:{fold} cast:[one] props:[prop] acts:[act] bubbles:[bubble] labels:[label] camera:[seen]", "one": "id:s who:s x:n y:n n:i spread:n size:N wear:s face:s arm:s hold:s carry:s look:s color:s hair:s on:s", "prop": "id:s what:s x:n y:n size:N n:i rows:i turn:n text:t look:s on:s driver:s spread:n from:n until:c",
+    "stage": "place:s sky:s look:s fold:{fold} cast:[one] props:[prop] acts:[act] bubbles:[bubble] labels:[label] camera:[seen]", "one": "id:s who:s x:n y:n n:i spread:n size:N wear:s face:s arm:s hold:s carry:s look:s color:s hair:s on:s", "prop": "id:s what:s x:n y:n size:N n:i rows:i turn:n text:t look:s on:s driver:s spread:n from:c until:c",
     "act": "who:s at:c do:s to:n y:n size:N for:n face:s arm:s look:s hold:s carry:s over:n wear:s from:s along:n show:n up:n spin:n tilt:n", "fold": "at:c until:c", "bubble": "who:s text:t at:c until:c",
     "map": "view:{globe} moves:[globe] lines:[way] areas:[way] spots:[spot] walker:{walker}", "globe": "at:c for:N lon:n lat:n span:N", "way": "pts:P2 at:c until:c for:N tone:s kind:s", "spot": "lon:n lat:n text:t at:c until:c dx:n dy:n tone:s", "walker": "pts:P2 at:c for:N size:N wear:s face:s show:n"}.items()}
-MUST = {"size": "name value label", "item": "text", "globe_": "lon lat span", "axis": "name range", "walker": "pts at"}      # without these the picture says nothing
+MUST = {"hush": "before for", "size": "name value label", "item": "text", "globe_": "lon lat span", "axis": "name range", "walker": "pts at"}      # without these the picture says nothing
 
 
 def is_film(m):
@@ -108,7 +108,7 @@ def each_cue(x):
     """Every place in a picture that waits for a word."""
     if isinstance(x, dict):
         for k, v in x.items():
-            if k in CUES and isinstance(v, (str, int, float)) and not isinstance(v, bool): yield x, k
+            if (k in CUES or k == "from" and "what" in x) and isinstance(v, (str, int, float)) and not isinstance(v, bool): yield x, k
             else: yield from each_cue(v)
     elif isinstance(x, list):
         for v in x: yield from each_cue(v)
@@ -270,6 +270,11 @@ def check_shot(m, s, n_src):
     bad += kinds(s, "shot")+kinds(q, q["type"], "the picture")+([] if q["type"] != "map" or not isinstance(q["view"], dict) else [f"the view needs {k}" for k in MUST["globe_"].split() if k not in q["view"]])
     if bad: return bad
     text = " ".join(flat(say))
+    if not 0 <= s.get("wait", 0) <= 8: bad.append("wait is the time before he speaks: 0 to 8 seconds")
+    for h in s.get("hold") or []:
+        t = " ".join(flat(h["before"]))
+        if not t or f" {t} " not in f" {text} " or f"{text} ".startswith(t+" "): bad.append(f"hold: \"{h['before']}\" must be spoken in this shot, after other words. A silence before the first word is \"wait\"")
+        if h["for"] > 5: bad.append("hold: a silence is at most 5 seconds long")
     for x, k in each_cue([q, s.get("heads") or [], [{"at": s["slip"]}] if "slip" in s else []]):
         if isinstance(x[k], str) and f" {' '.join(flat(cue_words(x[k])[0]))} " not in f" {text} ": bad.append(f"it waits for the words '{x[k]}', but the voice never says them")
     if q["type"] == "stage": bad += check_stage(q, m.get("look") or "")
@@ -663,6 +668,18 @@ def when(v, words, total):
     raise Broken(f"the voice never says '{t}'")
 
 
+def held(s, v):
+    """A longer silence before one word, for a joke: "hold": [{"before": "birds", "for": 1.1}] lets him be silent for 1.1 seconds before he says birds. Gives the line with its new times, and where its sound is cut: from, to, seconds more."""
+    w, more, cuts = [list(x) for x in v["words"]], 0.0, []
+    have = [(z, k) for k, x in enumerate(w) for z in flat(x[0])]
+    for h in s.get("hold") or []:
+        want = flat(h["before"]); n = next((have[k][1] for k in range(len(have)-len(want)+1) if [z for z, _ in have[k:k+len(want)]] == want), None)
+        if not n: raise Broken(f"the voice never says '{h['before']}' after another word, so there is no place for the silence")
+        a, b = v["words"][n-1][2], v["words"][n][1]; x = max(0.0, float(h["for"])-max(0.0, b-a))
+        if x > .02: cuts.append([round(max(v["words"][n-1][1], min(a, b)-.04), 3), round(max(a, b)+.02, 3), round(x, 3)]); w[n:] = [[z, c+x, d+x] for z, c, d in w[n:]]; more += x
+    return {**v, "words": w, "dur": v["dur"]+more}, sorted(cuts)
+
+
 def after_him(q):
     """When he runs from a goose, the goose runs after him. Nobody has to write that."""
     acts = q.get("acts") or []
@@ -697,7 +714,7 @@ def timed(i, m, say, at):
     out, t = [], 0.0
     rec, every = voice(i, m, say), shots(m)
     for n, ((c, s), (wav, v)) in enumerate(zip(every, rec)):
-        at[0], begins, s = n+1, s is c["shots"][0], bare(s); lead = .45 if n == 0 else .3
+        at[0], begins, s = n+1, s is c["shots"][0], bare(s); lead, (v, cuts) = float(s.get("wait", .45 if n == 0 else .3)), held(s, v)      # wait: so many seconds of picture before he speaks
         words = [[w, a+lead, b+lead] for w, a, b in v["words"]]
         dur = round((lead+v["dur"]+float(s.get("pause", .45))+(.9 if n == len(every)-1 else 0))*FPS)/FPS
         q, heads = copy.deepcopy(s["show"]), copy.deepcopy(s.get("heads") or [])
@@ -722,7 +739,7 @@ def timed(i, m, say, at):
             a, w = flat(q["text"]), [(z, x[1]) for x in words for z in flat(x[0])]; q["words"] = [next((b for z, b in w[k:] if z == y), .3+k*.25) for k, y in enumerate(a)] if len(a) == len(q["text"].split()) else []
         note = s.get("note") or (SCALED if q["type"] == "scene" else "Image: "+m["pictures"][q["img"]]["credit"] if q["type"] == "photo" else "")
         out.append({"n": n+1, "at": round(t, 4), "dur": dur, "say": s["say"], "words": words, "wav": str(wav), "lead": lead, "show": q, "heads": heads, "note": note, "first": n == 0, "last": n == len(every)-1,
-                    "chapter": c["title"] if begins and n else "", "mood": c.get("mood", "calm"), **slip})
+                    "chapter": c["title"] if begins and n else "", "mood": c.get("mood", "calm"), **({"cuts": cuts} if cuts else {}), **slip})
         t += dur
     return paint(out)
 
@@ -1102,7 +1119,7 @@ def sound(i, plan_, out):
     d = meme.WORK/i; dur = plan_[-1]["at"]+plan_[-1]["dur"]
     moods = [[s["at"], s["mood"]] for k, s in enumerate(plan_) if not k or s["mood"] != plan_[k-1]["mood"]]
     j, raw = d/f"_{out.stem}.json", d/f"_{out.stem}_raw.wav"
-    j.write_text(json.dumps({"dur": dur, "key": brand().get("key", 0), "cartoon": bool(brand().get("cartoon")), "honk": geese(), "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"]} for s in plan_ if s["wav"]], "cues": cues(plan_), "moods": moods, "hush": [[s["at"], s["at"]+s["dur"]] for s in plan_ if s["show"]["type"] == "opening"]}))
+    j.write_text(json.dumps({"dur": dur, "key": brand().get("key", 0), "cartoon": bool(brand().get("cartoon")), "honk": geese(), "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"], "cuts": s.get("cuts") or []} for s in plan_ if s["wav"]], "cues": cues(plan_), "moods": moods, "hush": [[s["at"], s["at"]+s["dur"]] for s in plan_ if s["show"]["type"] == "opening"]}))
     r = subprocess.run([py(), str(KIT/"sound.py"), str(j), str(raw)], capture_output=True, text=True, timeout=1800)
     if r.returncode: raise RuntimeError("the sound failed: "+r.stderr.strip()[-300:])
     loud = lambda f: float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr)[-1])

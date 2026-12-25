@@ -199,7 +199,8 @@ function state(c, t) {
     const u = t - a.at; if (u < 0) break; if (a.wear) s.wear = a.wear; if (a.sketch !== undefined) s.sketch = a.sketch;
     if (a.do === "peek") {                                                       // he looks in from a side of the picture, and that side is his floor. show: how much of him one sees, counted from the top of his head in his own units (230 his hat, 330 his eyes, 560 his chest); 0 and he is gone
       const was = s.peek || { show: 0 }, from = a.from || was.from || "bottom", start = from === was.from ? was.show : 0, to = a.show ?? 560, len = a.for ?? (to > start ? .34 : .17), k = clamp(u / len), e = to > start && !a.slow ? 1 + 2.3 * (k - 1) ** 3 + 1.3 * (k - 1) ** 2 : to > start ? io(k) : k * k;
-      s.peek = { from, along: a.along ?? (from === was.from ? was.along : undefined) ?? .5, show: mix(start, to, e), tilt: (a.tilt || 0) * io(k) }; s.awake = u < .5; s.dir = a.look ? s.dir : s.dir; continue;
+      s.peek = { from, along: a.along ?? (from === was.from ? was.along : undefined) ?? .5, show: mix(start, to, e), tilt: (a.tilt || 0) * io(k) }; s.awake = u < .5;
+      if (a.look) s.dir = a.look === "left" ? -1 : 1; if (a.face) { s.face = a.face; s.faceAt = a.at; } if (a.arm) { s.armWas = s.arm; s.arm = a.arm; s.armAt = a.at; } if ("carry" in a) s.carry = a.carry; if (a.hold !== undefined) s.hold = a.hold; continue;
     }
     if (a.look) s.dir = a.look === "left" ? -1 : 1;
     const hard = a.do === "jump" || a.do === "flee", late = a.do === "jump" && u < JUMP[0][0] - 1e-3;
@@ -211,7 +212,7 @@ function state(c, t) {
       const flee = a.do === "flee", gone = flee || a.do === "chase", back = flee ? 70 : 0, to = a.to ?? (gone ? (s.dir > 0 === flee ? -.35 : 1.35) : s.x), dist = to - s.x, px = Math.abs(dist) * W / U(), wait = flee ? SPOT : 0, len = gone ? until((px + back) / FAST[a.do]) : a.for ?? Math.max(.4, Math.abs(dist) / FAST[a.do]); s.dir = Math.sign(dist) || s.dir; s.y = s.shake = 0; s.fat = s.long = 1;
       const v = Math.max(0, u - wait), k = clamp(v / len), e = gone ? (Math.min(away(v) * FAST[a.do], px + back) - back * io(u / wait || 1)) / (px || 1) : a.do === "run" ? k : clamp(k * 1.06 - .03);
       if (u < wait + len) { s.go = a.do === "walk" ? "walk" : a.do === "sneak" ? "sneak" : "run"; s.ph = s.go === "run" && c.who !== "emu" ? (1 + Math.floor(nth(u) * (gone ? 1 : clamp(px / 330 / len / 3, .6, 1)))) * PI / 2 : strides(flee ? Math.min(u, wait) : 0) + Math.max(0, e * px + (u < wait ? 0 : back)) / ({ walk: 170, sneak: 150 }[s.go] || 330) * 2 * PI; if (s.go === "run") s.lean = .1; if (flee) { s.lean = u < wait ? -.1 : .22; s.face = a.face || "scream"; s.faceAt = s.armAt = -9; s.arm = "up"; s.awake = true; } }
-      s.x += dist * e; if (gone && k >= 1) s.o = 0; if (u < wait + len) break; continue;
+      s.x += dist * e; if (a.y !== undefined) s.deep = mix(s.deep ?? (c.y || 0), a.y, e); if (gone && k >= 1) s.o = 0;      // y: he goes farther away, or comes nearer if (u < wait + len) break; continue;
     }
     if (a.do === "jump") { const j = JUMP.find(j => u < j[0] - 1e-3); s.awake = u < 1.2; if (j) [, s.fat, s.long, s.y] = j; else if (u < 1.8 && /scared|scream/.test(s.face)) s.shake = 1; }
     if (a.do === "dive") {                                                       // he throws himself forward and lands on his belly, his face up. "to" is the place of his chest; before the act begins he already flies when "at" is less than 0
@@ -492,7 +493,7 @@ function mark(x, y, dx, dy, s, col, t, a, b) {                                  
 // --- who stands where, without drawing it. The cameraman and the words need it before anything is drawn ---
 function spot(c, s, i, t) {                                                      // the middle of a person, the ground under him, and his size
   const n = c.n || 1, back = n > 1 ? i % 3 : 0, k = U() * (c.size || 1) * (1 - back * .1) * (c.back ? .72 : 1), G = GY(); if (c.base) { const q = upon(c, i, t); return { k, X: q.X, y0: q.Y, o: q.o }; }
-  return { k, X: inside(s, (s.x + (n > 1 ? (i / (n - 1) - .5) * (c.spread || .5) : 0)) * W, k, t), y0: Math.max(G - 22 * S, G + (n > 1 ? 16 : 0) * S - back * 19 * S - (c.back ? 22 : 0) * S) - (c.y || 0) * H, o: 1 };
+  return { k, X: inside(s, (s.x + (n > 1 ? (i / (n - 1) - .5) * (c.spread || .5) : 0)) * W, k, t), y0: Math.max(G - 22 * S, G + (n > 1 ? 16 : 0) * S - back * 19 * S - (c.back ? 22 : 0) * S) - (s.deep ?? (c.y || 0)) * H, o: 1 };
 }
 const waits = (c, s, X, k) => { const r = (FACE[c.who]?.[2] || 245) * k; return !c.base && !s.flat && s.go === "stand" && (X + r < 6 * S || X - r > W - 6 * S); };      // he stands outside, before he comes in
 const mid = c => Math.round(((c.n || 1) - 1) / 2);                               // a label of a crowd points at the one in its middle
