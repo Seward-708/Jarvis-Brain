@@ -85,6 +85,7 @@ def quick(thought, say=print):
     global QUICK
     QUICK = True
     try: x = think(thought, 1, say, mine=True, keep=False)[0]
+    except brain.Tired: raise                                # the plan is used up, that says nothing about the idea
     except (RuntimeError, IndexError): raise RuntimeError("I found no true story with good sources for this idea. Write it in another way, or name the thing, the place or the year") from None
     i = brain.accept(x, liked=False); save(i, {**meme.load(i), "quick": True}); return i
 

@@ -122,7 +122,7 @@ print("OUT "+json.dumps({"made": made, "queue": meme.ids(), "approved": [i for i
     ok("it approves nothing, and does not call its own choice the owner's taste", a.get("approved") == [] and a["liked"] == [] and any("Yes or no?" in x for x in a["told"]), a)
     ok("it looks only for as many ideas as it needs", a.get("wishes") <= 6 and "How" in a["wish"][0]+"How" and "questions" in a["wish"][0], a)
     b = drive("team", "springs"); ok("a channel of one minute videos fills its dates, and only as a Short", len(b.get("made", [])) == 4 and b["left"] == [] and b["quick"] == [] and b["places"] == ["youtube", "tiktok"], b)
-    c = drive("weak"); ok("after two weak videos it waits for the owner instead of trying for ever", len(c.get("made", [])) == 2, c)
+    c = drive("weak"); ok("two weak videos go on by themselves twice, then it waits for the owner instead of trying for ever", len(set(c.get("made", []))) == 2 and len(c["made"]) == 6, c)
     c = drive("owner"); ok("the owner can take the choice back", c.get("made") == [] and len(c["ideas"]) >= 3, c); company.SET.unlink()
     # add and edit
     import brands; real_draw, drawn = brands.draw, []; brands.draw = drawn.append

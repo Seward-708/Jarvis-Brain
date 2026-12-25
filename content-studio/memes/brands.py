@@ -234,7 +234,8 @@ def plan(about, form, say=print):
 if __name__ == "__main__":
     a = sys.argv[1:]
     try:
-        if a[:2] in (["plan", "--format"],) and len(a) == 5 and a[3] == "--": plan(a[4], a[2], lambda t: print(t, flush=True))
+        if a[:2] in (["plan", "--format"],) and len(a) == 5 and a[3] == "--": import signal, story; signal.signal(signal.SIGTERM, story.stop); say = lambda t: print(t, flush=True); story.patient(lambda: plan(a[4], a[2], say), say)      # the owner asked once: it waits when Claude can not answer now
         elif a[:1] == ["draw"] and len(a) == 2: draw(a[1])
         else: print(__doc__)
+    except KeyboardInterrupt: import story; story.stopped()
     except (RuntimeError, ValueError, subprocess.SubprocessError) as e: meme.die(str(e))

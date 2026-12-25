@@ -30,16 +30,18 @@ def write_picked(say):
     """What the owner picked. A full story goes to the videos to make; a rough thought becomes a story for the owner to read first."""
     if not PICKED.exists():
         return
-    left = []
-    for x in json.loads(PICKED.read_text()):
+    left, todo = [], json.loads(PICKED.read_text())
+    for k, x in enumerate(todo):
         try:
             if meme.whole(x):
                 say(f"To make: {brain.accept(x)}")
             else:
                 brain.complete(f"{x['caption']}. {x.get('action', '')}", say)
+        except brain.Tired:                      # Claude gives no answer now: this one and the others stay for later
+            brain.write(PICKED, left+todo[k:]); raise
         except Exception as e:
             left.append(x); say(f"Could not write '{x['caption']}': {e}")
-    PICKED.write_text(json.dumps(left, ensure_ascii=False)) if left else PICKED.unlink()
+    brain.write(PICKED, left) if left else PICKED.unlink()
 
 
 def new_ideas(c, say):
@@ -146,7 +148,8 @@ def one():
     c, lines, end = cfg(), [], time.time()+cfg()["hours"]*3600
     def say(t):
         lines.append(f"{datetime.datetime.now():%H:%M} {t}"); print(lines[-1], flush=True)
-    write_picked(say)
+    try: write_picked(say)
+    except brain.Tired as e: say(f"{e}. What you picked stays for the next night.")
     room = MAX_WAITING-len(by("waiting"))
     if room <= 0:
         say(f"{MAX_WAITING-room} videos already wait for your answer, so nothing new was made.")
@@ -158,6 +161,8 @@ def one():
             try:
                 if not story.make(i, c["takes"], end, say) and time.time() < end:
                     (WORK/i/"needs-you").touch()
+            except (brain.Tired, meme.Later) as e:       # nothing is wrong with the video, and the next one would fail too
+                say(f"{i} is not finished: {e}. It goes on the next night."); break
             except Exception as e:
                 say(f"{i} FAILED: {e}")
         if not todo:
@@ -174,7 +179,21 @@ def ctl(*a):
     return subprocess.run(["launchctl", *a], capture_output=True, text=True)
 
 
+def elsewhere(plist, name, label=""):
+    """The folder of another copy of this program that this Mac starts under the same name, or None. The start file says it. With a label the Mac itself is asked too: a copy with another home folder does not see the file.
+    A copy that is not there any more does not count."""
+    try: said = "\n".join(plistlib.loads(plist.read_bytes())["ProgramArguments"])
+    except Exception: said = ""
+    if label and shutil.which("launchctl"): said += "\n"+ctl("print", f"gui/{os.getuid()}/{label}").stdout
+    return next((d for d in re.findall(rf"^\s*(/.*)/{re.escape(name)}\s*$", said, re.M) if Path(d).resolve() != HERE.resolve() and (Path(d)/name).exists()), None)
+
+
+def only_mine(plist, name, label, what):
+    if elsewhere(plist, name, label): meme.die(f"{what} belongs to another copy of Channel Studio. Open that one to switch it on or off.")
+
+
 def off(quiet=False):
+    only_mine(PLIST, "auto.py", LABEL, "The night job")
     ctl("bootout", f"gui/{os.getuid()}/{LABEL}")
     PLIST.unlink(missing_ok=True)
     if not quiet:
@@ -184,6 +203,7 @@ def off(quiet=False):
 def on():
     if not shutil.which("launchctl"):
         meme.die("this only works on a Mac")
+    only_mine(PLIST, "auto.py", LABEL, "The night job")
     c = cfg()
     try:
         t = datetime.datetime.strptime(c["start"], "%H:%M")

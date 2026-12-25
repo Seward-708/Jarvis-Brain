@@ -705,6 +705,7 @@ def talk(n, say):
         if time.time()-c["read"] > LOOK: fetch(n)
         if time.time() > c.get("later", 0): fresh = write(n)
     except (Refused, Unsure) as e: why = str(e)
+    except brain.Tired as e: later = time.time()+brain.nap(e, 3600)      # Claude gives no answer now. Nothing is wrong with the comments, they are answered later
     except Exception as e: why, later = f"The team could not write replies: {str(e)[:200] or type(e).__name__}", time.time()+2*3600; print(f"{n}: {type(e).__name__}: {e}", flush=True)
     if why != c.get("why", "") or later: keep(n, lambda c: c.update(why=why, **({"later": later} if later else {})))
     if fresh: say(f"{fresh} {'reply waits' if fresh == 1 else 'replies wait'} for your yes on {channels.info(n)['name']}.")
