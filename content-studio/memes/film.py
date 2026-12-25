@@ -52,7 +52,7 @@ for k, v in {"place": "field", "who": "emu", "wear": "digger farmer", "arm": "ai
              "what": "wheat bush post fence gun truck train newspaper suitcase medal feather pond puff bang"}.items(): STAGE[k] += v.split()
 for k, v in {"what": "walnut nuts apple opensack wagon gate pistol", "hold": "sword pistol", "do": "dive", "prop_do": "roll"}.items(): STAGE[k] += v.split()      # a farmer's cart at the gate of an old city
 for k, v in {"place": "page", "wear": "bare blind north morion pensioner peg waiter shaved bald thief robber", "what": "helmet woodleg stache tray cafe wicket bat splash", "hold": "bat", "do": "peek", "prop_do": "fly turn gone"}.items(): STAGE[k] += v.split()      # who looks in from a side of the picture, and an empty page on which a place unfolds
-SIDES = ("left", "top", "right", "bottom")      # from where somebody can peek
+PEEKS = ("left", "top", "right", "bottom")      # from where somebody can look in
 STAGE_LOOKS = ("bright", "painted", "paper")      # stronger pictures of the same stage. Without a look every film stays as it was
 
 
@@ -411,7 +411,7 @@ def check_stage(q, look=""):
         if a.get("do") and a["do"] not in do: bad.append(f"{a['who']} cannot {a['do']}; it can: {', '.join(do)}")
         if a.get("do") == "peek":
             if look not in STAGE_LOOKS: bad.append(f"{a['who']}: only a film with a look can peek")
-            if a.get("from", "bottom") not in SIDES: bad.append(f"{a['who']}: from must be one of: {', '.join(SIDES)}")
+            if a.get("from", "bottom") not in PEEKS: bad.append(f"{a['who']}: from must be one of: {', '.join(PEEKS)}")
             if not 0 <= a.get("along", .5) <= 1 or not 0 <= a.get("show", 560) <= 1000: bad.append(f"{a['who']}: along goes from 0 to 1, and show from 0 (out of the picture) to 1000")
         if a.get("do") == "chase" and ids[a["who"]] == "cast" and next(c for c in q["cast"] if c.get("id") == a["who"]).get("who") != "goose": bad.append(f"{a['who']} cannot chase; only the goose does")
         if a.get("do") in ("walk", "run", "sneak", "ride", "move") and "to" not in a and "y" not in a: bad.append(f"{a['who']}: {a['do']} needs to")
