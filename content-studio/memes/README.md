@@ -16,6 +16,9 @@ Type one sentence, for example "the cat is a doctor and does not listen", and pr
 4. The finished video shows up. **You** press Yes, or say what is wrong and press "Send to the team". After your Yes it goes to YouTube and TikTok on its day in the plan, or now.
 
 If something breaks: open Settings, press "Copy the problem for Claude", and paste it into the chat. "Newest version" on the old pages (the link is in Settings) updates the app.
+
+Before an update by hand: copy the whole folder to another place (on a Mac: `cp -Rc content-studio content-studio-before`), and never start the app from that copy. Lay the new files over the old ones and delete nothing. In a half-made film whose pictures you repaired by hand, write `"approved": true` into its plan (`queue/ID.json`), so the Checker does not have them drawn again.
+To go back: lay only the old program files over the folder and keep the current `channels/`, `work/` and `ready-to-post/`. The old copies of these folders do not know what is online already, and a video could go out twice.
 The old pages show the studio behind it: read and edit scripts, choose clips, enter views, channels, night job.
 
 Closing the window does not stop the work.

@@ -432,6 +432,18 @@ for x in q["lines"]:
         ok("a wrong name in the yes is refused", fails(meme.approve, "bolt", "approve other"))
         meme.approve("bolt", "approve bolt"); meme.pack("bolt"); names = {f.name for f in (meme.READY/"bolt").iterdir()}
         ok("after the yes everything for the upload is in one folder", {"bolt.mp4", "bolt-short.mp4", "thumbnail.jpg", "subtitles.srt", "text-to-paste.txt"} <= names, names)
+        # a video of one minute is drawn upright only. The owner must be able to say yes to it, and to an older one that is still wide
+        tall, wide = T/"tall.mp4", T/"wide.mp4"; shutil.copy(d/"short.mp4", tall); shutil.copy(d/"final.mp4", wide)
+        real = {k: getattr(film, k) for k in ("render", "pictures", "heard", "faults", "stills")}; drawn = []
+        def stand_in(i, p, size, out, say=print): drawn.append(size); shutil.copy(tall if size == film.TALL else wide, out); return {"voice_over_bed": 20, "pieces": set()}
+        film.render, film.pictures, film.heard, film.faults = stand_in, lambda *a: None, lambda *a: [], lambda *a: []; film.stills = lambda i, todo, *a, **k: [shutil.copy(d/"thumbnail.jpg", o) for _, _, o in todo] and []
+        try:
+            Q = {**F, "quick": True}; (meme.QUEUE/"minute.json").write_text(json.dumps(Q)); shutil.copytree(d, meme.WORK/"minute", ignore=shutil.ignore_patterns("approval.json", "final.mp4", "short.mp4", "print.json")); film.make("minute", quiet)
+            z = meme.probe(meme.WORK/"minute/final.mp4"); a = (drawn == [film.TALL], (z["w"], z["h"]), meme.technical("minute")); meme.approve("minute", "approve minute"); meme.pack("minute")
+            ok("a one minute video is drawn upright once, and the owner can say yes to it", a == (True, (1080, 1920), []) and meme.approved("minute") and {"minute.mp4", "minute-short.mp4"} <= {f.name for f in (meme.READY/"minute").iterdir()}, a)
+            shutil.copy(wide, meme.WORK/"minute/final.mp4"); n = meme.WORK/"minute/pick.json"; n.write_text(json.dumps({**json.loads(n.read_text()), "sizes": {f: (meme.WORK/"minute"/f).stat().st_size for f in ("final.mp4", "short.mp4")}})); ok("a one minute video from before the update, still wide, can get its yes too", meme.technical("minute") == [], meme.technical("minute"))
+            shutil.copy(tall, meme.WORK/"bolt/final.mp4"); x = meme.technical("bolt"); shutil.copy(wide, meme.WORK/"bolt/final.mp4"); ok("a long film that came out upright is still refused", any("wrong size 1080x1920" in y for y in x) and meme.technical("bolt") == [], x)
+        finally: [setattr(film, k, v) for k, v in real.items()]
         m = meme.load("bolt"); m["chapters"][0]["shots"][0]["say"] = "One big bolt was loose"; (meme.QUEUE/"bolt.json").write_text(json.dumps(m))
         ok("a changed script needs a new film and a new yes", not film.fresh("bolt") and not meme.approved("bolt"))
 finally:
