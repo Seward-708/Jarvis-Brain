@@ -134,6 +134,7 @@ for t, kind, d in P["cues"]:
     elif kind == "clack2": [bong(t+q, 900, .12) for q in (0, .11)]
     elif kind == "clack": clack(t)
     elif kind == "slip": clack(t, .22); almost(t, 1.6, 0, .03)
+    elif kind == "mend": clack(t, .24); almost(t, 1.6, 1, .03)      # it clicks back, and the two notes are one
     elif kind == "almost": almost(t, d)
     elif kind == "fit": clack(t, .2); almost(t, d, 1)
 ir = rng.standard_normal((2, int(1.6*SR)))*np.exp(-np.arange(int(1.6*SR))/SR*3.8)

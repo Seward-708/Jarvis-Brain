@@ -15,7 +15,7 @@ Never: victims as decoration, conspiracy, guesses told as facts, private people,
 
 **The shape.** The first chapter is one minute and gives the whole mystery with its answer in outline, so nobody feels cheated. Then 5 to 7 chapters. Each ends with a reason to stay. The last one gives the lesson in two sentences and names the next film.
 
-**Our sign.** The channel shows small mistakes, so the picture itself breaks: at "slip" its right half drops a little, with a sound. Use it exactly once in a film, in the first chapter, on the words that name the mistake. The opening after the first chapter and the closing are added by the program; never write them. Give "next" as the title of the next film, at most 70 letters.
+**Our sign.** The channel shows small mistakes, so the picture itself breaks: at "slip" its right half drops a little, with a sound. Use it exactly once in a film, in the first chapter, on the words that name the mistake. A later shot can have "mend": CUE instead: it is broken again from its beginning, and at that word it clicks back into place. Only on the words that say that all is well again. The opening after the first chapter and the closing are added by the program; never write them. Give "next" as the title of the next film, at most 70 letters.
 
 # How the pictures are written
 

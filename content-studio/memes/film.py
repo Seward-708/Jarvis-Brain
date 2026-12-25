@@ -72,7 +72,7 @@ WRONG = (TypeError, KeyError, ValueError, AttributeError, IndexError, ZeroDivisi
 # The kind of every value that the drawing reads. n number, N more than 0, 1 to 2000 whole ones: i, c a CUE, s a word, t words or a number, 2 and 3 lists of so many numbers, h a hole, p a place, d a place or "down", o one or some words,
 # P2 and P3 a list of such points, T the points of a tube, l a list of numbers; [x] a list of these things, {x} one of them.
 KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
-    "shot": "heads:[head] note:t pause:n slip:c wait:n hold:[hush]", "hush": "before:s for:N", "head": "text:t at:c until:c tone:s loud:t", "spark": "on:p at:c for:N r:N", "lamp": "at:c for:N to:n",
+    "shot": "heads:[head] note:t pause:n slip:c mend:c wait:n hold:[hush]", "hush": "before:s for:N", "head": "text:t at:c until:c tone:s loud:t", "spark": "on:p at:c for:N r:N", "lamp": "at:c for:N to:n",
     "scene": "parts:[part] moves:[move] camera:[eye] rays:[ray] labels:[label] dims:[dim] sparks:[spark] lamps:[lamp] floor:n light:3 drift:n sky:s look:s ground:s far:s clouds:n focus:n dust:n wall:n grain:n photo:{photo}",
     "part": "id:s shape:s mat:s in:s with:s pos:3 turn:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n turns:n wall:n waves:n ripples:n span:2 off:2 band:2 sweep:2 paint:s pitch:N head:s profile:P2 pts:T copies:{copies} through:s open:o wear:s skin:s pose:s hair:s tone:s hat:s hold:s spot:k side:s right:p left:p look:p",
     "raven": "id:s shape:s on:s in:s pos:3 turn:3 size:N scale:n fade:n look:p still:b head:3 wings:w beak:k eye:k back:k ruff:k crouch:k tail:n fan:k flap:n spot:k", "icepipe": "id:s shape:s in:s pos:3 turn:3 length:N thick:N scale:n fade:n seed:i grow:k cone:k bite:k coneAt:n marks:[mark]", "mark": "x:n a:n at:c hard:b",
@@ -241,6 +241,8 @@ def check_(m, facts):
         bad += [f"shot {n}: this film has the look {m['look']}. Take \"look\": \"{q['look']}\" away"+("; only \"macro\" may stand beside it" if m["look"] in LOOKS and q.get("type") == "scene" else "") for n, q in own if q["look"] != m["look"] and n not in near]
         if m["look"] != "macro" and len(near) > 2: bad += [f"shot {n}: macro is only for one or two special moments of a film, and shots {near[0]} and {near[1]} have it already. Take \"look\" away here" for n in near[2:]]
     if sum("slip" in s for _, s in shots(m)) > 1: bad.append("the picture may slip only once in a film, at the moment of the mistake")
+    broke = next((n for n, (_, s) in enumerate(shots(m), 1) if "slip" in s), 0); mends = [n for n, (_, s) in enumerate(shots(m), 1) if "mend" in s]
+    if mends and (len(mends) > 1 or not broke or mends[0] <= broke): bad.append("mend puts the picture back that slipped: only once, and in a shot after the slip")
     row, was = 0, ""
     for n, (_, s) in enumerate(shots(m), 1):
         s = bare(s)
@@ -282,7 +284,7 @@ def check_shot(m, s, n_src):
         t = " ".join(flat(h["before"]))
         if not t or f" {t} " not in f" {text} " or f"{text} ".startswith(t+" "): bad.append(f"hold: \"{h['before']}\" must be spoken in this shot, after other words. A silence before the first word is \"wait\"")
         if h["for"] > 5: bad.append("hold: a silence is at most 5 seconds long")
-    for x, k in each_cue([q, s.get("heads") or [], [{"at": s["slip"]}] if "slip" in s else []]):
+    for x, k in each_cue([q, s.get("heads") or [], [{"at": s[k]} for k in ("slip", "mend") if k in s]]):
         if isinstance(x[k], str) and f" {' '.join(flat(cue_words(x[k])[0]))} " not in f" {text} ": bad.append(f"it waits for the words '{x[k]}', but the voice never says them")
     if q["type"] == "stage": bad += check_stage(q, m.get("look") or "")
     if q["type"] == "map": bad += check_map(q)
@@ -347,7 +349,7 @@ def check_shot(m, s, n_src):
         if not isinstance(p, dict) or p.get("img") not in (m.get("pictures") or {}): bad.append(f"picture {p.get('img') if isinstance(p, dict) else p} is not in the list of pictures")
         elif "at" not in p: bad.append("a photo over a drawing needs the word at which it comes: at")
         elif any("at" not in x or "x" not in x or "y" not in x for x in [*(p.get("marks") or []), *(p.get("moves") or [])]): bad.append("marks and moves of a photo need at, x and y")
-        if "slip" in s: bad.append("the picture can not slip in a shot in which a photo goes over the drawing")
+        if "slip" in s or "mend" in s: bad.append("the picture can not slip in a shot in which a photo goes over the drawing")
     if q["type"] == "photo":
         for k in ("img", "then"):
             if q.get(k) and q[k] not in (m.get("pictures") or {}): bad.append(f"picture {q[k]} is not in the list of pictures")
@@ -797,7 +799,7 @@ def timed(i, m, say, at):
         if q["type"] == "scene" and q.get("photo"):
             q["photo"]["credit"] = "Image: "+m["pictures"][q["photo"]["img"]]["credit"]
             for x in q["photo"].get("moves") or []: x.setdefault("for", FOR["moves"]); x.setdefault("w", 1)
-        slip = {"slip": round(when(s["slip"], words, dur), 3)} if s.get("slip") is not None else {}
+        slip = {k: round(when(s[k], words, dur), 3) for k in ("slip", "mend") if s.get(k) is not None}
         if q["type"] == "quote":
             a, w = flat(q["text"]), [(z, x[1]) for x in words for z in flat(x[0])]; q["words"] = [next((b for z, b in w[k:] if z == y), .3+k*.25) for k, y in enumerate(a)] if len(a) == len(q["text"].split()) else []
         note = s.get("note") or (SCALED if q["type"] == "scene" else "Image: "+m["pictures"][q["img"]]["credit"] if q["type"] == "photo" else "")
@@ -1022,7 +1024,7 @@ def flat_(x):
 
 def look_of(sh):
     """Only what changes the picture. The same picture is never drawn twice."""
-    keep = {k: sh[k] for k in ("dur", "show", "heads", "note", "first", "last", "chapter", "subs", "thumb", "thumbTone", "slip", "colors") if k in sh}
+    keep = {k: sh[k] for k in ("dur", "show", "heads", "note", "first", "last", "chapter", "subs", "thumb", "thumbTone", "slip", "mend", "colors") if k in sh}
     return json.dumps(flat_(keep), sort_keys=True, ensure_ascii=False)
 
 
@@ -1130,6 +1132,7 @@ def cues(plan_):
         if k and not q.get("calm"): add(0, "push")
         if q.get("fold"): add(q["fold"].get("at", 0), "unfold", .5); add(q["fold"]["until"], "fold", .3) if q["fold"].get("until") else None
         if "slip" in sh: add(sh["slip"], "slip")
+        if "mend" in sh: add(.12, "slip"); add(sh["mend"], "mend")
         if q.get("sign") in OPEN and q["type"] == "opening": [add(*x) for x in OPEN[q["sign"]][1]]
         elif q["type"] == "opening": add(.05, "closer", 1.25); add(1.3, "clack"); add(1.36, "almost", 3.4); add(3.0, "slip")      # the same moments as in kit.js
         if q.get("sign") in OPEN and q["type"] == "ending":
@@ -1333,7 +1336,7 @@ def hollow(i, plan_, only=(), tall=False, step=.2, least=.7):
         for s in plan_:
             q = s["show"]
             if q.get("type") != "scene" or only and s["n"] not in only: continue
-            full = {**{k: v for k, v in s.items() if k not in ("slip", "note")}, "subs": [], "heads": [], "show": {k: v for k, v in q.items() if k not in ("photo", "labels", "dims")}}
+            full = {**{k: v for k, v in s.items() if k not in ("slip", "mend", "note")}, "subs": [], "heads": [], "show": {k: v for k, v in q.items() if k not in ("photo", "labels", "dims")}}
             bare = {**full, "show": {**full["show"], "parts": [{"id": "dot", "shape": "ball", "mat": "dark", "r": .0001, "pos": [0, -900, 0]}], "moves": [], "rays": []}}; P, T = q.get("photo"), []
             for k in range(int((s["dur"]-.3)/step)):
                 t = .2+k*step

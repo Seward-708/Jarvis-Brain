@@ -294,7 +294,7 @@ def pieces(say, most=7):
 
 def words_only(s, title, kind):
     """The picture of a shot that did not come right: only its words. On the channel of the cartoon the man says them."""
-    P = pieces(s["say"]); keep = {k: s[k] for k in ("say", "src", "pause", "slip", "spoken") if k in s}
+    P = pieces(s["say"]); keep = {k: s[k] for k in ("say", "src", "pause", "slip", "mend", "spoken") if k in s}
     if "pause" in keep: keep["pause"] = min(1, keep["pause"]) if isinstance(keep["pause"], (int, float)) else .45      # nothing moves on a card after its last word
     if not toon(): return {**keep, "plain": True, "show": {"type": "quote", "text": s["say"], "who": title} if kind == "quote" else {"type": "list", "title": title, "items": [{"text": p, "at": p if k else 0, "ok": True} for k, p in enumerate(P)]}}
     q = s.get("show") if isinstance(s.get("show"), dict) else {}; him = next((c for c in q.get("cast") or [] if isinstance(c, dict) and c.get("who") == "hero"), {})
