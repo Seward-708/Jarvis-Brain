@@ -218,7 +218,7 @@ for x in q["lines"]:
         if "collect everything needed" in p: return {"sources": [{"title": "Report", "url": "https://a.org/1"}], "facts": [{"fact": "f", "src": [1], "sure": "certain"}]*6, "how_it_works": "h", "pictures": {}, "open": []}
         if "FACT CHECKER" in p: return {"ok": True, "wrong": []} if not verdicts or verdicts.pop(0) else {"ok": False, "wrong": [{"say": "x", "why": "y", "better": "z"}]}
         if "WRITER of a film" in p: return {"chapters": [{"title": "One", "mood": "calm", "lines": [{"say": "The loose bolt sings in the wind and nobody hears it because the river is louder", "src": [1], "see": "a bolt"}]*10}], "thumb": "One loose bolt"}
-        return {"title": "One", "mood": "calm", "shots": [scene("The loose bolt sings in the wind and nobody hears it because the river is louder", show={**scene("x")["show"], "moves": [{"part": "b", "at": "bolt", "by": [1, 0, 0]}]})]*10}
+        return {"title": "One", "mood": "calm", "shots": [scene("The loose bolt sings in the wind and nobody hears it because the river is louder")]*10}
     verdicts = []; filmbrain.brain.ask = quick_ask; before = brain.read(meme.WORK/"ideas.json", [])
     i = story.idea("a bolt that sang", quiet); many = lambda w: sum(w in p for p in asked)
     count = lambda: (many("FACT CHECKER"), many("WRITER of a film")); up = filmbrain.REPAIRS; draft = meme.WORK/i/"draft.json"

@@ -215,7 +215,7 @@ def notes():
         with open(b.work/"app.lock", "a") as h:
             try: fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB); return False
             except BlockingIOError: return True
-    b.start(); on = held(); b.srv[-1].kill(); b.srv[-1].wait(); ok("work/app.lock is held exactly as long as the server lives, also when it dies: by this the team sees that it must start it", on and not held(), (on, held()))
+    b.start(); on = held(); b.srv[-1].kill(); b.srv[-1].wait(); ok("work/app.lock is held exactly as long as the server lives, also when it dies: by this the team sees that it must start it", on and until(lambda: not held(), 2), (on, held()))
     r = b.inside("""
 import http.client
 s = app.Server(("127.0.0.1", 0), app.Handler); threading.Thread(target=s.serve_forever, daemon=True).start(); app.LOCK.acquire()
