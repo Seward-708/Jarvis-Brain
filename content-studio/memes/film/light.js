@@ -1,4 +1,4 @@
-// The light of the films: skies for outdoor scenes. A scene without "sky" never comes here, so it is drawn as always.
+// The light of the films: skies for outdoor scenes, and the looks. A scene without "sky" and "look" never comes here, so it is drawn as always.
 // Everything is counted from place and time, so any frame can be drawn alone. Nothing here comes from the internet.
 import * as T from "./three.js";
 
@@ -12,7 +12,11 @@ const SKY = {
   dusk: { back: "sky", top: "#3c4f92", mid: "#e08a72", haze: "#ffc890", sun: [-.85, .34, .35], disc: "#ffd9a0", key: ["#ffb068", 3.9], fill: ["#a9a3dc", "#a8705a", 1.35], cloud: ["#ffc39a", "#9a6b8c", .6], hill: "#8d5a78", expo: 1.05, thick: 1.25, ao: .8, vig: .12 },
   night: { back: "sky", top: "#0c1a40", mid: "#24447c", haze: "#4a6c9c", sun: [.6, .8, .6], disc: "#e8f0ff", key: ["#c3d6ff", 2.5], fill: ["#6f94dc", "#2a3656", 1.15], cloud: ["#6f8ab8", "#2c4270", .45], hill: "#1f3560", stars: 1, expo: 1.1, thick: 1, ao: .8, vig: .2 },
 };
-const LOOK = {};
+const LOOK = {
+  strong: { back: "glow", top: "#050d20", mid: "#123a74", haze: "#3f86d8", sun: [-.75, 1.05, .8], key: ["#fff0dc", 4.1], fill: ["#a8c8ff", "#20406e", 1.1], rim: ["#7fb4ff", 3.2], expo: 1.12, ao: .9, blur: 0, vig: .22 },
+  bright: { back: "paper", top: "#a5d6ea", mid: "#eaf7fb", haze: "#eaf7fb", ink: "#2f86ad", sun: [-.62, 1.0, .95], key: ["#fff6e6", 3.1], fill: ["#eef8ff", "#d8c8a8", 1.0], rim: ["#ffffff", 1.2], expo: 1.04, ao: .95, blur: 0, vig: .05, pale: true },
+  macro: { back: "warm", top: "#6b3a1c", mid: "#e09a55", haze: "#ffdca6", sun: [-.8, .75, .5], key: ["#ffdba6", 4.2], fill: ["#ffe6c4", "#a8824a", 1.2], rim: ["#9fd0ff", 4.2], expo: 1.12, thick: .5, ao: 1, blur: .6, dust: 1, rough: 1, vig: .18 },
+};
 export const air = q => q?.type !== "scene" ? null : LOOK[q.look] && !(q.sky && q.look === "bright") ? { ...LOOK[q.look], ...(q.sky ? { ...SKY[q.sky], ao: LOOK[q.look].ao, blur: LOOK[q.look].blur, rough: LOOK[q.look].rough, dust: LOOK[q.look].dust } : {}) } : SKY[q.sky] || null;
 
 const col = h => new T.Color(h), dirOf = v => new T.Vector3(...v).normalize();
@@ -86,9 +90,34 @@ function sea(x, A, size, u) {
         normal = normalize(normal + (viewMatrix * vec4(-g.x, 0., -g.y, 0.)).xyz * f * .065); float look = max(0., dot(normal, normalize(vViewPosition))); diffuseColor.rgb = mix(diffuseColor.rgb, uUp, .6 * look * look + .1 * clamp(g.x, 0., 1.)); }`); };
 }
 
+/** the soft shine around a lamp */
+let shineOf = null;
+export function halo(color) {
+  if (!shineOf) { const q = new OffscreenCanvas(128, 128), x = q.getContext("2d"), r = x.createRadialGradient(64, 64, 6, 64, 64, 64); for (const [u, a] of [[0, .6], [.18, .36], [.45, .08], [1, 0]]) r.addColorStop(u, `rgba(255,255,255,${a})`); x.fillStyle = r; x.fillRect(0, 0, 128, 128); shineOf = new T.CanvasTexture(q); }
+  const o = new T.Sprite(new T.SpriteMaterial({ map: shineOf, color, blending: T.AdditiveBlending, transparent: true, depthWrite: false })), v = new T.Vector3(), c = new T.Vector3();
+  o.onBeforeRender = (_, __, cam) => { v.setFromMatrixPosition(o.matrixWorld); c.setFromMatrixPosition(cam.matrixWorld).sub(v).setLength(o.scale.x * .4); o.matrixWorld.setPosition(v.add(c)); };      // in front of the thing on which the lamp sits, or its wall cuts the shine
+  return o;
+}
+// --- millimeter paper: the room of the bright look. A wall behind the thing and a floor, one sheet bent softly between them
+function paper(A, q) {
+  const c = q.camera[0], all = q.camera, mid = all.reduce((s, k) => [s[0] + k.eye[0] - k.look[0], s[1] + k.eye[2] - k.look[2]], [0, 0]), l = Math.hypot(...mid) || 1, back = [-mid[0] / l, -mid[1] / l], side = [-back[1], back[0]], D = Math.hypot(...c.eye.map((v, i) => v - c.look[i]));
+  const far = (q.wall ?? .55) * D, R = D * .45, floor = q.floor, P = [], uv = [], I = [], L = 60 * D, prof = [];
+  if (floor === undefined) prof.push([far, c.look[1] - L, -L], [far, c.look[1] + L, L]); else { prof.push([-L, floor, 0], [far - R, floor, L + far - R]); for (let i = 1; i <= 24; i++) { const a = i / 24 * Math.PI / 2; prof.push([far - R + R * Math.sin(a), floor + R * (1 - Math.cos(a)), L + far - R + R * a]); } prof.push([far, floor + L, prof.at(-1)[2] + L - R]); }
+  for (const [z, y, s] of prof) for (const x of [-L, L]) { P.push(c.look[0] + back[0] * z + side[0] * x, y, c.look[2] + back[1] * z + side[1] * x); uv.push(x, s); }
+  for (let i = 0; i + 1 < prof.length; i++) { const b = i * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(I); g.computeVertexNormals();
+  const u = { mm: { value: D * .0125 }, ink: { value: col(A.ink) }, a: { value: col(A.mid) }, b: { value: col(A.top) }, mitte: { value: new T.Vector3(...c.look) }, D: { value: D } };
+  const sheet = new T.Mesh(g, new T.ShaderMaterial({ uniforms: u, side: 2, vertexShader: "varying vec2 vU; varying vec3 vW; void main() { vU = uv; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }",
+    fragmentShader: `varying vec2 vU; varying vec3 vW; uniform float mm, D; uniform vec3 ink, a, b, mitte;
+      float net(vec2 p, float w) { vec2 f = fwidth(p), d = abs(fract(p - .5) - .5) / f; float o = 1. - smoothstep(w - .5, w + .7, min(d.x, d.y)); return o * (1. - smoothstep(.12, .42, max(f.x, f.y))); }
+      void main() { vec2 p = vU / mm; vec3 c = mix(a, b, smoothstep(.1, 1.3, length(vW - mitte) / D)); float l = max(max(.17 * net(p, .4), .3 * net(p / 5., .7)), .62 * net(p / 10., 1.2)); gl_FragColor = vec4(mix(c, ink, l), 0.); }` }));
+  const shade = new T.Mesh(g, new T.ShadowMaterial({ color: col("#1d3650"), opacity: .34, side: 2 })); shade.receiveShadow = true; shade.renderOrder = -1; shade.material.polygonOffset = true; shade.material.polygonOffsetFactor = -1; shade.material.polygonOffsetUnits = -2; sheet.renderOrder = -10;
+  return [sheet, shade];
+}
 /** the room around the things of a scene: background, ground and lamps. material: the materials of the kit */
 export function room(q, sc, material) {
   const A = air(q), d = dome(A, q), key = new T.DirectionalLight(col(A.key[0]), A.key[1]), warm = new T.DirectionalLight(0xffffff, 0), rim = new T.DirectionalLight(col(A.rim?.[0] || "#ffffff"), A.rim?.[1] || 0); sc.add(d);
+  if (A.back === "paper") sc.add(...paper(A, q));
   sc.add(new T.HemisphereLight(col(A.fill[0]), col(A.fill[1]), A.fill[2] * 1.15));
   if (q.floor !== undefined && A.back !== "paper") { const name = q.ground || (A.back === "sky" ? "concrete" : "dark"), m = new T.Mesh(new T.CircleGeometry(6000, 96), material(name, 60)); m.geometry.rotateX(-Math.PI / 2); m.position.y = q.floor - .003; m.receiveShadow = true; m.ground = m.material.userData.u; sc.add(m); d.ground = m; }
   if (A.back === "paper") key.shadow.mapSize.set(1536, 1536); key.shadow.radius = A.back === "paper" ? 7 : 5; return { A, dome: d, key, warm, rim };
@@ -112,6 +141,8 @@ function studio() {
     join: pass(`uniform sampler2D tC, tB; varying vec2 v; void main() { vec4 a = texture2D(tC, v), b = texture2D(tB, v); float k = max(smoothstep(.02, .14, a.a), smoothstep(.1, .5, b.a)); gl_FragColor = linearToOutputTexel(vec4(mix(a.rgb, b.rgb, k), 1.)); }`, ["tC", "tB"]) };
   F.quad.frustumCulled = false; F.sc.add(F.quad); return F;
 }
+/** how bright the light of the scene is now: 1 as always, 0 almost dark and blue */
+const lamps = (q, t) => (q.lamps || []).reduce((a, m) => { const k = Math.min(1, Math.max(0, (t - m.at) / (m.for || .6))); return a + (m.to - a) * k * k * (3 - 2 * k); }, 1);
 /** draws the scene on the canvas of gl */
 export function shine(gl, w, q, t, dist, W, H) {
   const f = studio(), A = w.air.A, v = w.cam, soft = q.focus ?? A.blur ?? 0; w.air.dome.u.uT.value = t; if (w.air.dome.ground) { const g = w.air.dome.ground; if (g.ground) g.ground.uT.value = t; }
@@ -119,7 +150,16 @@ export function shine(gl, w, q, t, dist, W, H) {
   const go = (m, to, u) => { for (const k in u) if (m.uniforms[k]) m.uniforms[k].value = u[k]; f.quad.material = m; gl.setRenderTarget(to); gl.render(f.sc, f.cam); };
   gl.setClearColor(0x000000, 0); gl.setRenderTarget(f.all); gl.clear(); gl.render(w.sc, v);
   const u = { tD: f.all.depthTexture, tC: f.all.texture, near: v.near, far: v.far, tanY: Math.tan(v.fov * Math.PI / 360), asp: v.aspect, px: new T.Vector2(1 / W, 1 / H), R: dist * (q.look === "macro" ? .09 : .055) };
-  go(f.shade, f.sh, u); go(f.tone, soft ? f.col : null, { ...u, tA: f.sh.texture, haze: w.air.haze ||= col(A.haze), expo: A.expo, ao: A.ao, thick: A.thick || 0, dist: w.air.dist ||= dist, focus: dist, on: 1, blur: soft * 1.15, fin: soft ? 0 : 1 });
+  go(f.shade, f.sh, u); go(f.tone, soft ? f.col : null, { ...u, tA: f.sh.texture, haze: w.air.haze ||= col(A.haze), expo: A.expo, ao: A.ao, thick: A.thick || 0, dist: w.air.dist ||= dist, focus: dist, on: lamps(q, t), blur: soft * 1.15, fin: soft ? 0 : 1 });
   if (soft) { go(f.lens, f.low, { tC: f.col.texture, px: new T.Vector2(1 / W, 1 / H), rad: H * .024 }); go(f.join, null, { tC: f.col.texture, tB: f.low.texture }); }
   gl.setRenderTarget(null);
+}
+/** dust that floats in the light, some of it near and soft, some far and sharp. Drawn on the finished picture */
+const DUST = (() => { let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; return Array.from({ length: 170 }, () => [r() * 2 - 1, r() * 2 - 1, r(), r(), r() * 6.28]); })();
+export function dust(g, w, q, t, dist, W, H) {
+  const k = (w.air.A.dust || 0) * (q.dust ?? 1); if (!k) return; const v = w.cam, p = new T.Vector3(), tan = Math.tan(v.fov * Math.PI / 360), wrap = x => ((x + 1) % 2 + 2) % 2 - 1; g.save(); g.globalCompositeOperation = "lighter";
+  const right = new T.Vector3().setFromMatrixColumn(v.matrixWorld, 0), up = new T.Vector3().setFromMatrixColumn(v.matrixWorld, 1), D = w.air.dist || dist;
+  for (const [x, y, z, a, f] of DUST) { const deep = D * (.18 + 2.2 * z * z), half = deep * tan, X = wrap(x - right.dot(v.position) / (half * v.aspect * 1.2) + .03 * Math.sin(t * .5 + f) + t * .012), Y = wrap(y - up.dot(v.position) / (half * 1.2) + .02 * Math.cos(t * .4 + f * 2) - t * .008);
+    const c = Math.abs(deep - D) / deep, r = H * (.0011 * (.5 + a) * D / deep + .009 * Math.min(1.6, c)), o = k * Math.min(.85, .2 + .6 * a) / (1 + (r / (H * .0028)) ** 1.5) * (.6 + .4 * Math.sin(t * 1.7 + f * 3)); const sx = (X * 1.2 + 1) / 2 * W, sy = (Y * 1.2 + 1) / 2 * H, G = g.createRadialGradient(sx, sy, 0, sx, sy, r); G.addColorStop(0, `rgba(255,226,170,${o})`); G.addColorStop(.7, `rgba(255,214,150,${o * .75})`); G.addColorStop(1, "rgba(255,200,130,0)"); g.fillStyle = G; g.fillRect(sx - r, sy - r, 2 * r, 2 * r); }
+  g.restore();
 }

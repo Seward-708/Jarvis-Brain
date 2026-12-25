@@ -25,7 +25,7 @@ PHOTO_HOSTS = ("images-assets.nasa.gov", "images-api.nasa.gov", "science.nasa.go
 ROOM = 10e9                            # so much of the disk stays free, or nothing is drawn
 BUSY = (429, 500, 502, 503, 504)      # a site says: not now
 CUES = ("at", "until", "cut", "lit", "mark", "aside", "bendAt", "textAt")
-SHAPES = {"group": (), "box": ("size",), "ball": ("r",), "cyl": ("r", "h"), "ring": ("r", "w"), "lathe": ("profile",), "dish": ("r", "depth", "thick"), "lens": ("r", "thick"), "tube": ("pts", "r"), "spring": ("r", "h", "w", "turns"), "strip": ("size",), "bag": ("size",), "person": (), "hand": ()}
+SHAPES = {"group": (), "box": ("size",), "ball": ("r",), "cyl": ("r", "h"), "ring": ("r", "w"), "lathe": ("profile",), "dish": ("r", "depth", "thick"), "lens": ("r", "thick"), "tube": ("pts", "r"), "spring": ("r", "h", "w", "turns"), "strip": ("size",), "bag": ("size",), "screw": ("r", "h"), "person": (), "hand": ()}
 _LOOKS = {"wear": ("shirt", "suit", "coat", "worker", "crew", "astronaut"), "skin": ("light", "tan", "brown", "dark")}
 FOLK = {"person": {**_LOOKS, "pose": ("stand", "sit", "kneel", "float"), "hair": ("short", "bob", "bald"), "tone": ("dark", "brown", "grey", "blond", "red"), "hat": ("none",)},      # the same names as in people.js
         "hand": {**_LOOKS, "pose": ("flat", "grip", "point", "push"), "side": ("left", "right")}}
@@ -34,7 +34,7 @@ AIMS = {"left", "right", "look"}      # places for the hands and the eyes of a p
 MATS = "steel brass silver mirror gold copper black dark white grey glass orange concrete rock wood water earth moon skin cloth linen paper plastic grass sand snow foil solar right wrong light".split()
 NEEDS = {"scene": ("parts", "camera"), "photo": ("img",), "share": ("n", "whole", "big", "small", "cut", "lit"), "stripes": ("disks",), "sizes": ("title", "items"), "graph": ("title", "x", "y", "lines"),
          "time": ("title", "from", "to", "events"), "list": ("title", "items"), "number": ("value", "text", "at"), "quote": ("text", "who"), "stage": ("place", "cast"), "map": ("view",)}
-SKIES, GROUNDS, FAR = ("day", "dusk", "night"), ("concrete", "grass", "sand", "snow", "rock", "water", "dark"), ("none", "hills", "mountains")      # the same names as in light.js
+SKIES, LOOKS, GROUNDS, FAR = ("day", "dusk", "night"), ("strong", "bright", "macro"), ("concrete", "grass", "sand", "snow", "rock", "water", "dark"), ("none", "hills", "mountains")      # the same names as in light.js
 MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "twist", "rise", "suck", "crumple", "swing", *AIMS}
 BENDS = {"twist", "rise"}      # only a strip can do that
 
@@ -65,9 +65,9 @@ WRONG = (TypeError, KeyError, ValueError, AttributeError, IndexError, ZeroDivisi
 # The kind of every value that the drawing reads. n number, N more than 0, 1 to 2000 whole ones: i, c a CUE, s a word, t words or a number, 2 and 3 lists of so many numbers, h a hole, p a place, d a place or "down", o one or some words,
 # P2 and P3 a list of such points, T the points of a tube, l a list of numbers; [x] a list of these things, {x} one of them.
 KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
-    "shot": "heads:[head] note:t pause:n slip:c", "head": "text:t at:c until:c tone:s",
-    "scene": "parts:[part] moves:[move] camera:[eye] rays:[ray] labels:[label] dims:[dim] floor:n light:3 drift:n sky:s ground:s far:s clouds:n photo:{photo}",
-    "part": "id:s shape:s mat:s in:s with:s pos:3 turn:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n turns:n wall:n waves:n ripples:n span:2 off:2 band:2 sweep:2 profile:P2 pts:T copies:{copies} through:s open:o wear:s skin:s pose:s hair:s tone:s hat:s side:s right:p left:p look:p",
+    "shot": "heads:[head] note:t pause:n slip:c", "head": "text:t at:c until:c tone:s loud:t", "spark": "on:p at:c for:N r:N", "lamp": "at:c for:N to:n",
+    "scene": "parts:[part] moves:[move] camera:[eye] rays:[ray] labels:[label] dims:[dim] sparks:[spark] lamps:[lamp] floor:n light:3 drift:n sky:s look:s ground:s far:s clouds:n focus:n dust:n wall:n grain:n photo:{photo}",
+    "part": "id:s shape:s mat:s in:s with:s pos:3 turn:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n turns:n wall:n waves:n ripples:n span:2 off:2 band:2 sweep:2 paint:s pitch:N head:s profile:P2 pts:T copies:{copies} through:s open:o wear:s skin:s pose:s hair:s tone:s hat:s side:s right:p left:p look:p",
     "copies": "n:i step:3 around:n start:n", "eye": "eye:3 look:3 lens:N at:c for:n",
     "move": "part:s at:c for:n pos:3 by:3 turn:3 spin:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n circle:{circle} swing:{swing} right:d left:d look:p sound:s",
     "circle": "r:N turns:n lift:n", "swing": "twist:n rise:n turn:3 by:3 every:N", "ray": "pts:P3 at:c until:c for:n r:N tone:s in:s", "label": "text:t at:c until:c dx:n dy:n tone:s", "dim": "text:t at:c until:c dy:n side:s tone:s",
@@ -225,6 +225,7 @@ def check_(m, facts):
     if not isinstance(src, list) or not src or any(not isinstance(s, dict) or not s.get("title") or not str(s.get("url", "")).startswith("https://") for s in src):
         return bad+["the film has no list of sources with links"]
     if m.get("open"): bad.append("facts still to check: "+"; ".join(map(str, m["open"]))[:300])
+    if m.get("look") is not None and m["look"] not in LOOKS: bad.append(f"look must be one of: {', '.join(LOOKS)}")
     if sum("slip" in s for _, s in shots(m)) > 1: bad.append("the picture may slip only once in a film, at the moment of the mistake")
     row, was = 0, ""
     for n, (_, s) in enumerate(shots(m), 1):
@@ -267,7 +268,7 @@ def check_shot(m, s, n_src):
     if q["type"] == "stage": bad += check_stage(q)
     if q["type"] == "map": bad += check_map(q)
     if q["type"] == "scene":
-        for k, v in (("sky", SKIES), ("ground", GROUNDS), ("far", FAR)):
+        for k, v in (("sky", SKIES), ("look", LOOKS), ("ground", GROUNDS), ("far", FAR)):
             if q.get(k) is not None and q[k] not in v: bad.append(f"{k} must be one of: {', '.join(v)}")
         seen, strips, groups = set(), set(), {p.get("id") for p in q["parts"] if p.get("shape") == "group"}
         for p in q["parts"]:
@@ -277,6 +278,7 @@ def check_shot(m, s, n_src):
                 bad += [f"{k} of {p.get('id')} must be one of: {', '.join(v)}" for k, v in FOLK[p["shape"]].items() if p.get(k) is not None and p[k] not in v]
                 if p.get("copies"): bad.append(f"{p.get('id')} can not have copies: write every one as a part of its own")
             elif p["shape"] != "group" and p.get("mat") not in MATS: bad.append(f"part {p.get('id')} has an unknown material {p.get('mat')}")
+            if p.get("paint") and (p["paint"] not in MATS or not p.get("sweep")): bad.append(f"paint of {p.get('id')} is the material of its cut faces, and it needs sweep [from, to]")
             if not p.get("id") or p["id"] in seen: bad.append(f"part names must be there and different: {p.get('id')}")
             if p.get("in") and p["in"] not in seen: bad.append(f"part {p['id']} is in {p['in']}, which must come before it")
             if p["shape"] == "strip" and (not isinstance(p.get("size"), list) or len(p["size"]) != 3): bad.append(f"strip {p.get('id')} needs size [length, thickness, width]")
@@ -313,6 +315,8 @@ def check_shot(m, s, n_src):
             if v.get("part") not in seen or "at" not in v or not MOVES & set(v): bad.append(f"a move needs a known part, a time and a change: {json.dumps(v)[:90]}")
         for x in (q.get("labels") or []): bad += [] if place_ok(x.get("on"), seen) and x.get("text") and "at" in x else [f"a label needs on, text and at: {json.dumps(x)[:90]}"]
         for x in (q.get("dims") or []): bad += [] if place_ok(x.get("a"), seen) and place_ok(x.get("b"), seen) and x.get("text") and "at" in x else [f"a measure needs a, b, text and at: {json.dumps(x)[:90]}"]
+        for x in (q.get("sparks") or []): bad += [] if place_ok(x.get("on"), seen) and "at" in x else [f"sparks need on and at: {json.dumps(x)[:90]}"]
+        for x in (q.get("lamps") or []): bad += [] if "at" in x and 0 <= x.get("to", -1) <= 1.5 and (q.get("look") or m.get("look") or q.get("sky")) else [f"lamps need at and to (0 is dark, 1 is as before), and a scene with a look or a sky: {json.dumps(x)[:90]}"]
         for x in (q.get("rays") or []): bad += [] if isinstance(x.get("pts"), list) and len(x["pts"]) > 1 and all(len(p) == 3 for p in x["pts"]) and "at" in x and x.get("in", None) in seen | {None} else [f"a ray needs pts and at: {json.dumps(x)[:90]}"]
         if not all(len(c.get("eye", [])) == 3 and len(c.get("look", [])) == 3 for c in q["camera"]) or any("at" not in c for c in q["camera"][1:]): bad.append("the camera needs eye and look, and later places need at")
         if not (q.get("moves") or q.get("rays") or len(q["camera"]) > 1): bad.append("nothing happens in this scene: move a part, send light, or move the camera to something")
@@ -662,7 +666,7 @@ def after_him(q):
             if g["who"] == "goose" and any(a.get("do") == "honk" and a["at"] <= f["at"] for a in hers) and all(a["at"] <= f["at"] for a in hers): acts.append({"who": g["id"], "at": round(f["at"]+.79, 3), "do": "chase", "to": f.get("to", -.35 if d > 0 else 1.35)})
 
 
-FOR = {"moves": 1.4, "rays": 1.6, "camera": 2.5, "blur": 1.0, "wipe": .9}
+FOR = {"sparks": .9, "lamps": .6, "moves": 1.4, "rays": 1.6, "camera": 2.5, "blur": 1.0, "wipe": .9}
 
 
 def plan(i, m, say=print):
@@ -685,6 +689,7 @@ def timed(i, m, say, at):
         words = [[w, a+lead, b+lead] for w, a, b in v["words"]]
         dur = round((lead+v["dur"]+float(s.get("pause", .45))+(.9 if n == len(every)-1 else 0))*FPS)/FPS
         q, heads = copy.deepcopy(s["show"]), copy.deepcopy(s.get("heads") or [])
+        if m.get("look") and q["type"] == "scene": q.setdefault("look", m["look"])      # the look of the whole film. A scene can have its own
         for x, k in each_cue([q, heads]): x[k] = round(when(x[k], words, dur), 3)
         for k, d in FOR.items():
             for x in ([q[k]] if isinstance(q.get(k), dict) else q.get(k) or []): x.setdefault("for", 99 if x.get("swing") else d)      # a swing goes on to the end of the shot
@@ -1045,6 +1050,7 @@ def cues(plan_):
             if q.get("walker"): add(q["walker"]["at"], "feet", min(3, q["walker"].get("for", 2)))
         for x in q.get("moves") or [] if q["type"] == "scene" else []:
             add(x["at"], "rub" if "circle" in x else "break" if x.get("sound") == "break" else "feet" if x.get("part") in {p["id"] for p in q["parts"] if p.get("shape") == "person" and p.get("pose", "stand") == "stand"} else "move", min(x["for"], max(.2, sh["dur"]-x["at"]))) if x.get("sound") != "none" and set(x) & {"pos", "by", "circle", "size", "h", "sound"} else None
+        for x in q.get("sparks") or []: add(x["at"], "crash", x["for"])
         for x in q.get("rays") or []: add(x["at"], "ray", x["for"])
         for x in (q.get("labels") or [])+(q.get("marks") or [])+(q.get("dims") or [])+(q.get("events") or [])+(q.get("disks") or []): add(x["at"], "bad" if x.get("tone") == "wrong" else "label")
         if q.get("wipe"): add(q["wipe"]["at"], "wipe", q["wipe"]["for"])
