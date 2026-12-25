@@ -1317,14 +1317,16 @@ def alive(note, old=False):
 
 def end_old(note):
     """After an update the server of the old program still runs. It gives the new pages to the window and does not know their buttons, and a second server beside it would make the same videos. So it ends here: it writes its line down, and the new one goes on with it. False: it does not end."""
-    k = alive(note, old=True)
-    if not k: return None
+    k = brain.read(note, {}); slow = not alive(note, old=True)      # slow: it can also be too busy to answer. Then only who really has the address of the note counts, and this one has the lock, so that is an old one
+    if not isinstance(k, dict) or not str(k.get("port", "")).isdigit(): return None
     def out(*cmd):
         try: return subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.splitlines()
         except (OSError, subprocess.SubprocessError): return []
     rows = {int(r.split(None, 1)[0]): r for r in out("ps", "-axww", "-o", "pid=", "-o", "command=") if r.strip()}; here = {f"{h}/app.py" for h in (meme.HERE, meme.HERE.resolve())}
-    door = {int(x) for x in out("/usr/sbin/lsof" if Path("/usr/sbin/lsof").exists() else "lsof", "-t", "-nP", f"-iTCP:{int(k['port'])}", "-sTCP:LISTEN") if x.strip().isdigit()}      # who has its address, however it was started
-    pids = [p for p, r in rows.items() if p not in (os.getpid(), os.getppid()) and re.search(r"app\.py.* --(serve|no-open)\b", r) and (p in door or any(h in r for h in here))]
+    lsof = "/usr/sbin/lsof" if Path("/usr/sbin/lsof").exists() else "lsof"; ours = lambda p, r: any(h in r for h in here) or any(x[1:]+"/app.py" in here for x in out(lsof, "-a", "-p", str(p), "-d", "cwd", "-Fn") if x[:1] == "n")      # another copy of the studio is left alone
+    door = {int(x) for x in out(lsof, "-t", "-nP", f"-iTCP:{int(k['port'])}", "-sTCP:LISTEN") if x.strip().isdigit()}      # who has its address, however it was started
+    pids = [p for p, r in rows.items() if p not in (os.getpid(), os.getppid()) and re.search(r"app\.py.* --(serve|no-open)\b", r) and (p in door or not slow) and ours(p, r)]
+    if slow and not pids: return None
     for sig, wait in ((signal.SIGTERM, 40), (signal.SIGKILL, 5)) if pids else ():
         for p in pids:
             try: os.kill(p, sig)
