@@ -112,3 +112,5 @@ textarea { font: inherit; color: var(--ink); width: 100%; border-radius: 18px; b
 }
 [data-phone] body { -webkit-tap-highlight-color: transparent; }
 #hearing { gap: 10px; } #hearing audio { width: 100%; height: 44px; margin-top: 4px; }
+/* a question before something happens, and what the Checker wants you to look at */
+.sure { flex: 1 1 100%; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--inner); } .looks .name { color: var(--c); min-height: 32px; } p.calls { max-width: 65ch; }
