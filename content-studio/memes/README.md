@@ -13,10 +13,10 @@ Type one sentence, for example "the cat is a doctor and does not listen", and pr
 1. Fifteen jokes, a cold reader picks, a full story, a strict judge, a better last line ([BRAIN.md](BRAIN.md)).
 2. The Mac makes each scene. Claude looks at every clip: did it really happen? If not, again. After 4 bad clips the scene is written in a simpler way.
 3. The whole video is watched once more without the script. A scene that spoils it is made again.
-4. The finished video shows up. **You** press Yes, or say what is wrong and press "Make it better". After your Yes it goes to YouTube and TikTok at the time you chose.
+4. The finished video shows up. **You** press Yes, or say what is wrong and press "Send to the team". After your Yes it goes to YouTube and TikTok on its day in the plan, or now.
 
-If something breaks: "Copy the problem for Claude", then paste it into the chat. "Get the newest version" updates the app.
-"Scripts, numbers and settings" opens the studio behind it: read and edit scripts, choose clips, enter views, channels, night job.
+If something breaks: open Settings, press "Copy the problem for Claude", and paste it into the chat. "Newest version" on the old pages (the link is in Settings) updates the app.
+The old pages show the studio behind it: read and edit scripts, choose clips, enter views, channels, night job.
 
 Closing the window does not stop the work.
 
@@ -25,12 +25,14 @@ The same without the app: `python3 story.py idea "one sentence"`. Step by step: 
 
 The six old one-shot clips still work with `meme.py night`, `pick` and `report`.
 
-## The company (OFF until you open it)
-Press **Open the company** in the app. A team then works by itself while the Mac is awake and logged in:
+## The team (OFF until you switch it on)
+Press **Switch the team on** on the page Team. It then works by itself while the Mac is awake and logged in:
 
-Researcher, Writer, Judge, **your yes to the idea**, Maker, Checker, **your yes to the finished video**, Uploader, Analyst. Hermes is the boss you talk to.
+Researcher, Writer, Judge, Maker, Checker, **your yes to the finished video**, Uploader, Analyst. Hermes is the boss you talk to.
 
-- It keeps 3 ideas ready and stops making videos when 3 finished ones wait for you. After an error a worker rests for some hours, so it does not use up your Claude plan.
+- It chooses the ideas that the plan needs. When you want to choose them yourself, say so on the page Team.
+- It makes what the plan needs next and rests when enough finished videos wait for you. A video that did not come out well is tried again by itself, twice. Then it asks you.
+- A video that you started goes on by itself after a restart of the Mac, also when the app is closed and the team is on.
 - "Only at night" is a choice in Settings. The same without the app: `company.py on`, `off`, `status`.
 - Two channels are worked on at the same time: one film is written and checked while the Mac draws the other. The Mac draws one at a time.
 - When the Claude plan is used up, or there is no internet, everything waits and goes on by itself as soon as it works again. No video and no question is lost.
@@ -42,10 +44,11 @@ YouTube and TikTok, through [Buffer](https://buffer.com) and its free plan. TikT
 2. In Buffer: Settings, API, make a key. Paste it in Settings, the round button at the top right. It is saved only on this Mac (`~/.config/channel-studio/buffer.key`), never in this folder.
 
 - Your Yes sets the time: the next free time, as soon as possible, or a time you choose. The video goes to Buffer right away, so the Mac may sleep when it goes out.
-- Buffer's free plan: 3 accounts, 10 waiting posts for each, and two YouTube videos a day. Two channels on both sites are 4 accounts: connect TikTok for both channels first. An account that is missing never stops the others, and the app says what you put online by hand.
+- Buffer's free plan: 3 accounts, 10 waiting posts for each, and two YouTube videos a day. Two channels on both sites are 4 accounts: connect TikTok for both channels first, and use your own YouTube sign-in for YouTube. An account that is missing never stops the others, and the app says what you put online by hand.
 - The AI label is always on, "made for kids" is off, YouTube gets it as a public Short.
 - "Stop the upload" takes it back until it is out. A video that changes after your yes is taken back by itself.
-- When an answer gets lost, it looks in Buffer first and never sends a second one on a guess.
+- When an answer gets lost, it looks in Buffer first and never sends a second one on a guess. An account that Buffer lost is named in Settings. After you connected it there again, press "Read my accounts again".
+- To change a video after your yes, take the yes back first.
 - Views come back through Buffer; once a week the Analyst turns them into short lessons for the Writer.
 
 ## The older night job
@@ -71,7 +74,7 @@ On a Mac where Pillow is only in LTX's Python, use that Python instead of `pytho
 - Only the owner's own message counts as approval. Never write `approval.json` yourself.
 - A clean technical check does not mean good. Look at every take, and say when none is good enough.
 - No real or famous people, brands, copied characters or copied clips.
-- Never automate a browser to post. Uploads go only through `publisher.py`, only after the owner's yes. Never use MiniMax H3 here: its free licence excludes the US.
+- Never automate a browser to post. Uploads go only through `publisher.py` and `youtube.py`, only after the owner's yes. Never use MiniMax H3 here: its free licence excludes the US.
 - Do not write "smartphone", "TikTok" or "vertical video" in a prompt: the model then draws fake usernames.
 - A story needs a question, an action with a visible result, and an ending nobody expected. See BRAIN.md.
 
@@ -83,5 +86,5 @@ Followers, views and watch hours come in by themselves, once a day (`counts.py`)
 
 ## Your phone
 
-In Channel Studio open Settings, "Your phone", then "Link it", and scan the code. The phone shows the same dashboard, live from the Mac, on the same Wi-Fi. No account and no cloud.
+In Channel Studio open Settings, "Your phone", then "Link it", and scan the code. A code works for ten minutes, then the page shows a new one. The phone shows the same dashboard, live from the Mac, on the same Wi-Fi. No account and no cloud.
 A phone gets in only with its own secret (`phone.py`). Remove a phone, or switch it off, on the same page. Use it on your home Wi-Fi, not on public Wi-Fi: the connection is not encrypted.

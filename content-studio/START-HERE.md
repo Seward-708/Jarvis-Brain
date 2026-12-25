@@ -1,6 +1,6 @@
 # Start here
 
-The company makes animated true stories of space and engineering on your Mac: one long film and one short from it. You say yes to the idea and to the finished film. Free. The old cat channel is only paused.
+The company makes animated true stories of space and engineering on your Mac: one long film and one short from it. The team chooses the ideas, or you do, as you like. Nothing goes out without your yes to the finished film. Free. The old cat channel is only paused.
 
 ## 1. Put it on the Mac
 
@@ -22,15 +22,16 @@ The last line must say **READY**. If not, send Claude the FIX or STOP lines.
 
 1. Make a free account at [buffer.com](https://buffer.com) and connect your YouTube channel and your TikTok account.
 2. Open [publish.buffer.com/settings/api](https://publish.buffer.com/settings/api), then **Personal Access**, then **+ New Key**. Choose 1 year and leave all rights on.
-3. Open **Channel Studio**, page **Company**, and paste the key there. Never paste it in a chat.
-4. Choose the upload time, then press **Open the company**.
+3. Open **Channel Studio**, then **Settings**, and paste the key under **Uploads**. Never paste it in a chat.
+4. Do you want the long films and the YouTube Shorts to go up by themselves too? Follow the steps under **YouTube, your own sign-in** on the same page. Google asks you to sign in again every 7 days, and the app tells you before.
+5. Open **Team** and press **Switch the team on**.
 
 ## 3. Every day
 
-1. Say yes to one idea.
-2. Look at the finished video. Say yes, or say what is wrong.
-3. The company uploads the **short** to YouTube and TikTok and tells you when it is out.
-4. The **long film** you upload yourself on YouTube, about 3 minutes: Channel Studio shows the folder with film, thumbnail, title, description and subtitles. Buffer's free plan takes only shorts.
+1. Look at the finished video. Say yes, or say what is wrong. The team finds and makes the next one by itself. Do you want to choose the ideas? Switch that on under Team.
+2. After your yes the **short** goes to YouTube and TikTok on its day in the plan.
+3. The **long film** goes to YouTube by itself when you signed in there. Without the sign-in you upload it yourself, about 3 minutes: Channel Studio shows the folder with film, thumbnail, title, description and subtitles. Buffer takes only shorts.
+4. Do you want to change a video after your yes? Take the yes back first.
 
 The first film, *Why was Hubble blurry?*, is already written and waits in the channel **Space Stories**.
 
