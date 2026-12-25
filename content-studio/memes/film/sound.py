@@ -1,4 +1,4 @@
-"""Music, sounds and voice of a film. Everything is made by this code, so nothing is licensed and nothing can be claimed. Only the goose may be a recording: film/cartoon/honk.wav, free for everyone (CC0).
+"""Music, sounds and voice of a film. Everything is made by this code, so nothing is licensed and nothing can be claimed. Only the goose is a recording, free for everyone (CC0): cartoon/goose1.wav to goose3.wav, where from stands in cartoon/GOOSE.md; the owner's own honk.wav comes before them.
 Run by film.py: sound.py PLAN.json OUT.wav   Plan: {"dur", "seed", "lines": [{"wav","at"}], "cues": [[time, kind, seconds]], "moods": [[time, "calm|tense|bright"]]}"""
 import json, sys
 import numpy as np, soundfile as sf
@@ -74,10 +74,12 @@ def almost(t, d, to=0.0, g=.055):                       # our sound: two notes t
         for j, f in enumerate((369.99, 587.33, 739.99)): y = np.maximum(0, x-.25-.09*j); add(fx, t, np.sin(2*np.pi*f*y)*np.minimum(1, y/.02)*np.exp(-y*.9)*np.minimum(1, (d-x)/1), g*.55, (-.4, .4, 0)[j])
 def closer(t, d, g=.16): x = np.linspace(0, 1, int(d*SR)); add(fx, t, band(noise(d), 90, 900)*x**3, g); add(fx, t, np.sin(2*np.pi*np.cumsum(55+75*x**2)/SR)*x**2.5, g*.7)
 def bong(t, f, g=.2): x = np.arange(int(.14*SR))/SR; add(fx, t, np.sin(2*np.pi*np.cumsum(f*(.62+.38*np.exp(-x*30)))/SR)*np.exp(-x*32)*np.minimum(1, x/.001), g)
+honks = []
 def honk(t, d, g=.3):                                   # a goose: a buzzing reed through a long narrow neck
-    if P.get("honk"):                                    # the recorded goose the owner chose: one short, sharp honk, as loud as the made one
-        x, sr = sf.read(P["honk"], dtype="float32", always_2d=True); x = x.mean(1); x = np.interp(np.arange(int(len(x)*SR/sr))*sr/SR, np.arange(len(x)), x)[:int(.8*SR)]; e = min(len(x)//4, int(.012*SR))
-        x[:e] *= np.linspace(0, 1, e); x[-e:] *= np.linspace(1, 0, e); return add(fx, t, x*min(1/max(1e-6, np.abs(x).max()), .45/max(1e-6, np.sqrt(np.mean(x*x)))), g*(.7 if d < .5 else 1))
+    if P.get("honk"):                                    # real geese, one after the other, as loud as the made one; the loud part comes when the beak opens, a quiet start before it
+        f = P["honk"] if isinstance(P["honk"], list) else [P["honk"]]; honks.append(t); x, sr = sf.read(f[(len(honks)-1) % len(f)], dtype="float32", always_2d=True); x = x.mean(1); x = np.interp(np.arange(int(len(x)*SR/sr))*sr/SR, np.arange(len(x)), x)[:int(.8*SR)]; e = min(len(x)//4, int(.012*SR))
+        y = np.convolve(np.abs(x), np.ones(441)/441, "same"); k = int(np.argmax(y > .4*y.max())); x = x*min(1/max(1e-6, np.abs(x).max()), .45/max(1e-6, np.sqrt(np.mean(x[k:]**2)))); t = t+.03-k/SR; x = x[max(0, int(-t*SR)):]
+        x[:e] *= np.linspace(0, 1, e); x[-e:] *= np.linspace(1, 0, e); return add(fx, max(0, t), x, g*(.7 if d < .5 else 1))
     for a, l, f0 in ((0, d*.45, 400), (d*.52, d*.48, 340)):
         x = np.arange(int(l*SR))/SR; f = f0*(1+.22*np.sin(np.pi*x/l)-.14*x/l); w = (2*(np.cumsum(f)/SR % 1)-1)*(1+.35*np.sin(2*np.pi*62*x)); y = np.tanh(4*(band(w, 650, 1200)+.8*band(w, 1500, 2300)+.25*band(w, 2800, 3600)+.15*band(w, 300, 600)))
         add(fx, t+a, y*np.minimum(1, x/.012)*np.clip((l-x)/.05, 0, 1), g)

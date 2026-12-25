@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests the film maker in a temporary copy: a stand-in voice and a stand-in Claude, real drawing when a browser is here. No network."""
-import copy, json, math, os, re, shutil, subprocess, sys, tempfile
+import array, copy, json, math, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="filmtest_")); S = T/"studio/memes"
 shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", ".ownvoice"))
@@ -408,6 +408,14 @@ for x in q["lines"]:
             return out
         s, duck, air, land, end = top([{"who": "me", "at": 1, "do": "jump"}], (.6, 1.05, 1.2, 1.42, 2.4)); ok("he ducks, flies, lands on bent knees and stands again", duck-s > .02 and s-air > .03 and land-s > .02 and abs(end-s) < .01, (s, duck, air, land, end))
         a, b, c = top([{"who": "me", "at": 1, "do": "flee"}], (.6, 3.0, 4.9), hold="spear"); ok("the spear stands there alone, and falls when he is gone", abs(a-b) < .02 and c > .75, (a, b, c))
+        # the goose is a real one: three free recordings, or the honk the owner chose
+        G_, about = film.KIT/"cartoon", (film.KIT/"cartoon/GOOSE.md").read_text(); real_kit = film.KIT; film.KIT = T/"kit"; (T/"kit/cartoon").mkdir(parents=True); [(T/f"kit/cartoon/{f}.wav").write_bytes(b"x") for f in ("goose1", "goose2")]; free = [Path(f).name for f in film.geese()]
+        (T/"kit/cartoon/honk.wav").write_bytes(b"x"); own = [Path(f).name for f in film.geese()]; film.KIT = real_kit; ok("the goose is a recording: the owner's own honk first, else the free ones", (free, own) == (["goose1.wav", "goose2.wav"], ["honk.wav"]), (free, own))
+        kit_ = sorted(G_.glob("goose*.wav")); ok("the free recordings are there, small, and it is written where they are from and that everybody may use them", len(kit_) == 3 and all(f.stat().st_size < 100000 for f in kit_) and "freesound.org/s/389607" in about and "publicdomain/zero/1.0" in about, kit_)
+        (T/"g.json").write_text(json.dumps({"dur": 6, "cartoon": True, "seed": 5, "lines": [], "cues": [[1.0, "honk", .6], [3.0, "honk", .6], [5.0, "honk", .35]], "moods": [[0, "bright"]], "hush": [[0, 6]], "honk": [str(f) for f in kit_]})); r = subprocess.run([str(film.py()), str(film.KIT/"sound.py"), str(T/"g.json"), str(T/"g.wav")], capture_output=True, text=True)
+        x = array.array("h", subprocess.run(["ffmpeg", "-v", "error", "-i", str(T/"g.wav"), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], capture_output=True).stdout); loud = lambda a, b: (sum(v*v for v in x[int(a*8000):int(b*8000)])/max(1, int((b-a)*8000)))**.5
+        ok("the loud part of a honk comes when the beak opens, a quiet start before it", r.returncode == 0 and all(loud(t+.05, t+.2) > 2*loud(t-.22, t-.05) > 2*loud(t-.9, t-.5) for t in (1, 3, 5)), (r.stderr[-300:], [[round(loud(t+a, t+b)) for a, b in ((-.9, -.5), (-.22, -.05), (.05, .2))] for t in (1, 3, 5)]))
+        ok("the second honk is not the first one again", sum(abs(x[8000+k]-x[24000+k]) for k in range(1600)) > .5*sum(abs(x[8000+k]) for k in range(1600)))
         (meme.QUEUE/"bolt.json").write_text(json.dumps(F)); film.make("bolt", quiet); d = meme.WORK/"bolt"
         ok("makes film, short, thumbnail, texts and subtitles", all((d/f).stat().st_size > 60 for f in ("final.mp4", "short.mp4", "thumbnail.jpg", "description.txt", "subtitles.srt")) and meme.technical("bolt") == [], meme.technical("bolt"))
         t = meme.probe(d/"short.mp4"); ok("the short is upright", (t["w"], t["h"]) == (1080, 1920), t)

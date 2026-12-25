@@ -945,6 +945,9 @@ def look_of(sh):
     return json.dumps(flat_(keep), sort_keys=True, ensure_ascii=False)
 
 
+def geese():                                              # the voice of the goose: the honk the owner chose, else the free recordings of the kit
+    return [str(f) for f in ([KIT/"cartoon/honk.wav"] if (KIT/"cartoon/honk.wav").exists() else sorted((KIT/"cartoon").glob("goose*.wav")))]
+
 def stamp():
     """The drawing kit behind a picture. A new cartoon changes nothing on the channels that show no cartoon."""
     return hashlib.sha256(b"".join((KIT/f).read_bytes() for f in ("kit.js", "three.js", *(TOON if brand().get("cartoon") else ("people.js", "light.js"))))).hexdigest()
@@ -1098,7 +1101,7 @@ def sound(i, plan_, out):
     d = meme.WORK/i; dur = plan_[-1]["at"]+plan_[-1]["dur"]
     moods = [[s["at"], s["mood"]] for k, s in enumerate(plan_) if not k or s["mood"] != plan_[k-1]["mood"]]
     j, raw = d/f"_{out.stem}.json", d/f"_{out.stem}_raw.wav"
-    j.write_text(json.dumps({"dur": dur, "key": brand().get("key", 0), "cartoon": bool(brand().get("cartoon")), **({"honk": str(KIT/"cartoon/honk.wav")} if (KIT/"cartoon/honk.wav").exists() else {}), "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"]} for s in plan_ if s["wav"]], "cues": cues(plan_), "moods": moods, "hush": [[s["at"], s["at"]+s["dur"]] for s in plan_ if s["show"]["type"] == "opening"]}))
+    j.write_text(json.dumps({"dur": dur, "key": brand().get("key", 0), "cartoon": bool(brand().get("cartoon")), "honk": geese(), "seed": int(hashlib.sha256(i.encode()).hexdigest()[:6], 16), "lines": [{"wav": s["wav"], "at": s["at"]+s["lead"]} for s in plan_ if s["wav"]], "cues": cues(plan_), "moods": moods, "hush": [[s["at"], s["at"]+s["dur"]] for s in plan_ if s["show"]["type"] == "opening"]}))
     r = subprocess.run([py(), str(KIT/"sound.py"), str(j), str(raw)], capture_output=True, text=True, timeout=1800)
     if r.returncode: raise RuntimeError("the sound failed: "+r.stderr.strip()[-300:])
     loud = lambda f: float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr)[-1])
