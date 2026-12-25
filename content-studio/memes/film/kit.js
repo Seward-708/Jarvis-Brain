@@ -647,7 +647,7 @@ async function frame(sh, t) {
     const G = g.createLinearGradient(0, 0, W * .75, 0); G.addColorStop(0, "rgba(4,9,20,.88)"); G.addColorStop(1, "rgba(4,9,20,0)"); g.fillStyle = G; g.fillRect(0, 0, W, H);
     let z = 230; while (z > 90 && sh.thumb.split(" ").some(w => wide(w, z, 700) > W * .52)) z -= 10; text(sh.thumb, 80 * S, H * .5, { size: z, w: 700, color: tone(sh.thumbTone, "ink"), max: W * .56, line: 1.02 }); return;
   }
-  const dark = Math.max(sh.first && !sh.show.look ? 1 - tw(t, 0, .3) : 0, sh.last ? io((t - d + .6) / .55) : 0); if (dark > 0) { g.fillStyle = `rgba(5,10,20,${dark})`; g.fillRect(0, 0, W, H); }
+  const dark = sh.last ? io((t - d + .6) / .55) : 0; if (dark > 0) { g.fillStyle = `rgba(5,10,20,${dark})`; g.fillRect(0, 0, W, H); }  // only the end. The very first picture is what YouTube shows when a video opens: it is complete at once
 }
 function free(sh) { const b = boxes.get(sh); if (b?.w) b.w.sc.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); boxes.delete(sh); }
 

@@ -24,7 +24,7 @@ The film is one JSON object:
 
 SHOT = {"say": "what he says, 5 to 48 words", "src": [1], "show": PICTURE, "heads": [{"text": "a few big words", "at": CUE, "until": CUE}], "pause": 0.45}
 
-Only the two kinds below. He is in at least four of five pictures. Something happens when a word is said; a picture in which people only stand is refused. Change the place or the camera in every shot.
+Only the two kinds below. He is in at least four of five pictures. Something happens when a word is said; a picture in which people only stand is refused. Change the place or the camera in every shot. The first picture of the film does not fade in from black, YouTube shows exactly this one when the video opens: he stands there at once, large, and already does something ("at": -0.5).
 
 **CUE**: words that the voice says in this shot ("the wall"), so it happens exactly then. "the wall +0.5" is half a second later. A number is seconds after the shot begins. "for" is how long it takes.
 

@@ -255,6 +255,12 @@ try:
             "graph": {"type": "graph", "title": "The wind", "x": {"name": "Hours", "range": [0, 10], "ticks": [0, 5, 10]}, "y": {"name": "Speed", "range": [0, 50]}, "lines": [{"name": "Wind", "pts": [[0, 5], [6, 40]], "at": 0}]}, "time": {"type": "time", "title": "Four months", "from": 1940, "to": 1950, "events": [ev(1940, "The bridge opens and falls", -.5), ev(1950, "The new one opens", 1)]}, "list": {"type": "list", "title": "Checked", "items": [{"text": "The cables", "at": -.5, "ok": True}, {"text": "The bolt", "at": 1, "ok": False}]},
             "number": {"type": "number", "value": 42, "unit": "miles", "text": "an hour", "at": .5}, "quote": {"type": "quote", "text": "One two three four five six", "who": "Said by nobody"}, "share": {"type": "share", "n": 50, "whole": "A hair", "big": "1/50", "small": "of a hair", "cut": 1, "lit": 2}}
     for tall in (False, True): g = draws("flat_"+("upright" if tall else "wide"), FLAT, tall); ok(f"all letters of the other pictures are large enough, {'upright' if tall else 'wide'}", not any(g.values()), {k: v for k, v in g.items() if v})
+    # --- the first picture of a film: YouTube shows exactly this one at the moment the video opens
+    for who, q in (("space", scene([BALL])), ("history", stage("hills"))):
+        channel(who); p = film.shift(film.plan("d", movie(shot(q), shot(q)), quiet), True); at = lambda k, t: (film.stills("d", [(p[k], t, PICS/f"first_{who}_{k}_{t}.jpg")], (540, 960)), Image.open(PICS/f"first_{who}_{k}_{t}.jpg").convert("L"))[1]
+        mean = lambda im: sum(im.tobytes())/len(im.tobytes()); a, b, c, end = at(0, 0), at(0, .1), at(0, .5), at(1, p[1]["dur"]); ok(f"the very first picture is there at once, without a fade from black: {who}", min(mean(a), mean(b)) > .93*mean(c) > 10, [mean(x) for x in (a, b, c)])
+        ok(f"the end of a film still goes dark: {who}", mean(end) < .4*mean(c), (mean(end), mean(c)))
+    channel("space")
     x = shot(scene([BALL, {"id": "c", "shape": "cyl", "mat": "steel", "r": .5, "h": 1, "pos": [2, 0, 0]}])); p = film.plan("d", movie(x), quiet); p[0]["show"]["parts"][1]["r"] = 1; p[0]["show"]["parts"].append({"id": "z", "shape": "lathe", "mat": "brass", "profile": "round"})
     e = fails(film.stills, "d", [(p[0], 1, T/"x.jpg")]); ok("a shot that the browser can not draw is named, so only this one goes back", isinstance(e, film.Broken) and e.shot == 1 and "TypeError" in str(e), (type(e), e))
 except StopIteration: pass

@@ -38,6 +38,7 @@ SHOT = {"say": "what the voice says, 5 to 48 words", "src": [1], "show": PICTURE
 - An arrow that pushes a swinging thing points the way the thing moves at that moment. Let it tilt in steps with moves of its own (not with swing), and end each arrow with "until" when it turns back.
 - Words of a person over a photo name the speaker: "Said by Prof. Farquharson". Never write who took a photo when the source does not say it.
 - No picture begins empty: for stripes, sizes and lists the first thing begins at -0.5.
+- The first picture of the film is what YouTube shows before anybody hears a word. It does not fade in from black: the thing stands there at once, large, and is already moving ("at": -1 lets a move or a title begin before the film does).
 - Nothing stands still for 3 seconds. Give the camera a first move at 0 ("at": 0, "for": 3 or more), and let things arrive when they are named.
 - Words stay for 1.2 seconds or more. When the word comes late in the shot, make the pause longer.
 - A group can not fade. Its parts fade, or it comes from outside the picture.
