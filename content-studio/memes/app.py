@@ -118,22 +118,31 @@ def the_same(i, q):
     if p and ((meme.WORK/i/"final.mp4").exists() and meme.fingerprint(i)) != p or not p and s and s != seen(i): raise ValueError("This video was made again. Watch it first.")
 
 
-BROKEN = {"approval.json": "the note with your yes. Put it right, then watch it and say yes again.", "posted.json": "the note where it is online. Put it right, then tell the app again where it is online."}
+BROKEN = {"approval.json": "the note with your yes. Put it right, then watch it and say yes again.", "posted.json": "the note where it is online. Put it right, then tell the app again where it is online.", **{f: f"the note about its upload. It may still go out, so I send nothing and stop nothing until that is clear. Put it right: then I look {w} first." for f, w in meme.PLANS.items()}}
 
 
-def half(f):
-    """Is this small file broken? The Mac went off while it was written."""
-    try: return f.exists() and not isinstance(json.loads(f.read_text()), dict)
-    except (OSError, ValueError): return True
+half = meme.torn                              # is this small file broken? The Mac went off while it was written
 
 
 def mend(i):
     """A broken note goes aside, it is not deleted. Then the owner answers again. Where the plans know that it is online, that stays."""
     bad = [f for f in (meme.WORK/i/n for n in BROKEN) if half(f)]
     if not bad: raise ValueError("Nothing is broken here any more.")
-    on = meme.posted(i) if meme.broken(i) else {}
-    for f in bad: f.replace(f.with_name(f.name+".broken"))
+    there, seek = [], []
+    try:                                       # the uploads first: as long as it is not clear what became of them, nothing changes
+        if half(meme.WORK/i/"publish.json"):
+            with publisher.alone(False): there += [f"{x} (at Buffer)" for x in publisher.find_again(i)]; seek.append("in Buffer")
+        for k in youtube.keys(i):
+            if half(youtube.file(k)):
+                with youtube.alone(f"film-{meme.CHANNEL}-{k}", False): there += ["YouTube"]*youtube.find_again(meme.CHANNEL, k); seek.append("on YouTube")
+    except BlockingIOError: raise ValueError("An upload is just running. Try again in a few minutes.")
+    on = meme.posted(i) if half(meme.WORK/i/"posted.json") else {}
+    for f in bad:
+        if f.name not in meme.PLANS: f.replace(f.with_name(f.name+".broken"))
+    if there: send_soon(); tube_soon()         # without a yes it is taken back now
+    said = "" if not seek else f"It is right again. I found this video: {' and '.join(dict.fromkeys(there))}."+(" It is not sent a second time." if meme.approved(i) else " It has no yes, so I take it back.") if there else f"It is right again. I looked {' and '.join(dict.fromkeys(seek))}, and nothing of this video is there."
     if on: meme.keep(meme.WORK/i/"posted.json", json.dumps(on))
+    return said
 
 
 TOLD = set()
@@ -152,8 +161,9 @@ def one(i):
         fault(f"{meme.CHANNEL} {i}", e)
         d = meme.WORK/i; m = brain.read(meme.QUEUE/f"{i}.json", {}); m = m if isinstance(m, dict) else {}; bad = next((n for n in BROKEN if half(d/n)), "" if m else "story")
         why = "This video has a broken file: "+BROKEN[bad] if bad in BROKEN else "This video has a broken file: its script. Throw it away, or press 'Copy the problem for Claude' in Settings." if bad else "This video has a broken file. Press 'Copy the problem for Claude' in Settings."
-        name = str(m.get("title") or m.get("caption") or i.replace("-", " ").capitalize()); gone = (d/"dropped.txt").exists()
-        return {"id": i, "state": "dropped" if gone else "new", "posted": {}, "plan": {}, "places": list(meme.SITES), "takes": 0, "quick": m.get("quick") is True, "caption": str(m.get("caption") or name), "title": name, "description": str(m.get("description") or ""), "seen": seen(i),
+        name = str(m.get("title") or m.get("caption") or i.replace("-", " ").capitalize()); gone = (d/"dropped.txt").exists(); final = d/"final.mp4"
+        film = {k: f"/{k}/{meme.CHANNEL}/{i}?{final.stat().st_mtime:.0f}" for k in ("video", "poster")} if final.exists() else {}      # the finished video is still there to watch
+        return {"id": i, "state": "dropped" if gone else "new", "posted": {}, "plan": {}, "places": list(meme.SITES), "takes": 0, "quick": m.get("quick") is True, "caption": str(m.get("caption") or name), "title": name, "description": str(m.get("description") or ""), "seen": seen(i), **film,
                 "problem": why, **({"why": "You threw it away."} if gone else {"broken": bad or "file", "stuck": True, "stuck_why": why})}
 
 
@@ -171,7 +181,7 @@ def remarks(d):
 
 
 def look(i):
-    if half(meme.WORK/i/"approval.json") or half(meme.WORK/i/"posted.json"): raise ValueError("half a file")
+    if any(half(meme.WORK/i/n) for n in BROKEN): raise ValueError("half a file")
     d, posted, m = meme.WORK/i, meme.posted(i), json.loads((meme.QUEUE/f"{i}.json").read_text())      # half a script: one() says it in the owner's words
     final, ok = d/"final.mp4", said_yes(i)
     state = ("dropped" if (d/"dropped.txt").exists() else "posted" if m and len(posted) == len(meme.places(i)) else "upload" if ok and (meme.READY/i).exists() else "approved" if ok
@@ -733,7 +743,7 @@ def send_soon():
 
 def take_back(i, wait=True):
     """A video that changes or goes away must not be uploaded any more. The film first: that is only a note and never waits. Returns what is still under way."""
-    why, busy_, mine = [], "", [k for k in youtube.keys(i) if youtube.plan(k)]
+    why, busy_, mine = [meme.lost(i)] if meme.lost(i) else [], "", [k for k in youtube.keys(i) if youtube.plan(k)]
     for k in mine:
         try: youtube.stop(meme.CHANNEL, k)
         except ValueError as e: why.append(f"The Short: {e}" if len(mine) > 1 and youtube.small(k) else str(e))
@@ -744,6 +754,9 @@ def take_back(i, wait=True):
             if why: why.append("The short is stopped.")
         except BlockingIOError: busy_ = "The short is going up to Buffer right now. The team takes it back as soon as that ends."      # its yes is gone, so the next round stops it
         except (ValueError, OSError) as e: why.append(f"The short: {e}")
+    if meme.lost(i):                           # a Stop for the part that nobody can see now is kept until its note is right again
+        for k in youtube.keys(i):
+            if half(youtube.file(k)): youtube.HALT(k).touch()
     if why: raise ValueError(" ".join([*why, busy_]).strip())
     return busy_
 
@@ -752,6 +765,7 @@ def still_open(i):
     """Before a video changes or goes away. All that can say no says it here, before anything is touched: a refused press changes nothing."""
     busy(i)
     if meme.approved(i): raise ValueError("You said yes to this video. Take back your yes first.")
+    if meme.lost(i): raise ValueError(meme.lost(i))
     if any(youtube.plan(k).get("state") == "out" for k in youtube.keys(i)): raise ValueError("The film is public already. Change it in YouTube Studio.")
     on = [publisher.LABEL[s] for s, x in publisher.plan(i).get("sites", {}).items() if x["state"] == "out"]
     if on: raise ValueError(f"It is already out on {' and '.join(on)}. Delete it there yourself if you do not want it.")
@@ -780,7 +794,7 @@ def delete_channel(n, q):
     """Only after the owner said twice that they are sure. Nothing may be on its way: a video that still goes out, or one that is being made."""
     if q.get("sure") is not True: raise ValueError("Press Yes, delete it, when you are sure.")
     if n == meme.CATS: raise ValueError("This channel can only be paused.")
-    out = [i for i in meme.ids() if any(p and p.get("state") != "out" for p in map(youtube.plan, youtube.keys(i))) or any(s["state"] in ("new", "sending", "planned") for s in publisher.plan(i).get("sites", {}).values())]
+    out = [i for i in meme.ids() if any(p and p.get("state") != "out" for p in map(youtube.plan, youtube.keys(i))) or any(s["state"] in ("new", "sending", "planned") for s in publisher.plan(i).get("sites", {}).values()) or meme.lost(i)]
     if out: raise ValueError(f"{len(out)} {'video of this channel still goes' if len(out) == 1 else 'videos of this channel still go'} out. Open {'it' if len(out) == 1 else 'them'} and press Stop the upload first.")
     f = meme.ROOT/"work/paused"; was = f.exists(); f.parent.mkdir(exist_ok=True); f.touch()      # from now on the team takes nothing new from it
     try:
@@ -803,6 +817,7 @@ def delete_channel(n, q):
 def send_out(n, i, q):
     """The owner's yes. Every place gets exactly one way: YouTube goes with the owner's own sign-in where there is one, all the rest through Buffer.
     A second press changes nothing that is on its way: it only plans what is still missing."""
+    if meme.broken(i): raise ValueError(meme.broken(i))      # before the yes is saved
     when, out, same = q.get("when") or "next", meme.posted(i), meme.approved(i) and (meme.READY/i).exists()
     going = lambda k: same and youtube.plan(k).get("state") not in (None, "error") and not youtube.HALT(k).exists()
     sent = lambda s: same and publisher.has(i, s)
@@ -982,7 +997,7 @@ def do(what, n, q):
         if publisher.plan(i): send_soon()
         return {"said": more_} if more_ else {}
     elif what == "mend":
-        mend(i)
+        said = mend(i); return {"said": said} if said else {}
     elif what == "bring_back":
         (meme.WORK/i/"dropped.txt").unlink(missing_ok=True)
     elif what == "unposted":                   # the owner pressed "It is online" by mistake: only that one mark goes

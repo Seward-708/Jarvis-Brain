@@ -241,6 +241,7 @@ def time_of(text):
 
 def has(i, site):
     """Is this video at Buffer for this place, or may it be? A crash or a lost answer counts as yes."""
+    if meme.torn(meme.WORK/i/"publish.json"): return True
     s = plan(i).get("sites", {}).get(site) or {}
     return bool(s) and s["state"] != "stopped"
 
@@ -347,6 +348,7 @@ def send(i, say):
                 if time.time()-p.get("sent_up", 0) > 20*3600: p["assets"] = {}      # after a long wait the file at Buffer may be gone
                 asset = p.setdefault("assets", {}).get(org) or upload(i, org)
                 if org not in p["assets"]: p["assets"][org] = asset; p["sent_up"] = time.time()
+                if not meme.approved(i) or meme.fingerprint(i) != p["print"]: return gone(i, p, say)      # the upload took minutes, or the other place did: the yes must still count at this very moment
                 if when(p["at"]) < now()+datetime.timedelta(minutes=1):       # the upload was slow, or the other place already has it
                     s["at"] = next_time() if when(p["at"]) < now()-datetime.timedelta(hours=1) else (now()+datetime.timedelta(minutes=3)).isoformat()      # after a long wait it never goes out at some odd hour
                 s.update(state="sending", tried=time.time()); save(i, p)      # written before the request: a crash can never lead to a second post
@@ -369,6 +371,7 @@ def send(i, say):
             s["why"] = str(e)                              # the state stays; the next round looks again
             if isinstance(e, Wait): ROUND["waits"].setdefault(e.kind, set()).add(LABEL[site])
         if json.dumps(p) != was: save(i, p)
+    if not meme.approved(i): return gone(i, p, say)      # taken back while Buffer was just answering
     if all(s["state"] == "planned" for s in p["sites"].values()) and not p.get("told"):
         p["told"] = True; save(i, p); say(f"{i} is with Buffer. It goes out on {' and '.join(LABEL[s] for s in p['sites'])}: {words(p['at'])}.")
 
@@ -426,6 +429,7 @@ def check(i, say):
 
 def stop(i):
     """Takes a planned upload back, on both places. What is already public must be deleted by the owner on the site itself."""
+    if meme.torn(meme.WORK/i/"publish.json"): raise ValueError(meme.lost(i))
     p, left = plan(i), []
     orgs = {a["id"]: a["org"] for a in brain.read(ACCOUNTS, [])}
     bad, look = [], []
@@ -462,6 +466,7 @@ def stop_one(i, p, site, s, orgs, left):
 
 def again(i):
     """The owner pressed Try again after an error. Only the place that refused is sent once more."""
+    if meme.lost(i): raise ValueError(meme.lost(i))
     p = plan(i)
     for s in p["sites"].values():
         if s["state"] == "error":
@@ -471,6 +476,31 @@ def again(i):
     if when(p["at"]) < now()+datetime.timedelta(minutes=3):
         p["at"] = time_of("now")
     p.pop("told", None); save(i, p)
+
+
+def find_again(i):
+    """The note about the upload is broken. Buffer knows what it has, so the note is written again from there. When Buffer surely has nothing, the broken note goes aside.
+    As long as that is not sure this raises, and nothing changes. Returns the places that Buffer has."""
+    f = meme.WORK/i/"publish.json"; raw = f.read_text(errors="replace"); aside = lambda: f.replace(f.with_name(f.name+".broken")); sites, dues = {}, []
+    at = [when(t) for t in re.findall(r'"(?:at|look)": "(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d))"', raw)]; text = lambda k, a: body(k, {"channel": a["id"], "site": a["site"]}, "", "")["text"]
+    use_ = [a for a in brain.read(ACCOUNTS, []) if a["id"] in targets(meme.CHANNEL).values() or f'"{a["id"]}"' in raw]
+    if not use_ or not KEY.exists(): raise ValueError("I can not look in Buffer, because it is not connected. Connect it in Settings, then press Put it right again.")
+    def theirs(a):                                         # the other videos of this channel: a post with their words is not this one
+        for k in meme.ids():
+            try: k != i and (yield text(k, a))
+            except (KeyError, TypeError, ValueError, AttributeError): pass
+    born = meme.WORK/i/"final.mp4"; start = datetime.datetime.fromtimestamp(born.stat().st_mtime).astimezone() if born.exists() else now()-datetime.timedelta(days=60)      # no post is older than its video
+    for a in use_:
+        L = [e["node"] for e in gql("query($i: PostsInput!) { posts(input: $i, first: 100) { edges { node { id text dueAt } } } }", {"i": {"organizationId": a["org"], "filter": {"channelIds": [a["id"]],
+             "dueAt": {"start": (start-datetime.timedelta(days=1)).isoformat(), "end": (now()+datetime.timedelta(days=181)).isoformat()}}}})["posts"]["edges"]]
+        said = lambda x: (x["text"] or "").strip(); same, others = [x for x in L if said(x) == text(i, a)], {*theirs(a)}
+        if len(same) > 1 or same and a["site"] in sites: raise ValueError(f"Buffer has this video more than once for {LABEL[a['site']]}. Look in Buffer and delete all but one. Then press Put it right again.")
+        if not same and (len(L) > 99 or any(said(x) not in others and x.get("dueAt") and any(abs(when(x["dueAt"])-t) < datetime.timedelta(minutes=2) for t in at) for x in L)):
+            raise ValueError(f"Buffer has a post for {LABEL[a['site']]} that I do not recognise. Look in Buffer. If it is this video, delete it there. Then press Put it right again.")
+        for x in same: dues.append(x.get("dueAt") or (at[0] if at else now()).isoformat()); sites[a["site"]] = {"state": "planned", "channel": a["id"], "post": x["id"], "at": when(dues[-1]).isoformat()}
+    aside()
+    if sites: save(i, {"at": min(map(when, dues)).isoformat(), "print": meme.fingerprint(i) if meme.approved(i) else "", "sites": sites, "told": True})      # without a yes the next round takes it back
+    return [LABEL[s] for s in sites]
 
 
 def run(say=None):

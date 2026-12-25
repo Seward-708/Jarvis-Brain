@@ -80,6 +80,12 @@ def read(f):
     return x if isinstance(x, dict) else {}
 
 
+def torn(f):
+    """Is this small file there, but cut in the middle? That is not the same as no file: what stood in it may be true."""
+    try: return f.exists() and not isinstance(json.loads(f.read_text()), dict)
+    except (OSError, ValueError): return True
+
+
 def path(p):
     return str(Path(os.path.expanduser(p)))
 
@@ -416,7 +422,7 @@ def posted(i):
     """Where the owner uploaded it. Every video goes to both; numbers from a site prove it is there too."""
     f, r = WORK/i/"posted.json", ROOT/"results.csv"
     on = read(f)
-    if broken(i):                             # the plans still know what went out by itself
+    if torn(f):                               # the plans still know what went out by itself
         p = read(WORK/i/"publish.json")
         for x, site in ((read(WORK/i/"youtube.json"), "film"), (read(WORK/i/"youtube-short.json"), "youtube"), *(({"at": p.get("at"), **s}, k) for k, s in p.get("sites", {}).items())):
             if x.get("state") == "out": on[site] = str(x.get("at") or datetime.date.today())[:10]
@@ -428,11 +434,18 @@ def posted(i):
 
 
 def broken(i):
-    """Is the note about where this video is online cut in the middle? Then nothing goes up until the owner says where it is: it could be there already."""
-    f = WORK/i/"posted.json"
-    if not f.exists() or read(f): return ""
-    try: json.loads(f.read_text()); return ""
-    except (OSError, ValueError): return "The note about where this video is online is broken. Look on YouTube and TikTok, and press It is online for each place where you find it."
+    """Is the note about where this video is online, or about its upload, cut in the middle? Then nothing goes up until it is clear where it is: it could be there already."""
+    if torn(WORK/i/"posted.json"): return "The note about where this video is online is broken. Look on YouTube and TikTok, and press It is online for each place where you find it."
+    return lost(i)
+
+
+PLANS = {"publish.json": "in Buffer", "youtube.json": "on YouTube", "youtube-short.json": "on YouTube"}      # what is under way, and where it can be looked up
+
+
+def lost(i):
+    """Is a note about an upload of this video cut in the middle? Then nobody here knows whether it is at Buffer or on YouTube: it is neither sent nor called stopped."""
+    w = list(dict.fromkeys(PLANS[f] for f in PLANS if torn(WORK/i/f)))
+    return f"The note about the upload of this video is broken, so I do not know whether it still goes out. Press Put it right: then I look {' and '.join(w)} first." if w else ""
 
 
 def places(i):

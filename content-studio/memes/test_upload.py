@@ -22,7 +22,7 @@ class Buffer(Web):
     def do_POST(self):
         b = self.rfile.read(int(self.headers["Content-Length"])); B["asked"] += 1; B["heads"].append(str(self.headers)); mode = B["mode"]
         if mode == "refused" or self.headers["Authorization"] != "Bearer "+"k"*30: return self.out(401, {})
-        if self.path == "/uploads": B["files"] += 1; return self.out(201, {"id": f"asset{B['files']}", "status": "ready"})
+        if self.path == "/uploads": B["files"] += 1; B.get("meanwhile") and B["meanwhile"](); return self.out(201, {"id": f"asset{B['files']}", "status": "ready"})
         q = json.loads(b); v = q["variables"].get("i"); Q = q["query"]; fault = lambda code: self.out(200, {"data": None, "errors": [{"message": "Something", "extensions": {"code": code}}]})
         if "account {" in Q and mode == "broken": return self.out(500, {})
         if "account {" in Q: d = {"account": {"organizations": [{"id": "org1"}]}}
@@ -41,7 +41,7 @@ class Buffer(Web):
         elif "deletePost" in Q: B["posts"].pop(v["id"], None); d = {"deletePost": {"__typename": "DeletePostSuccess"}}
         elif "posts(" in Q:
             f, t = v["filter"], datetime.datetime.fromisoformat
-            d = {"posts": {"edges": [{"node": p} for p in B["posts"].values() if p["ch"] in f["channelIds"] and t(f["dueAt"]["start"]) <= t(p["due"]) <= t(f["dueAt"]["end"])]}}
+            d = {"posts": {"edges": [{"node": {**p, "dueAt": p["due"]}} for p in B["posts"].values() if p["ch"] in f["channelIds"] and t(f["dueAt"]["start"]) <= t(p["due"]) <= t(f["dueAt"]["end"])]}}
         else: d = {"post": B["posts"][v["id"]]}
         self.out(200, {"data": d})
 
@@ -60,7 +60,9 @@ class Google(Web):
             if not n: return self.out(308, {})
             k = f"v{len(G['videos'])+1}"; G["videos"][k] = {**G["next"], "id": k, "bytes": n}; return self.out(200, {"id": k})
         if p == "channels": return self.out(200, {"items": [{"id": "ME", "snippet": {"title": "Stories"}, "contentDetails": {"relatedPlaylists": {"uploads": "UP"}}}]})
+        if p == "videos" and self.command == "PUT": x = json.loads(b); G["videos"][x["id"]]["status"] = x["status"]; return self.out(200, G["videos"][x["id"]])
         if p == "videos": return self.out(200, {"items": [v for v in G["videos"].values()]})
+        if p == "playlistItems": return self.out(200, {"items": [{"contentDetails": {"videoId": k}} for k in G["videos"]] if G["mode"] != "late" else []})
         self.out(200, {"items": []})
     do_GET = do_POST = do_PUT = do_DELETE = go
 
@@ -186,6 +188,34 @@ try:
         time.sleep(3.1); all(map(meme.approved, meme.ids())); t = time.time(); a = all(map(meme.approved, meme.ids())); t = time.time()-t; r = subprocess.run([sys.executable, "-c", "import time, meme; t = time.time(); a = all(map(meme.approved, meme.ids())); print(a, time.time()-t < .5)"], cwd=S, capture_output=True, text=True).stdout; x = meme.approved("q03"); (meme.WORK/"q03/final.mp4").write_bytes(b"x"); return a and t < .5 and r.split() == ["True", "True"] and x and not meme.approved("q03"), (a, t, r, x)
     ok("a second look at 20 approved films takes no time, also for the next program, and a change is seen at once", quick)
 
+    # --- a Stop during the upload, and a broken note about it ---
+    def stopped():
+        out = []
+        for n in (1, 2):                                     # while the file goes up, and between the first and the second place
+            clean(); video("u", 2); gone_ = lambda: (meme.WORK/"u/approval.json").unlink(missing_ok=True); real = P.gql
+            def gql(q, *a, **k): r = real(q, *a, **k); "createPost" in q and gone_(); return r
+            if n == 1: B["meanwhile"] = gone_
+            else: P.gql = gql
+            try: R()
+            finally: B.pop("meanwhile", None); P.gql = real
+            out.append((len(B["calls"]), len(B["posts"]), P.plan("u")))
+        return out == [(0, 0, {}), (1, 0, {})], out
+    ok("the yes is taken back while the file goes up to Buffer: no post is made, and one that was just made goes away at once", stopped)
+    import app; pages = []; app.send_soon = lambda: pages.append(1); app.tube_soon = lambda: None; app.company.open_ = lambda: True
+    def torn():
+        clean(); P.use("cats"); video("n", 2); R(); f = meme.WORK/"n/publish.json"; whole = f.read_text(); f.write_text(whole[:60]); v = app.one("n"); a = says(app.send_out, "cats", "n", {"when": "next"}); R(); b = says(app.no_more, "n"); R()
+        return v.get("broken") == "publish.json" and v["state"] == "new" and v.get("video") and all("is broken" in x and "Put it right" in x for x in (a, b)) and "Stopped" not in b and len(B["posts"]) == 2 and f.read_text() == whole[:60] and not meme.approved("n"), (v, a, b, B["posts"])
+    ok("the note about an upload is broken: no second upload, no 'Stopped', and the page says what to do", torn)
+    def found(): s = app.mend("n"); a = states("n"); R(); return "take it back" in s and a == {"youtube": "planned", "tiktok": "planned"} and not B["posts"] and not P.plan("n"), (s, a, B["posts"], P.plan("n"))
+    ok("Put it right looks in Buffer: the yes was taken back, so both posts are found and deleted", found)
+    def kept(): clean(); video("n", 2); video("n2", 2); R(); was = P.plan("n"); f = meme.WORK/"n/publish.json"; f.write_text("{"); s = app.mend("n"); R(); p = P.plan("n"); return "not sent a second time" in s and len(B["posts"]) == 4 and {k: x["post"] for k, x in p["sites"].items()} == {k: x["post"] for k, x in was["sites"].items()} and P.when(p["at"]) == P.when(was["at"]) and app.one("n")["state"] == "upload", (s, p, was)
+    ok("with a yes the found plan goes on as it was, and nothing is sent twice", kept)
+    def nothing(): clean(); video("n", 2); f = meme.WORK/"n/publish.json"; f.write_text(f.read_text()[:60]); s = app.mend("n"); return "nothing of this video is there" in s and not f.exists() and app.one("n")["state"] == "upload" and "Approved" not in says(app.send_out, "cats", "n", {"when": "next"}) and P.plan("n") != {}, s
+    ok("Buffer surely has nothing: the note goes aside and the video can go up", nothing)
+    def odd_():
+        clean(); video("n", 2); R(); f = meme.WORK/"n/publish.json"; f.write_text(f.read_text()[:60]); [p.update(text="Somebody changed this") for p in B["posts"].values()]; a = says(app.mend, "n"); B["mode"] = "refused"; b = says(app.mend, "n"); B["mode"] = "ok"; return "do not recognise" in a and "does not take your key" in b and f.exists() and len(B["posts"]) == 2, (a, b)
+    ok("a post that nobody recognises, or a Buffer that does not answer, leaves the note as it is", odd_)
+
     # --- files that are cut in the middle ---
     def cut():
         clean(); bad = []; video("x"); video("y"); meme.mark_posted("x", "tiktok"); w = meme.WORK/"x"; meme.keep(w/"pick.json", "{}"); P.save("x", {"at": P.now().isoformat(), "sites": {"tiktok": {"state": "out", "channel": "tt"}}})
@@ -241,6 +271,13 @@ try:
     ok("a sign-in that was taken back at Google, or a wrong client ID, is no error of the film either", others)
     def film_byte(): video("t", None, b"a"*4000); Y.schedule("t@short", (P.now()+datetime.timedelta(days=5)).isoformat()); f = meme.READY/"t/t.mp4"; f.write_bytes(b"a"*3999+b"b"); n = len(G["videos"]); Y.run(told.append); a = Y.plan("t@short"); f.write_bytes(b"a"*4000); (meme.WORK/"t/final.mp4").write_bytes(b"a"*3999+b"b"); Y.save("t@short", {**a, "state": "new"}); Y.run(told.append); return a["state"] == "error" and not Y.plan("t@short") and len(G["videos"]) == n, (a, Y.plan("t@short"))
     ok("a changed film or a changed copy does not go up on YouTube", film_byte)
+    def tube_torn():
+        clean(); G["videos"].clear(); G["mode"] = "ok"; sign(); video("y1"); video("y2"); k = "y1@short"; Y.schedule(k, (P.now()+datetime.timedelta(days=5)).isoformat()); Y.schedule("y2@short", (P.now()+datetime.timedelta(days=6)).isoformat()); Y.run(told.append); f = Y.file(k); was = f.read_text(); n = len(G["videos"]); f.write_text(was[:60])
+        a = says(app.send_out, N, "y1", {"when": "next"}), says(app.no_more, "y1"); Y.run(told.append); b = Y.HALT(k).exists(), f.read_text() == was[:60], len(G["videos"]) == n; Y.HALT(k).unlink(missing_ok=True); yes("y1")
+        G["mode"] = "late"; c = says(app.mend, "y1"); G["mode"] = "ok"; s = app.mend("y1"); Y.run(told.append); p = Y.plan(k); return n == 2 and all("is broken" in x for x in a) and all(b) and "press Put it right again tomorrow" in c and "YouTube" in s and p["video"] == json.loads(was)["video"] and p["state"] == "up" and P.when(p["at"]) == P.when(json.loads(was)["at"]) and len(G["videos"]) == 2, (n, a, b, c, s, p, was)
+    ok("a broken note about YouTube: nothing goes up twice, a Stop is not forgotten, and Put it right finds the video there", tube_torn)
+    def tube_stop(): k = "y1@short"; Y.file(k).write_text('{"sta'); says(app.no_more, "y1"); app.mend("y1"); Y.run(told.append); return not Y.plan(k) and not Y.HALT(k).exists() and next(v for v in G["videos"].values() if v["snippet"]["title"].startswith("The y1"))["status"]["privacyStatus"] == "private", (Y.plan(k), G["videos"])
+    ok("a Stop that came while the note was broken is done as soon as the note is right", tube_stop)
     names = ("studio", "channel-studio", "meme", T.name.lower())
     ok("no request carries the name of the program", lambda: (bool(B["heads"] and G["heads"]) and all("User-Agent: Mozilla/5.0\n" in h.replace("\r", "") and not any(x in h.lower() for x in names) for h in B["heads"]+G["heads"]), [h for h in B["heads"]+G["heads"] if any(x in h.lower() for x in names)][:1]))
 

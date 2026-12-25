@@ -181,10 +181,12 @@ def forget(n):
     all_ = [p for p in (brain.read(f, {}) for f in (x for g in ("*/youtube.json", "*/youtube-short.json") for x in (meme.channel_dir(n)/"work").glob(g))) if p and p.get("state") != "out"]
     gone = [p for p in all_ if p.get("video") and (p.get("released") or p.get("releasing") or p.get("itself") and p.get("at") and when(p["at"]) <= now())]
     out = [p for p in all_ if p not in gone and p.get("itself") and (p.get("video") or p.get("last"))]
+    odd = any(meme.torn(f) for g in ("*/youtube.json", "*/youtube-short.json") for f in (meme.channel_dir(n)/"work").glob(g))
     rest = [p for p in all_ if p not in gone and p not in out]; wait = sum(v["state"] in ("yes", "sending") for v in comments(n, a.get("id"))["list"].values()); many = lambda x, a, b: f" {len(x)} approved {'film '+a if len(x) == 1 else 'films '+b}"
     return ("Signed out."+("" if sure else " Google did not confirm it. To be sure, remove Channel Studio at myaccount.google.com/permissions.")
             +(many(gone, "is", "are")+" public already, or will be in a moment. Look in YouTube Studio." if gone else "")
             +(many(out, "is on YouTube and will still go out", "are on YouTube and will still go out")+". To stop that, sign in again, or make it private in YouTube Studio." if out else "")
+            +(" The note about one upload is broken, so look in YouTube Studio whether it still goes out." if odd else "")
             +(many(rest, "waits", "wait")+" until you sign in again."+(" One was going up just now, so look in YouTube Studio too." if any(p.get("place") for p in rest) else "") if rest else "")
             +(f" {wait} {'reply you sent waits' if wait == 1 else 'replies you sent wait'} until you sign in with the same channel." if wait else ""))
 
@@ -404,6 +406,34 @@ def find(n, p):
     return None
 
 
+def find_again(n, i):
+    """The note about this upload is broken. Our own list at YouTube knows what is there, so the note is written again from it. When it surely is not there, the broken note goes aside.
+    As long as that is not sure this raises, and nothing changes. True when the film is on YouTube."""
+    f, b = file(i), base(i); raw = f.read_text(errors="replace"); known = lambda k: re.search(r'"%s": "([\w-]+)"' % k, raw); mark, vid = known("mark"), known("video"); aside = lambda: f.replace(f.with_name(f.name+".broken"))
+    if '"state": "new"' in raw[:40] and '"place"' not in raw: aside(); return False      # it was only planned, nothing had been sent
+    if not ready(n): raise ValueError("I can not look on YouTube, because it is signed out. Sign in again in Settings, then press Put it right again.")
+    other = {v for j in meme.ids() for k in keys(j) for v in [*(brain.read(old_file(k), [])), *([plan(k).get("video")] if k != i else [])] if v}; twin = next(k for k in keys(b) if k != i)
+    m = meme.load(b); m = m.get("short") or m if small(i) and m.get("kind") == "film" else m; title, body, found, page = plain(m["title"])[:100], "", [], None
+    try:
+        if small(i): body = m["description"]
+        else: import film; body = film.texts(m, json.loads((meme.WORK/b/"plan.json").read_text()))[0]
+    except (OSError, ValueError, KeyError, TypeError): pass
+    body = plain(body).encode()[:4900].decode(errors="ignore").strip()
+    for _ in range(4):
+        r = call(n, "playlistItems", {"part": "contentDetails", "playlistId": brain.read(account(n), {})["uploads"], "maxResults": 50, **({"pageToken": page} if page else {})}); ids = [x["contentDetails"]["videoId"] for x in r.get("items", [])]
+        found += [x for x in (call(n, "videos", {"part": "snippet,status", "id": ",".join(ids)}).get("items", []) if ids else []) if x["id"] in ids and x["id"] not in other]; page = r.get("nextPageToken")
+        if not page: break
+    tags = lambda x: x["snippet"].get("tags") or []; sure = [x for x in found if vid and x["id"] == vid[1] or mark and mark[1] in tags(x)]
+    like = [x for x in found if x["snippet"].get("title") == title and any(re.fullmatch(r"cs[0-9a-f]{12}", t) for t in tags(x))]; exact = [x for x in like if x["snippet"].get("description", "").strip() == body]; got = sure or exact or like
+    if len(got) > 1 or got and not sure and not exact and (there_(plan(twin)) and not plan(twin).get("video") or meme.torn(file(twin))): raise ValueError("YouTube shows more than one video that could be this one. Look in YouTube Studio and delete the one that is too much. Then press Put it right again.")
+    if not got:
+        if time.time()-f.stat().st_mtime < LAG: raise ValueError("YouTube does not show this video. But a new upload can be missing there for a day, so I send nothing yet. Look in YouTube Studio, and press Put it right again tomorrow.")
+        aside(); return False
+    x, s, at = got[0], got[0].get("status") or {}, re.search(r'"at": "([^"]+)"', raw); aside()
+    save(i, {"state": "up", "at": when(s["publishAt"]).isoformat() if s.get("publishAt") else at and at[1], "on": me(n), "synthetic": bool(s.get("containsSyntheticMedia")), "print": meme.fingerprint(b) if meme.approved(b) else "", "old": brain.read(old_file(i), []), "video": x["id"], "link": f"https://www.youtube.com/{'shorts/' if small(i) else 'watch?v='}{x['id']}",
+             "up": time.time(), "itself": bool(s.get("publishAt")), "released": s.get("privacyStatus") == "public", "mark": next((t for t in tags(x) if re.fullmatch(r"cs[0-9a-f]{12}", t)), "")}); return True
+
+
 def extras(n, i):
     """Thumbnail and subtitles. The film is fine without them, so a no here is only a note."""
     p = plan(i); done = p.setdefault("extras", {})
@@ -446,6 +476,7 @@ def check(n, i, say):
 
 def stop(n, i):
     """The owner pressed Stop. Written down at once, no waiting; take_down does it and repeats it until YouTube confirms."""
+    if meme.torn(file(i)): HALT(i).touch(); raise ValueError(meme.lost(base(i)))      # as soon as the note is right again it is stopped
     p = plan(i)
     if not p: return
     if p.get("state") == "out": raise ValueError("The film is public already. Change it in YouTube Studio.")
@@ -494,6 +525,7 @@ def take_down(n, i):
 
 def again(n, i):
     """The owner pressed Try again after an error. What went up already is never sent a second time."""
+    if meme.lost(base(i)): raise ValueError(meme.lost(base(i)))
     p = plan(i)
     if p.get("state") == "error" and not p.get("video"): p.pop("why", None); save(i, {**p, "state": "sending" if p.get("place") else "new"})
 
@@ -700,6 +732,7 @@ OTHER = "This film is on another YouTube channel. Sign in with that one to chang
 
 def films(n, say):
     for i in [k for i in meme.ids() for k in keys(i)]:
+        if meme.torn(file(i)): continue               # nobody knows what became of it, and a Stop must not be forgotten
         if not plan(i): HALT(i).unlink(missing_ok=True); continue
         try:
             with alone(f"film-{n}-{i}", False): one(n, i, say)
