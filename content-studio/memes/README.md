@@ -31,6 +31,7 @@ Press **Switch the team on** on the page Team. It then works by itself while the
 Researcher, Writer, Judge, Maker, Checker, **your yes to the finished video**, Uploader, Analyst. Hermes is the boss you talk to.
 
 - It chooses the ideas that the plan needs. When you want to choose them yourself, say so on the page Team.
+- It takes care that no story comes twice: it knows the videos and ideas of all your channels, and the ones you refused. What you type yourself is always made. When there is a video about it already, you read that in the chat of the app.
 - It makes what the plan needs next and rests when enough finished videos wait for you. A video that did not come out well is tried again by itself, twice. Then it asks you.
 - A video that you started goes on by itself after a restart of the Mac, also when the app is closed and the team is on.
 - "Only at night" is a choice in Settings. The same without the app: `company.py on`, `off`, `status`.

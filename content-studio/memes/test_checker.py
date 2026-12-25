@@ -37,7 +37,7 @@ quiet, told = (lambda t: None), []
 Tired = brain.Tired
 class Away(getattr(brain, "Away", Tired)): pass
 REAL = {(film, k): getattr(film, k) for k in ("pictures", "plan", "sheet", "upright", "hollow", "check", "make", "brand", "stamp")}
-REAL.update({(filmbrain, k): getattr(filmbrain, k) for k in ("toon", "QUICK", "write", "look") if hasattr(filmbrain, k)}); REAL.update({(brain, k): getattr(brain, k) for k in ("ask", "once")})
+REAL.update({(filmbrain, k): getattr(filmbrain, k) for k in ("toon", "QUICK", "write", "look") if hasattr(filmbrain, k)}); REAL.update({(brain, k): getattr(brain, k) for k in ("ask", "once")}); REAL[(brain.helper, "tell")] = brain.helper.tell
 WORDS = "bolt wheel tower river engine window bridge hammer signal garden copper lantern rocket mirror ladder anchor".split()
 line = lambda n: f"Here the {WORDS[n-1]} moves for a long time and everybody looks at it"
 def shot(n, **k): return {"say": line(n), "src": [1], "show": {"type": "scene", "parts": [{"id": "b", "shape": "cyl", "mat": "steel", "r": .5, "h": 2}], "camera": [{"eye": [0, 2, 8], "look": [0, 0, 0]}], "moves": [{"part": "b", "at": WORDS[n-1], "by": [1, 0, 0]}], **k}}
@@ -242,6 +242,39 @@ try:
         ok("36: the Researcher and the judge know what can be drawn", all("goose, sheep" in p and "THE PICTURES CAN SHOW ONLY THIS" in p for p, _ in seen), [p[:80] for p, _ in seen])
         ok("49: where a list is wanted the question says so", all(k.get("many") is True for _, k in seen), [k for _, k in seen]); (meme.WORK/"ideas.json").unlink()
     tried("36: missing", missing)
+
+    def memory():
+        O = meme.HERE.parent/"channels/old-iron"; (O/"queue").mkdir(parents=True); (O/"work").mkdir(); (O/"work/paused").touch(); (O/"channel.json").write_text(json.dumps({"name": "Old Iron"})); W, asked, sent = meme.WORK/"ideas.json", [], []
+        video = lambda i, caption, title, **k: (O/f"queue/{i}.json").write_text(json.dumps({"kind": "film", **I, "caption": caption, "title": title, "logline": "The wind moved a thin new bridge until it broke.", **k}))
+        def find(*got, f=lambda: filmbrain.think(say=told.append)):
+            """got: the ideas of the Researcher, each with its marks and what the judge says about it"""
+            asked.clear(); told.clear(); sent.clear(); W.unlink(missing_ok=True)
+            brain.ask = lambda p, *a, **k: (asked.append(p), [{"n": n, "marks": {k: m for k in filmbrain.TESTS}, "problem": "p", "fix": "f", **more} for n, (_, m, more) in enumerate(got)] if "JUDGE" in p else [{**I, "caption": c, "title": "About: "+c} for c, *_ in got])[1]
+            f(); return [x["caption"] for x in brain.read(W, [])]
+        brain.helper.tell = lambda t, *v: sent.append(t); video("sang", "Why did the Tacoma bridge sing?", "The Bridge That Sang"); new_name, same = "Who killed the singing giant?", {"repeats": ["Why did the Tacoma bridge sing?"]}
+        a = find((new_name, 9, same), ("Why has the Tacoma bridge two clocks?", 8, {"repeats": []})); ok("memory: the same story under another title is left out, another story at the same place stays", a == ["Why has the Tacoma bridge two clocks?"], a)
+        ok("memory: one plain line names both titles and the channel", [t for t in told if "left out" in t] == [f'Judge: left out "{new_name}". It is the same story as "Why did the Tacoma bridge sing?" on Old Iron.'] and not sent, (told, sent))
+        ok("memory: the Researcher and the judge get the list, also from a paused channel, and Claude is not asked once more", len(asked) == 2 and all('- "Why did the Tacoma bridge sing?" (Old Iron) The wind moved' in p and "Do not bring them again" in p for p in asked), [p[-900:] for p in asked])
+        a = find(("Why DID the Tacoma Bridge sing", 9, {}), ("Why did the Tacoma bridge close?", 8, {})); ok("memory: the same title on another channel is left out, also when the judge does not see it", a == ["Why did the Tacoma bridge close?"], (a, told))
+        a = find((new_name, 9, {}), ("Who paid for the clock?", 8, {"repeats": ["The tower of Pisa"]}), ("Who sold the lamp?", 8, {"repeats": "none"})); ok("memory: a judge that says nothing, or names a story that is not there, throws nothing away", len(a) == 3 and not any("left out" in t for t in told), (a, told))
+        a = find((new_name, 9, {"repeats": '"Why did the Tacoma bridge sing?" (Old Iron)'}), ("Who sold the lamp?", 8, {"repeats": ["The tower of Pisa (Old Iron)"]})); ok("memory: the judge may write the channel behind the name", a == ["Who sold the lamp?"], (a, told))
+        x, y = "Why did the ferry turn back?", "What frightened the captain?"
+        for name, got, best in (("the first", ((x, 9, {}), (y, 8, {"repeats": [x]})), x), ("the second", ((x, 8, {}), (y, 9, {"repeats": [x]})), y), ("each names the other", ((x, 8, {"repeats": [y]}), (y, 9, {"repeats": [x]})), y), ("one title", ((x, 8, {}), (x.upper(), 9, {})), x.upper())):
+            a = find(*got); ok(f"memory: of two ideas for one story only the better one stays: {name}", a == [best] and sum("left out" in t for t in told) == 1, (a, told))
+        a = find((x, 9, {"repeats": ["Why did the Tacoma bridge sing?"]}), (y, 8, {"repeats": [x]})); ok("memory: a second idea for a story that is told already goes with the first", a == [], (a, told))
+        want = 'Your idea "the bridge that sang" goes on, but there is a video about it already: "The Bridge That Sang" on Old Iron.'
+        a = find((new_name, 4, same), f=lambda: filmbrain.think("the bridge that sang", 1, told.append, mine=True)); ok("memory: what the owner typed is made all the same, and the owner reads that there is a video", a == [new_name] and sent == [want] and want in told and "make it all the same" in asked[0] and "Do not bring them again" not in asked[0], (a, sent, told))
+        find((new_name, 4, same), f=lambda: filmbrain.quick("the bridge that sang", told.append)); i = meme.QUEUE/"who-killed-the-singing-giant.json"; ok("memory: also when it becomes a quick video", i.exists() and sent == [want], (sent, told)); i.unlink(); filmbrain.QUICK = False
+        (O/"work/sang").mkdir(); (O/"work/sang/dropped.txt").write_text("owner said no: dull"); own = lambda: filmbrain.think("the bridge that sang", 1, told.append, mine=True); find((new_name, 9, same), f=own); a = sent[:]; b = find((new_name, 9, same)); ok("memory: a video that the owner threw away is no video any more, but nobody brings its story again", a == [] and b == [], (a, b))
+        brain.remember("refused", {"caption": "Who sold the lamp?", "logline": "The keeper needed bread."}, "dull"); brain.write(O/"work/ideas.json", [{**I, "caption": "Who paid for the clock?"}]); brain.write(O/"work/picked.json", [{"caption": "Who rang the bell?", "action": "A goat did."}])
+        a = find(("Who sold the lamp?", 9, {}), ("Who paid for the clock?", 9, {}), ("Who rang the bell?", 9, {}), (x, 8, {})); ok("memory: refused, waiting and picked ideas count too", a == [x] and all(w in asked[0] for w in ("(Old Iron) A goat did.", ") The keeper needed bread.")), (a, told))
+        (O/"queue/old.json").write_text(json.dumps({"caption": "Me on my last day", "seconds": 5, "prompt": "Real-looking footage, one shot. "*5+"The mug slides off the edge."})); a = [x for x in brain.known().splitlines() if "my last day" in x and "(Old Iron)" in x]; ok("memory: an older clip has no story in its file, so the end of its prompt says what happens", len(a) == 1 and a[0].endswith("The mug slides off the edge.") and len(a[0]) < 160, a)
+        (O/"queue/broken.json").write_text("{"); (O/"queue/empty.json").write_bytes(b""); (O/"queue/folder.json").mkdir(); (O/"queue/half.json").write_text(json.dumps({"caption": "Who cut the rope?", "title": "x"})[:-8]); (O/"queue/odd.json").write_bytes(b'\xff\xfe[1, 2]')
+        for t in ("[{", '"x"', "7", '[1, null, {"caption": null}, {"caption": 5}, {}]', '{"refused": 3}', '{"refused": [1, {"why": "x"}]}'): [(O/f).parent.mkdir(exist_ok=True) or (O/f).write_text(t) for f in ("work/ideas.json", "brain/memory.json", "channel.json")]; a = brain.told(); ok(f"memory: a broken file stops nothing: {t[:22]}", {"Why did the Tacoma bridge sing?", "Who cut the rope?", "Who rang the bell?"} <= {y["caption"] for y in a}, a)
+        shutil.rmtree(O/"queue"); (O/"queue").mkdir(); long = ["x"*1000]*180; [video(f"v{k}", f"Story number {k}", "x", chapters=long) for k in range(400)]; [os.utime(O/f"queue/v{k}.json", (k+1e9, k+1e9)) for k in range(400)]; t = time.time(); a = brain.told(); t = time.time()-t; size = (O/"queue/v1.json").stat().st_size
+        ok("memory: 400 long videos are listed in a moment, the newest first", t < .5 and size > 180000 and [y["caption"] for y in a if y["caption"].startswith("Story number")] == [f"Story number {k}" for k in range(399, -1, -1)], (round(t, 2), size, len(a))); a = brain.known().splitlines(); ok("memory: Claude gets the newest ones, in short lines", len(a) == 201 and max(map(len, a)) < 260 and "Story number 399" in "".join(a) and "Story number 5" not in a[-1], (len(a), a[-1]))
+        shutil.rmtree(O); W.unlink(missing_ok=True)
+    tried("memory", memory)
 
     def approved():
         r = Room({2: always(), 3: always(kind="false")}).on(); i = new("yes", approved=True); was = (meme.QUEUE/f"{i}.json").read_text(); got = r.look(i)

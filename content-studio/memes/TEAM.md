@@ -2,7 +2,7 @@
 
 When the team is on (`company.py`), this whole chain runs by itself up to your yes to the finished video. The skills below do the same by hand.
 
-**Space Stories (the channel that runs now):** true stories of space and engineering. `filmbrain.py` finds them with real sources, a judge refuses weak ones, the team takes what the plan needs, or **you pick**; then research, script, fact check, animation plan, a look at test pictures, and `film.py` makes film, short and thumbnail; **you say yes or no**; `publisher.py` uploads the short, `youtube.py` the long film with your own YouTube sign-in. Without the sign-in you upload the film yourself. How a film is written: film/WRITE.md.
+**Space Stories (the channel that runs now):** true stories of space and engineering. `filmbrain.py` finds them with real sources, a judge refuses weak ones and those that one of the channels has told already, the team takes what the plan needs, or **you pick**; then research, script, fact check, animation plan, a look at test pictures, and `film.py` makes film, short and thumbnail; **you say yes or no**; `publisher.py` uploads the short, `youtube.py` the long film with your own YouTube sign-in. Without the sign-in you upload the film yourself. How a film is written: film/WRITE.md.
 
 **The cat channel (paused):** the same orange cat has a new job in every video. A story of 12 to 20 seconds: a question, a cat action with a visible result, an ending nobody expected. The rules are in BRAIN.md.
 

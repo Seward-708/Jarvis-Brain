@@ -318,6 +318,41 @@ try:
             good = story.finish("job-interview", said.append); m = meme.load("job-interview"); out({"good": good, "said": said, "place": m["place"], "clips": len(list((meme.WORK/"job-interview/s1").glob("take_t*.mp4"))), "q": (T/"whole").read_text()})''', "cats")
         ok("a table that looks cheap in the finished video leads to a better room and a new version of the scene", r["good"] and "heavy table" in r["place"] and r["clips"] == 2 and any("looks cheap" in x for x in r["said"]), r); ok("the finished video is asked the same", "heavy table" in r["q"], r["q"])
 
+    # --- what the channels have told already ---
+    @part("told already")
+    def _():
+        cat(); films("sang", caption="The cat sells umbrellas in the desert", title="Sunny Business", logline="Nobody buys one until the cat makes it rain."); r = drive('''
+            S = {**json.loads((T/"story.json").read_text()), "truth": "it is true", "share": "to a friend"}; said, asked, W = [], [], meme.WORK/"ideas.json"
+            def find(*got, f=lambda: brain.think(say=said.append), fixed=()):
+                for x in (said, asked, told): x.clear()
+                W.unlink(missing_ok=True)
+                def ask(p, *a, **k):
+                    asked.append(p); now = fixed if "STORIES TO FIX" in p or "JUDGE" in p and "Mended" in p.split("IDEAS\\n")[-1] else got
+                    if "You are the JUDGE" in p: return [{"n": n, "marks": {x: m for x in brain.TESTS}, "problem": "p", "fix": "f", **more} for n, (_, m, more) in enumerate(now)]
+                    return {"best": [0, 1, 2]} if "hard to amuse" in p else {"scene": 4, "line": "Fine."} if "LAST spoken line" in p else [{**S, "caption": c} for c, *_ in now]
+                brain.ask = ask; f(); return [x["caption"] for x in brain.read(W, [])]
+            same = {"repeats": ["The cat sells umbrellas in the desert"]}; r = {}
+            r["title"] = [find(("The cat has a dry shop", 8, same), ("The cat sells sand in the desert", 8, {"repeats": []})), said[:], ["- \\"The cat sells umbrellas in the desert\\" (" in p for p in asked]]
+            r["silent"] = [find(("The cat sells umbrellas in the desert!", 8, {}), ("The cat is a nurse", 8, {}), ("The cat is a pilot", 8, {"repeats": "The cat is a king"})), said[:]]
+            r["twice"] = [find(("The cat has a bakery", 8, {}), ("Bread is boring", 9, {"repeats": ["The cat has a bakery"]}))]
+            r["weak"] = [find(("The cat has a dry shop", 4, same), ("The cat is a nurse", 4, {}), fixed=(("Mended nurse", 9, {}), ("Mended shop", 9, same))), sum("STORIES TO FIX" in p for p in asked), [p.split("STORIES TO FIX")[1].count("dry shop") for p in asked if "STORIES TO FIX" in p]]
+            r["mine"] = [find(("The cat has a dry shop", 8, same), f=lambda: brain.complete("a cat with umbrellas", said.append)), told[:], said[:], "make it all the same" in asked[0] and "Do not bring them again" not in asked[0]]
+            find(("The cat has a dry shop", 4, same), fixed=(("Mended", 9, same),), f=lambda: story.idea("a cat with umbrellas", said.append)); r["quick"] = ["mended" in meme.ids(), told[:], said[-3:], [w for p in asked for w in ("Do not bring them again", "make it all the same") if w in p]]
+            def gone(): W.write_text(json.dumps([{**S, "caption": "The cat is a king"}])); a = brain.ask; brain.ask = lambda p, *x, **k: (W.write_text("[]"), a(p, *x, **k))[1]; brain.think(say=said.append)
+            r["gone"] = find(("The cat is a nurse", 8, {}), f=gone)
+            r["new"] = [find(("The cat is a nurse", 8, {}), f=lambda: brain.complete("a cat in a hospital", said.append)), told[:]]; out(r)''', "cats")
+        name = json.loads((T/"studio/channels/history/channel.json").read_text())["name"]; line = f'Judge: left out "The cat has a dry shop". It is the same story as "The cat sells umbrellas in the desert" on {name}.'; sent = f'Your idea "a cat with umbrellas" goes on, but there is a video about it already: "Sunny Business" on {name}.'
+        ok("a funny story that another channel told under another title is left out, one in the same place stays", r["title"][0] == ["The cat sells sand in the desert"] and line in r["title"][1] and all(r["title"][2]), r["title"])
+        ok("the same title is left out also when the judge says nothing, and an unknown name throws nothing away", r["silent"][0] == ["The cat is a nurse", "The cat is a pilot"], r["silent"])
+        ok("of two stories with one joke only the better one stays", r["twice"][0] == ["Bread is boring"], r["twice"])
+        ok("a story that was told is not repaired, and a repaired one is looked at again", r["weak"] == [["Mended nurse"], 1, [0]], r["weak"])
+        ok("the owner's own story is made all the same, and the owner reads once that there is a video", r["mine"][0] == ["The cat has a dry shop"] and r["mine"][1] == [sent] and sent in r["mine"][2] and r["quick"][:2] == [True, [sent]] and r["quick"][2][:2] == [sent, "STORY mended"], (r["mine"], r["quick"]))
+        ok("its writers hear that they may tell it again, only the judges read the usual words", r["mine"][3] and r["quick"][3] == ["make it all the same"]*3+["Do not bring them again", "make it all the same", "Do not bring them again"], r["quick"][3])
+        ok("an idea that the owner takes away while the writer works does not come back", r["gone"] == ["The cat is a nurse"], r["gone"])
+        ok("a new story of the owner brings no such message", r["new"] == [["The cat is a nurse"], []], r["new"])
+        (S/"queue/doctor-cat.json").write_text(json.dumps({**STORY, "caption": "Doctor cat", "title": "Next, please"})); c, o = run("brain.py", "complete", "--", "a cat is a doctor"); x = load(S/"work/chat.json", {"said": []})["said"]
+        ok("the message stands in the chat of the app", c == 0 and len(x) == 1 and f'"Next, please" on {load(S/"channel.json")["name"]}.' in x[0]["text"] and x[0]["text"] in o, (c, o, x))
+
     # --- the team ---
     TEAM = "brain.think = lambda **k: None; company.planned = lambda: []; story.fresh = lambda i, m: True\n"
     AGAIN = '(meme.WORK/"rest.json").unlink(missing_ok=True); '
