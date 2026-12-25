@@ -31,9 +31,10 @@ FOLK = {"person": {**_LOOKS, "pose": ("stand", "sit", "kneel", "float"), "hair":
         "hand": {**_LOOKS, "pose": ("flat", "grip", "point", "push"), "side": ("left", "right")}}
 SIDES = ("left", "right", "bottom", "top", "back", "front")      # a box can be open at any of them
 AIMS = {"left", "right", "look"}      # places for the hands and the eyes of a person
-MATS = "steel brass silver mirror gold copper black dark white grey glass orange concrete rock wood water earth moon skin cloth linen paper plastic right wrong light".split()
+MATS = "steel brass silver mirror gold copper black dark white grey glass orange concrete rock wood water earth moon skin cloth linen paper plastic grass sand snow foil solar right wrong light".split()
 NEEDS = {"scene": ("parts", "camera"), "photo": ("img",), "share": ("n", "whole", "big", "small", "cut", "lit"), "stripes": ("disks",), "sizes": ("title", "items"), "graph": ("title", "x", "y", "lines"),
          "time": ("title", "from", "to", "events"), "list": ("title", "items"), "number": ("value", "text", "at"), "quote": ("text", "who"), "stage": ("place", "cast"), "map": ("view",)}
+SKIES, GROUNDS, FAR = ("day", "dusk", "night"), ("concrete", "grass", "sand", "snow", "rock", "water", "dark"), ("none", "hills", "mountains")      # the same names as in light.js
 MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "twist", "rise", "suck", "crumple", "swing", *AIMS}
 BENDS = {"twist", "rise"}      # only a strip can do that
 
@@ -65,7 +66,7 @@ WRONG = (TypeError, KeyError, ValueError, AttributeError, IndexError, ZeroDivisi
 # P2 and P3 a list of such points, T the points of a tube, l a list of numbers; [x] a list of these things, {x} one of them.
 KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
     "shot": "heads:[head] note:t pause:n slip:c", "head": "text:t at:c until:c tone:s",
-    "scene": "parts:[part] moves:[move] camera:[eye] rays:[ray] labels:[label] dims:[dim] floor:n light:3 drift:n photo:{photo}",
+    "scene": "parts:[part] moves:[move] camera:[eye] rays:[ray] labels:[label] dims:[dim] floor:n light:3 drift:n sky:s ground:s far:s clouds:n photo:{photo}",
     "part": "id:s shape:s mat:s in:s with:s pos:3 turn:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n turns:n wall:n waves:n ripples:n span:2 off:2 band:2 sweep:2 profile:P2 pts:T copies:{copies} through:s open:o wear:s skin:s pose:s hair:s tone:s hat:s side:s right:p left:p look:p",
     "copies": "n:i step:3 around:n start:n", "eye": "eye:3 look:3 lens:N at:c for:n",
     "move": "part:s at:c for:n pos:3 by:3 turn:3 spin:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n circle:{circle} swing:{swing} right:d left:d look:p sound:s",
@@ -266,6 +267,8 @@ def check_shot(m, s, n_src):
     if q["type"] == "stage": bad += check_stage(q)
     if q["type"] == "map": bad += check_map(q)
     if q["type"] == "scene":
+        for k, v in (("sky", SKIES), ("ground", GROUNDS), ("far", FAR)):
+            if q.get(k) is not None and q[k] not in v: bad.append(f"{k} must be one of: {', '.join(v)}")
         seen, strips, groups = set(), set(), {p.get("id") for p in q["parts"] if p.get("shape") == "group"}
         for p in q["parts"]:
             if p.get("shape") not in SHAPES: bad.append(f"part {p.get('id')} has an unknown shape {p.get('shape')}"); continue
@@ -358,9 +361,6 @@ def flicker(parts):
             if min(a["r"], b["r"])-max(ha, hb) < 1e-4: continue                       # one stands free inside the other
             if ha and ha == hb or a["r"] == b["r"] or a.get("sweep") and a.get("sweep") == b.get("sweep"): bad.append(f"{a.get('id')} and {b.get('id')} share a surface and will flicker: make the hole, the size or the cut a little different")
     return bad
-
-
-SKIES = ("day", "dusk", "night")      # the same names as in kit.js
 
 
 def strange(m, off=False):
@@ -855,7 +855,7 @@ class Studio:
                     if not j: return self.out(204)
                     with me.L: me.open[j["id"]] = [j, me.sink(j)]
                     return self.out(200, json.dumps(j).encode(), "application/json")
-                f = {"": KIT/"page.html", "kit.js": KIT/"kit.js", "people.js": KIT/"people.js", "three.js": KIT/"three.js", "font.css": meme.HERE/"app/font.css", **{f: KIT/f for f in TOON}}.get(p) or (pics/p[4:] if p and re.fullmatch(r"pic/[\w-]+", p) else None)
+                f = {"": KIT/"page.html", "kit.js": KIT/"kit.js", "people.js": KIT/"people.js", "light.js": KIT/"light.js", "three.js": KIT/"three.js", "font.css": meme.HERE/"app/font.css", **{f: KIT/f for f in TOON}}.get(p) or (pics/p[4:] if p and re.fullmatch(r"pic/[\w-]+", p) else None)
                 if not f or not f.exists(): return self.out(404)
                 self.out(200, f.read_bytes(), {".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html; charset=utf-8"}.get(f.suffix, "image/jpeg"))
 
@@ -926,7 +926,7 @@ def look_of(sh):
 
 def stamp():
     """The drawing kit behind a picture. A new cartoon changes nothing on the channels that show no cartoon."""
-    return hashlib.sha256(b"".join((KIT/f).read_bytes() for f in ("kit.js", "three.js", *(TOON if brand().get("cartoon") else ("people.js",))))).hexdigest()
+    return hashlib.sha256(b"".join((KIT/f).read_bytes() for f in ("kit.js", "three.js", *(TOON if brand().get("cartoon") else ("people.js", "light.js"))))).hexdigest()
 
 
 def pics(i):

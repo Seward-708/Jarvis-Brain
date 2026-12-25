@@ -3,6 +3,7 @@
 import * as T from "./three.js";
 import * as TOON from "./cartoon.js";
 import * as MAN from "./people.js";
+import * as LIGHT from "./light.js";
 
 const HOME = { back: ["#17345a", "#0c1d36", "#060d1b"], right: "#8fd6ff", wrong: "#ff8468", gold: "#f0c27a" };
 let BACK = HOME.back;                                                      // another channel brings its own colours
@@ -44,15 +45,6 @@ function backdrop(t) {
   const r = g.createRadialGradient(W * .5, H * .42, 0, W * .5, H * .42, Math.max(W, H) * .74);
   r.addColorStop(0, BACK[0]); r.addColorStop(.55, BACK[1]); r.addColorStop(1, BACK[2]); g.fillStyle = r; g.fillRect(0, 0, W, H);
 }
-/** The sky of a scene outside: top, middle and horizon, the ground, the sun with its strength and place, the light from the sky and from the ground. Not too bright: the pale letters must be easy to read */
-const SKY = { day: ["#1d5590", "#3f82ba", "#8fb9d2", "#5c6156", "#fff1d6", 3.2, "#bcd8ff", "#8c8068", 1.25, [-.6, 1, .75]], dusk: ["#2a3566", "#8a5672", "#dd9468", "#43393f", "#ffb36e", 3, "#a9a3dc", "#7a5a50", 1, [-1, .45, .5]], night: ["#091229", "#172b50", "#31496f", "#101828", "#bfd0ff", 1.9, "#6f8fd0", "#1c2740", .75, [.6, 1, .6]] };
-function outside(q, cam, t) {
-  const [top, mid_, low, land] = SKY[q.sky], f = cam.getWorldDirection(new T.Vector3()), e = cam.position, flat = Math.hypot(f.x, f.z);      // the horizon stands where the eye looks straight ahead
-  const y = flat < .2 ? (f.y < 0 ? -H : 2 * H) : (1 - new T.Vector3(e.x + f.x / flat * 1e3, e.y, e.z + f.z / flat * 1e3).project(cam).y) / 2 * H;
-  const up = g.createLinearGradient(0, y - H * 1.05, 0, y); up.addColorStop(0, top); up.addColorStop(.62, mid_); up.addColorStop(1, low); g.fillStyle = up; g.fillRect(0, 0, W, H);
-  if (q.sky === "night") for (const [x, v, r, a] of STARS) if (v * H < y - H * .06) dot(x * W, v * H, r, "#dfeaff", a * .8);
-  if (y < H) { const down = g.createLinearGradient(0, y, 0, y + H * .9); down.addColorStop(0, low); down.addColorStop(q.floor === undefined ? 1 : .16, q.floor === undefined ? mid_ : land); if (q.floor !== undefined) down.addColorStop(1, land); g.fillStyle = down; g.fillRect(0, Math.max(0, y), W, H); }
-}
 const STARS = (() => { const r = noise(7); return Array.from({ length: 260 }, () => [r(), r(), .4 + 1.5 * r() ** 3, .25 + .75 * r()]); })();
 function starry(t, o = 1) { g.fillStyle = "#050a16"; g.fillRect(0, 0, W, H); for (const [x, y, r, a] of STARS) dot(((x * W * 1.1 + t * 5 * r * S) % (W * 1.1)) - W * .05, y * H, r, "#dfeaff", a * o); }
 const LEAST = .022, high = n => tall ? Math.max(n, 43) : n;                    // smaller letters nobody can read on a phone: 2.2 percent of the height
@@ -76,7 +68,8 @@ function mark(x, y, dx, dy, words, c, t, a, b, side) {                     // a 
 
 // --- 3D: parts, moves, camera, labels ---
 const MAT = { steel: [0x9ea8b8, 1, .27], brass: [0xc78a3c, 1, .27], silver: [0xc4d4ea, .85, .26], mirror: [0xe6eef8, 1, .07], gold: [0xe3a93c, 1, .22], copper: [0xb8693c, 1, .28], black: [0x0c0d10, .1, .8], dark: [0x1a2436, .4, .5],
-  white: [0xe6e6e2, 0, .5], grey: [0x7d8797, .1, .6], glass: [0xa8dcff, 0, .04], orange: [0xc4602a, 0, .7], concrete: [0xa39c90, 0, .92], rock: [0x5c4c42, 0, .95], wood: [0x7a4e2c, 0, .7], water: [0x1c5a8a, .1, .5], earth: [0x2a5f9e, .05, .45], moon: [0x9a9791, 0, .95], skin: [0xd9a27e, 0, .6], cloth: [0x3d5a80, 0, .85], linen: [0xe8dfcc, 0, .95], paper: [0xefe6d2, 0, .8], plastic: [0xdcebfa, 0, .2] };
+  white: [0xe6e6e2, 0, .5], grey: [0x7d8797, .1, .6], glass: [0xa8dcff, 0, .04], orange: [0xc4602a, 0, .7], concrete: [0xa39c90, 0, .92], rock: [0x5c4c42, 0, .95], wood: [0x7a4e2c, 0, .7], water: [0x1c5a8a, .1, .5], earth: [0x2a5f9e, .05, .45], moon: [0x9a9791, 0, .95], skin: [0xd9a27e, 0, .6], cloth: [0x3d5a80, 0, .85], linen: [0xe8dfcc, 0, .95], paper: [0xefe6d2, 0, .8], plastic: [0xdcebfa, 0, .2],
+  grass: [0x4f7a38, 0, .95], sand: [0xc8ab78, 0, .95], snow: [0xe8eef4, 0, .8], foil: [0xd89a34, .9, .32], solar: [0x142c66, .5, .28] };
 const GLOW = { right: 0x8fd6ff, wrong: 0xff7a5c, light: 0xfff3d6, goldray: 0xf5c469 };
 let gl, boxed = [], warn = new Set(), letters = new Map();                   // letters: how high the letters of every text were at most, as a part of the picture
 function renderer() {
@@ -97,17 +90,19 @@ function sea(x, long) {                                                       //
   x.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW; uniform float uT, uK;").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + WAVES); };
 }
-function material(name, shot) {
-  if (GLOW[name]) return new T.MeshBasicMaterial({ color: GLOW[name], toneMapped: false, transparent: true });
+let ENV = null;                                                               // what metal and water of this scene shine back
+function material(name, q, size = 1) {
+  if (GLOW[name]) return new T.MeshBasicMaterial({ color: LIGHT.air(q) ? new T.Color(GLOW[name]).multiplyScalar(1.7) : GLOW[name], toneMapped: false, transparent: true });
   const [c, m, r] = MAT[name] || MAT.steel;
-  const x = new T.MeshStandardMaterial({ color: c, metalness: m, roughness: r, envMap: gl.env, envMapIntensity: 1, side: 2 });
+  const x = new T.MeshStandardMaterial({ color: c, metalness: m, roughness: r, envMap: ENV || gl.env, envMapIntensity: 1, side: 2 });
   if (name === "glass") Object.assign(x, { transparent: true, opacity: .34, depthWrite: false, envMapIntensity: 1.8 });
   if (name === "plastic") {                                                   // a clear bag: one sees through it, and only its folds, edges and highlights show
     Object.assign(x, { transparent: true, depthWrite: false, envMapIntensity: 1.7 });
     x.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float rim = pow(1. - abs(dot(normalize(vViewPosition), normal)), 1.8); float shine = dot(reflectedLight.directSpecular + reflectedLight.indirectSpecular, vec3(.33)); diffuseColor.a *= clamp(.09 + .62 * rim + .9 * smoothstep(.04, .55, shine), 0., .9); outgoingLight += vec3(.75, .87, 1.) * .5 * rim;\n#include <opaque_fragment>"); };
   }
   if (r > .7) x.envMapIntensity = .35;
-  return x;
+  if (name === "water") sea(x, Math.min(90, size));
+  return LIGHT.dress(x, name, q, size, {});
 }
 /** a profile [[r, y], ...] turned around the y axis, with exact normals: no ripples in reflections */
 function lathe(prof, closed, sweep = [0, 360], seg = 144) {
@@ -261,8 +256,9 @@ function state(p, moves, t) {
     if (m.swing) { const q = m.swing, e = q.every || 2, u = t - m.at, v = Math.sin(u / e * 6.2832) * Math.min(1, .35 + u / e * .65) * clamp((m.for - u) / Math.min(e / 2, m.for)); for (const k of ["twist", "rise"]) if (q[k]) s[k] += q[k] * v; for (const [k, a] of [["turn", q.turn], ["pos", q.by]]) if (a) s[k] = s[k].map((x, i) => x + a[i] * v); } }      // back and forth, a little stronger with the first swing
   return s;
 }
+const big = p => Math.max(...(p.size || []), (p.r || 0) * 2, (p.r2 || 0) * 2) || 1;
 function build(show) {
-  renderer();
+  renderer(); const lit = LIGHT.air(show); ENV = lit ? LIGHT.mirrored(gl, show) : gl.env;
   const sc = new T.Scene(), by = {}, all = [];
   // the ground or the sea: it goes to the horizon, and one never sees its corner. Not when the camera dives, since then one looks at a cut
   const low = Math.min(...[show.camera || []].flat().filter(c => Array.isArray(c.eye)).map(c => c.eye[1])), flat = p => p.shape === "box" && !p.hole && !p.open && !p.in && !p.copies && p.size[1] <= 2 && !p.turn?.[0] && !p.turn?.[2] && (p.pos?.[1] || 0) + p.size[1] / 2 < low && !(show.moves || []).some(m => m.part === p.id && m.size);
@@ -271,8 +267,8 @@ function build(show) {
   for (const p of show.parts) {
     const grp = new T.Group(), n = p.copies?.n || 1;
     let mesh = null;
-    if (MAN[p.shape]) { grp.body = MAN[p.shape](p, gl.env); grp.add(grp.body.grp); } else if (p.shape !== "group") {
-      const mat = material(p.mat); mesh = new T.Group(); if (p.mat === "water") sea(mat, Math.min(90, Math.max(...(p.size || []), (p.r || 0) * 2, (p.r2 || 0) * 2) || 1));
+    if (MAN[p.shape]) { grp.body = MAN[p.shape](p, ENV); grp.add(grp.body.grp); } else if (p.shape !== "group") {
+      const mat = material(p.mat, show, big(p)); mesh = new T.Group();
       for (let i = 0; i < n; i++) { const m = new T.Mesh(SHAPE[p.shape](p), mat), c = p.copies; if (c?.step) m.position.set(...c.step.map(x => x * i)); if (c?.around) { const a = (i / n + (c.start || 0) / 360) * 6.2832; m.position.set(c.around * Math.cos(a), 0, c.around * Math.sin(a)); m.rotation.y = -a; } m.castShadow = m.receiveShadow = !GLOW[p.mat] && p.mat !== "glass" && p.mat !== "plastic"; if (p.mat === "earth" || p.mat === "moon") m.receiveShadow = false; mesh.add(m); }
       grp.add(mesh); grp.mat = mat; grp.solid = mat.opacity;
     }
@@ -280,12 +276,12 @@ function build(show) {
     all.push(by[p.id] = { p, grp, mesh, moves: (show.moves || []).filter(m => m.part === p.id), sig: "" });
   }
   const rays = (show.rays || []).map(r => { const m = new T.Mesh(new T.BufferGeometry(), material(r.tone === "wrong" ? "wrong" : r.tone === "gold" ? "goldray" : "right")); (r.in ? by[r.in].grp : sc).add(m); return { r, m }; });
+  if (lit) { const air = LIGHT.room(show, sc, (name, size) => material(name, show, size)), { key, warm, rim } = air; for (const l of [key, warm, rim]) sc.add(l, l.target); key.castShadow = true; if (key.shadow.mapSize.x < 1000) key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0004; key.shadow.normalBias = .02; return { sc, by, all, rays, cam: new T.PerspectiveCamera(30, W / H, .01, 2000), key, warm, rim, air }; }
   const key = new T.DirectionalLight(0xdfeaff, 2.6), warm = new T.DirectionalLight(0xffcf9a, 1.1), rim = new T.DirectionalLight(0x6fa4ff, 1.6);
-  const sky = SKY[show.sky]; if (sky) { key.color.set(sky[4]); key.intensity = sky[5]; warm.intensity = .3; rim.intensity = .5; }
-  for (const l of [key, warm, rim]) sc.add(l, l.target); sc.add(sky ? new T.HemisphereLight(sky[6], sky[7], sky[8]) : new T.HemisphereLight(0x9fc0ff, 0x0a1326, .55));
+  for (const l of [key, warm, rim]) sc.add(l, l.target); sc.add(new T.HemisphereLight(0x9fc0ff, 0x0a1326, .55));
   key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 9;
   if (show.floor !== undefined) { const f = new T.Mesh(new T.CircleGeometry(400, 64), new T.ShadowMaterial({ opacity: .45 })); f.rotation.x = -Math.PI / 2; f.position.y = show.floor; f.receiveShadow = true; sc.add(f);
-    const c = [show.camera || []].flat()[0]; if (c?.eye && !sky) {                  // a pool of light on the ground, so that one sees where people and things stand
+    const c = [show.camera || []].flat()[0]; if (c?.eye) {                  // a pool of light on the ground, so that one sees where people and things stand
       const q = new OffscreenCanvas(256, 256), x = q.getContext("2d"), r = x.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [u, a] of [[0, .27], [.45, .19], [.8, .06], [1, 0]]) r.addColorStop(u, `rgba(72,128,220,${a})`); x.fillStyle = r; x.fillRect(0, 0, 256, 256);
       const R = 1.25 * Math.hypot(...c.eye.map((v, i) => v - c.look[i])), p = new T.Mesh(new T.PlaneGeometry(2 * R, 2 * R), new T.MeshBasicMaterial({ map: new T.CanvasTexture(q), transparent: true, depthWrite: false, toneMapped: false })); p.rotation.x = -Math.PI / 2; p.position.set(c.look[0], show.floor - .004, c.look[2]); p.renderOrder = -1; sc.add(p); } }
   const cam = new T.PerspectiveCamera(30, W / H, .01, 2000);
@@ -364,13 +360,13 @@ DRAW.scene = (t, d, q, box) => {
   if (!box.w) {                                                              // a label stays on one side, chosen for the middle of its time
     box.w = build(q); box.w.beside = besides(q, d, box.w); box.w.sides = (q.labels || []).map(m => { const a = Math.max(m.at, 0), b = Math.min(m.until ?? d, d); pose(box.w, q, (a + Math.max(a, b)) / 2, d); return sideOf(box.w.at(m.on)[0], m.dx ?? 130, m.text); });
   }
-  const w = box.w; if (!SKY[q.sky]) q.stars ? starry(t) : backdrop(t);
-  const [c, dist] = pose(w, q, t, d), v = w.cam, at = w.at; if (SKY[q.sky]) outside(q, v, t);
+  const w = box.w; if (!w.air) q.stars ? starry(t) : backdrop(t);
+  const [c, dist] = pose(w, q, t, d), v = w.cam, at = w.at;
   for (const { r, m } of w.rays) { const u = (r.even ? clamp : io)((t - r.at) / r.for), o = r.until ? 1 - tw(t, r.until, .4) : 1; m.visible = u > 0 && o > 0; m.renderOrder = 2; if (m.visible) { m.geometry.dispose(); m.geometry = bar(cut(r.smooth ? round(r.pts) : r.pts, u), r.r || .02, r.arrow); m.material.opacity = o; } }
   const side = (l, a, b, k) => { l.target.position.set(...c.look); l.position.set(c.look[0] + a * dist, c.look[1] + b * dist, c.look[2] + k * dist); };
-  const lt = q.light || SKY[q.sky]?.[9] || [-.7, 1.1, .8]; side(w.key, ...lt); side(w.warm, 1, .35, .7); side(w.rim, .2, .5, -1.2);
+  const lt = q.light || w.air?.A.sun || [-.7, 1.1, .8]; side(w.key, ...lt); side(w.warm, 1, .35, .7); side(w.rim, .2, .5, -1.2);
   const h = dist * .75, k = w.key.shadow.camera; if (k.right !== h) { k.left = k.bottom = -h; k.right = k.top = h; k.near = .01; k.far = dist * 4; k.updateProjectionMatrix(); }
-  w.sc.updateMatrixWorld(true); gl.setClearAlpha(0); gl.render(w.sc, v); g.drawImage(gl.domElement, 0, 0);
+  w.sc.updateMatrixWorld(true); if (w.air) LIGHT.shine(gl, w, q, t, dist, W, H); else { gl.setClearAlpha(0); gl.render(w.sc, v); } g.drawImage(gl.domElement, 0, 0);
   for (const m of q.dims || []) { const o = vis(t, m.at, m.until); if (o <= 0) continue; const a = at(m.a), b = at(m.b), k = tw(t, m.at, .6, io), c1 = tone(m.tone); const e = [mix(a[0], b[0], k), mix(a[1], b[1], k)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * 14 * S, ny = (b[0] - a[0]) / l * 14 * S;
     line(...a, ...e, c1, 4, o); line(a[0] - nx, a[1] - ny, a[0] + nx, a[1] + ny, c1, 4, o); line(e[0] - nx, e[1] - ny, e[0] + nx, e[1] + ny, c1, 4, o);
     const [x, y, side] = beside(m, a, b, w.beside[q.dims.indexOf(m)]); text(m.text, x, y, { size: 60, w: 700, color: c1, back: true, o: o * tw(t, m.at + .3, .4), at: side }); }
@@ -641,7 +637,7 @@ async function frame(sh, t) {
   if (note && tall && (real || sh.show.type === "photo")) text(note, W / 2, noteAt(sh), { size: 43, w: 500, color: "#c6d4e6", back: true, at: "center", max: W * .9 });   // a real picture always names its maker. What a drawing notes has no room here: it stands in the text under the video (film.noted)
   if (tall) for (const c of sh.subs || []) if (t >= c.a && t < c.b) if (toon) say(c.text, W / 2, H * .795, 76, "#fff8ea", "center", 1, W * .84); else text(c.text, W / 2, H * .765, { size: 60, w: 700, at: "center", max: W * .86, back: true });
   if (t > .35 && t < d - .35) judge(sh);
-  const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, toon ? "rgba(20,10,0,.16)" : "rgba(0,3,12,.45)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, toon ? "rgba(20,10,0,.16)" : `rgba(0,3,12,${LIGHT.air(sh.show)?.vig ?? .45})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
   if (sh.thumb && toon) return TOON.thumb(sh);
   if (sh.thumb) {                                                       // the thumbnail: the same picture, few big words
     const G = g.createLinearGradient(0, 0, W * .75, 0); G.addColorStop(0, "rgba(4,9,20,.88)"); G.addColorStop(1, "rgba(4,9,20,0)"); g.fillStyle = G; g.fillRect(0, 0, W, H);
