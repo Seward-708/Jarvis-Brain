@@ -52,6 +52,7 @@ for k, v in {"place": "field", "who": "emu", "wear": "digger farmer", "arm": "ai
              "what": "wheat bush post fence gun truck train newspaper suitcase medal feather pond puff bang"}.items(): STAGE[k] += v.split()
 for k, v in {"what": "walnut nuts apple opensack wagon gate pistol", "hold": "sword pistol", "do": "dive", "prop_do": "roll"}.items(): STAGE[k] += v.split()      # a farmer's cart at the gate of an old city
 for k, v in {"place": "page", "wear": "bare blind north morion pensioner peg waiter shaved bald thief robber", "what": "helmet woodleg stache tray cafe wicket bat splash", "hold": "bat", "do": "peek", "prop_do": "fly turn gone"}.items(): STAGE[k] += v.split()      # who looks in from a side of the picture, and an empty page on which a place unfolds
+ONE = {"sky": SKIES, "look": LOOKS, "ground": GROUNDS, "far": FAR}      # a scene has one of these words
 PEEKS = ("left", "top", "right", "bottom")      # from where somebody can look in
 STAGE_LOOKS = ("bright", "painted", "paper")      # stronger pictures of the same stage. Without a look every film stays as it was
 
@@ -274,8 +275,8 @@ def check_shot(m, s, n_src):
     if q["type"] == "stage": bad += check_stage(q, m.get("look") or "")
     if q["type"] == "map": bad += check_map(q)
     if q["type"] == "scene":
-        for k, v in (("sky", SKIES), ("look", LOOKS), ("ground", GROUNDS), ("far", FAR)):
-            if q.get(k) is not None and q[k] not in v: bad.append(f"{k} must be one of: {', '.join(v)}")
+        for k, v in ONE.items():
+            if m.get("look") and q.get(k) is not None and q[k] not in v: bad.append(f"{k} must be one of: {', '.join(v)}")      # a film from before was drawn and watched without it, see strange()
         seen, strips, groups = set(), set(), {p.get("id") for p in q["parts"] if p.get("shape") == "group"}
         for p in q["parts"]:
             if p.get("shape") not in SHAPES: bad.append(f"part {p.get('id')} has an unknown shape {p.get('shape')}"); continue
@@ -380,9 +381,9 @@ def strange(m, off=False):
         q = s.get("show") if isinstance(s, dict) and isinstance(s.get("show"), dict) else {}
         if q.get("type") != "scene": continue
         if off:
-            for k in [k for k in q if k not in KINDS["scene"] and k not in ("type", "stars", "sky") or k == "sky" and q[k] not in SKIES]: del q[k]
-        out += [f"shot {n}: a scene has no {json.dumps(k)}, so it would not be seen. It can have: {', '.join([*KINDS['scene'], 'stars', 'sky'])}" for k in q if k not in KINDS["scene"] and k not in ("type", "stars", "sky")]
-        if q.get("sky") is not None and q["sky"] not in SKIES: out.append(f"shot {n}: sky must be one of: {', '.join(SKIES)}")
+            for k in [k for k in q if k not in KINDS["scene"] and k not in ("type", "stars") or k in ONE and q[k] not in ONE[k]]: del q[k]
+        out += [f"shot {n}: a scene has no {json.dumps(k)}, so it would not be seen. It can have: {', '.join([*KINDS['scene'], 'stars'])}" for k in q if k not in KINDS["scene"] and k not in ("type", "stars")]
+        out += [f"shot {n}: {k} must be one of: {', '.join(v)}" for k, v in ONE.items() if q.get(k) is not None and q[k] not in v]
     return out
 
 
