@@ -585,10 +585,19 @@ function loud(s, size, color = "#fff8ea", at = "center", o = 1, max = 0) {      
   const h = size * S * 1.12, y = -(rows.length - 1) * h / 2; g.lineWidth = Math.max(9, size * .2) * S; rows.forEach((r, i) => g.strokeText(r, 0, y + i * h + size * .035 * S)); g.restore();
   g.save(); g.globalAlpha *= o; rows.forEach((r, i) => text(r, 0, y + i * h, { size, w: 700, color, at, clean: true })); g.restore();
 }
-const KIT = { now: () => ({ g, W, H, S, tall }), noise, text, wide, vis, tw, tone, loud, plain: (s, x, y, size, color, max) => text(s, x, y, { size, w: 700, color, at: "center", max, clean: true }) };
+const into = (c, f) => { const was = g, b = boxed; g = c; boxed = []; try { return f(); } finally { g = was; boxed = b; } };      // draws on another canvas
+const KIT = { now: () => ({ g, W, H, S, tall }), into, renderer, noise, text, wide, vis, tw, tone, loud, plain: (s, x, y, size, color, max) => text(s, x, y, { size, w: 700, color, at: "center", max, clean: true }) };
 const isToon = sh => ["stage", "map", "card"].includes(sh.show.type) || sh.show.sign === "goose";
 READY.stage = async () => TOON.load(KIT); READY.map = async () => TOON.loadMap(KIT); READY.opening = READY.ending = async q => { if (q.sign === "goose") await TOON.load(KIT); };
 READY.card = READY.stage; DRAW.card = TOON.card; DRAW.stage = TOON.stage; DRAW.map = TOON.map;
+
+/** very big words for the first seconds: they fill the width, stand there at once when they come first, and jump up otherwise */
+function shout(h, t) {
+  const a = h.at <= .3 ? -1 : h.at, o = Math.min(1, clamp((t - a) / .08), 1 - tw(t, (h.until ?? 1e9) - .2, .2)); if (o <= 0) return; const s = String(h.text).toUpperCase(), all = s.split(/\s+/), room = W * (tall ? .93 : .6); let best = null;
+  for (let n = 1; n <= Math.min(tall ? 3 : 2, all.length); n++) for (const c of splits(all, n)) { const rows = c.map(r => r.join(" ")), z = Math.min(tall ? 200 : 150, ...rows.map(r => 100 * room / (wide(r, 100, 700) + 20 * S)), (tall ? .215 : .3) * H / S / n / .98); if (!best || z > best.z + .5) best = { z, rows }; }
+  const { z, rows } = best, u = t - a, k = a < 0 ? 1 + .012 * Math.sin(t * 5) : 1 - Math.exp(-u * 12) * Math.cos(u * 22), y = tall ? H * .068 + z * .5 * S : H * .08 + z * .5 * S; g.save(); g.translate(W / 2, y); g.scale(Math.max(.01, k), Math.max(.01, k)); g.rotate(-.022); rows.forEach((r, i) => { g.save(); g.translate(0, i * z * .98 * S); g.save(); g.translate(5 * S, 9 * S); loud(r, z, "#0a0a0a", "center", .9 * o); g.restore(); loud(r, z, h.tone ? tone(h.tone) : i === rows.length - 1 ? "#ffd21f" : "#ffffff", "center", o); g.restore(); }); g.restore();
+}
+const splits = (l, n) => n === 1 ? [[l]] : Array.from({ length: l.length - n + 1 }, (_, i) => splits(l.slice(i + 1), n - 1).map(r => [l.slice(0, i + 1), ...r])).flat();
 
 // --- one frame ---
 const boxes = new Map();
@@ -626,7 +635,7 @@ async function frame(sh, t) {
   const k = Math.max(sh.first ? 0 : 1 - tw(t, 0, .27), sh.last ? 0 : clamp((t - d + .2) / .2) ** 2);      // the cut hides inside a short push
   if (k > .01) { const c = box.copy ||= new OffscreenCanvas(W, H); c.getContext("2d").drawImage(cv, 0, 0); const z = 1 + (t > d / 2 ? .16 : .1) * k; g.filter = `blur(${14 * k * S}px) brightness(${1 + .25 * k})`; g.drawImage(c, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z); g.filter = "none"; }
   const toon = isToon(sh), say = (s, x, y, size, color, at, o, max) => { g.save(); g.translate(x, y); loud(s, size, color, at, o, max); g.restore(); };
-  for (const h of sh.heads || []) if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", back: tall || !!box.plates?.[sh.heads.indexOf(h)], max: W * (tall ? .88 : .8) });
+  for (const h of sh.heads || []) if (h.big && toon) shout(h, t); else if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", back: tall || !!box.plates?.[sh.heads.indexOf(h)], max: W * (tall ? .88 : .8) });
   if (sh.chapter) { const o = vis(t, .15, 3); text(sh.chapter, W - 60 * S, 90 * S, { size: 30, w: 500, color: TONE.gold, at: "right", back: true, o: tall ? 0 : o }); if (!tall && o > 0) { const L = 150 * S * tw(t, .3, .6), x = W - 60 * S, y = 122 * S; line(x - L, y + 5 * S, x, y + 5 * S, TONE.wrong, 3, o); line(x - 156 * S - L, y, x - 156 * S, y, TONE.right, 3, o); } }
   const note = real ? P.credit : sh.note; if (note && !tall) text(note, 60 * S, H - 48 * S, { size: 28, w: 500, color: "#c6d4e6", back: true, o: tw(t, sh.first ? .3 : 0, .3) });
   if (note && tall && (real || sh.show.type === "photo")) text(note, W / 2, noteAt(sh), { size: 43, w: 500, color: "#c6d4e6", back: true, at: "center", max: W * .9 });   // a real picture always names its maker. What a drawing notes has no room here: it stands in the text under the video (film.noted)
@@ -638,7 +647,7 @@ async function frame(sh, t) {
     const G = g.createLinearGradient(0, 0, W * .75, 0); G.addColorStop(0, "rgba(4,9,20,.88)"); G.addColorStop(1, "rgba(4,9,20,0)"); g.fillStyle = G; g.fillRect(0, 0, W, H);
     let z = 230; while (z > 90 && sh.thumb.split(" ").some(w => wide(w, z, 700) > W * .52)) z -= 10; text(sh.thumb, 80 * S, H * .5, { size: z, w: 700, color: tone(sh.thumbTone, "ink"), max: W * .56, line: 1.02 }); return;
   }
-  const dark = Math.max(sh.first ? 1 - tw(t, 0, .3) : 0, sh.last ? io((t - d + .6) / .55) : 0); if (dark > 0) { g.fillStyle = `rgba(5,10,20,${dark})`; g.fillRect(0, 0, W, H); }
+  const dark = Math.max(sh.first && !sh.show.look ? 1 - tw(t, 0, .3) : 0, sh.last ? io((t - d + .6) / .55) : 0); if (dark > 0) { g.fillStyle = `rgba(5,10,20,${dark})`; g.fillRect(0, 0, W, H); }
 }
 function free(sh) { const b = boxes.get(sh); if (b?.w) b.w.sc.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); boxes.delete(sh); }
 

@@ -1,5 +1,6 @@
 // The cartoon stage: the least brave man, his goose, other people, places, things and a real map. film/CARTOON.md says how a picture is written.
 // As in kit.js, every picture is a pure function of time. People are drawn in a box of 1022, their feet stand on y 962.
+import * as WORLD from "./world.js";
 let K, g, W, H, S, tall, PARTS, LAND;
 const PI = Math.PI, INK = "#0a0a0a", C = { skin: "#ebbda3", nose: "#d47a70", hair: "#c88f3a", iron: "#8a92a0", white: "#fcfcfc", red: "#be3c38", leather: "#7c4c38", gold: "#d6a43e", orange: "#f08a2c", feather: "#7e7c7a", wood: "#7d5542", teal: "#449691", tongue: "#d67070", collar: "#963a3a", ink: INK };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, io = x => (x = clamp(x), x * x * (3 - 2 * x)), out = x => 1 - (1 - clamp(x)) ** 3;
@@ -165,7 +166,8 @@ const bobOf = (m, ph) => m === "stand" ? 0 : m === "run" ? 962 - lowest("run", P
 function figure(p, o) {                                                          // the whole person, in the right order from back to front
   const w = p.w; skinOf = p.skin; if (w.cape) { const q = Math.sin(o.t * 2.3) * 12; shape(curve([[270, 500], [236, 600], [206 + q, 780], [190 + q, 892], [350 + q, 906], [500 + q * .5, 888], [496, 700], [476, 500]], true), w.cape); }
   if (!o.bust) legsOf(p, o.go || "stand", o.ph || 0, o.knock); let hf, hn; const carry = h => o.carry && (o.carry === "suitcase" ? at(h[0] + 4, h[1] + 178, 2 * Math.sin(o.t * 2), () => thing(o.carry, o.t, 1, 1.1)) : at(h[0] + 14, h[1] - 14, 0, () => thing(o.carry, o.t, 1, 1.1)));      // a suitcase hangs on its handle
-  if (!o.far[4]) { hf = arm("far", o.far, w); carry(hf); } if (o.nearBack) arm("near", o.near, w); torsoOf(p); neckOf(p); if (!o.far[4]) 0;
+  const grip = h => o.grip && at(h[0], h[1], o.grip[1], () => { g.translate(0, o.grip[0] === "sword" ? 30 : 40); thing(o.grip[0], o.t, 1, o.grip[0] === "sword" ? 1.75 : 1.35); });
+  if (!o.far[4]) { if (o.grip) { const h = arm("far", o.far, w); grip(h); } hf = arm("far", o.far, w); carry(hf); } if (o.nearBack) arm("near", o.near, w); torsoOf(p); neckOf(p); if (!o.far[4]) 0;
   at(348, 474, o.nod || 0, () => { g.translate(-335, -478); headOf(p, o.f, o.t, o.o, o.wide, o.bl); });
   if (o.hold) held(o.hold, o.t); if (!o.nearBack) { hn = arm("near", o.near, w); joinOf("near", w); } if (o.far[4]) { hf = arm("far", o.far, w); carry(hf); }
 }
@@ -194,8 +196,8 @@ function state(c, t) {
     }
     if (a.do === "jump") { const j = JUMP.find(j => u < j[0] - 1e-3); s.awake = u < 1.2; if (j) [, s.fat, s.long, s.y] = j; else if (u < 1.8 && /scared|scream/.test(s.face)) s.shake = 1; }
     if (a.do === "dive") {                                                       // he throws himself forward and lands on his belly, his face up. "to" is the place of his chest; before the act begins he already flies when "at" is less than 0
-      const k = clamp(u / DIVE), x1 = (a.to ?? s.x + s.dir * .3) - s.dir * 560 * U() * (c.size || 1) / W; s.go = k < 1 ? "run" : "stand"; s.ph = PI * 1.5; s.x = mix(s.x, x1, k); s.turn = mix(18, 84, Math.min(1, k * 1.15) ** 1.4); s.y = 250 * Math.sin(PI * Math.min(1, k * .86 + .14)) * (1 - k * .35) + LIES * io(k); s.flat = 1; s.awake = u < 1;
-      if (u >= DIVE) { const v = u - DIVE, b = Math.exp(-v * 7) * Math.abs(Math.sin(v * 15)); s.y = LIES + 46 * b; s.turn = 84 - 5 * b; } if (k < 1) break; continue;
+      const k = clamp(u / DIVE), x1 = (a.to ?? s.x + s.dir * .3) - s.dir * 560 * U() * (c.size || 1) / W; s.go = k < 1 ? "run" : "stand"; s.ph = PI * 1.5; s.x = mix(s.x, x1, k); s.turn = mix(18, 84, Math.min(1, k * 1.15) ** 1.4); s.y = 250 / Math.max(1, c.size || 1) * Math.sin(PI * Math.min(1, k * .86 + .14)) * (1 - k * .35) + LIES * io(k); s.flat = 1; s.awake = u < 1;
+      if (u >= DIVE) { const v = u - DIVE, b = Math.exp(-v * 7) * Math.abs(Math.sin(v * 15)); s.y = LIES + 46 * b + 7 * Math.abs(Math.sin(v * 4.2)); s.turn = 84 - 5 * b; } if (k < 1) break; continue;
     }
     if (a.do === "ride") s.x = mix(s.x, a.to ?? s.x, io(clamp(u / (a.for ?? 1.4))));             // on something that moves, at its speed, without steps
     if (a.do === "hop") { const n = a.for || 1; if (u < n) s.y = 46 * Math.abs(Math.sin(u * 9)); }
@@ -229,7 +231,7 @@ function person(c, t, sh, talk, p, s, X, y0, u) {
   const turn = (a, b) => { const n = e < .5 ? a : b; return [mix(a[0], b[0], e), mix(a[1], b[1], e), n[2], mix(a[3], b[3], e), n[4]]; }, beat = talk ? 7 * o : 1.6 * br, A = ARMS[s.arm] ? s.arm : "rest", B = ARMS[s.armWas] ? s.armWas : "rest";
   let far = turn(ARMS[B], ARMS[A]), near = turn(nearOf(B), nearOf(A)); far[0] -= beat * .5; far[1] -= beat * (Math.cos(far[1] * D2) >= 0 ? 1 : -1); if (!s.hold) near[1] += beat * .5;
   if (s.arm === "wave") far[1] = -82 + 24 * Math.sin(t * 12);
-  if (aims) near = AIM;
+  if (aims) near = AIM; const raised = /sword|pistol/.test(s.hold) && /up|point/.test(s.arm); if (raised) { far = s.arm === "up" ? [-58, -86 + 5 * Math.sin(t * 7 + p.seed), "fist", 0, 0] : [10, -6, "fist", 0, 0]; near = NEAR.hip; s = { ...s, hold: "", grip: [s.hold, s.arm === "up" ? 12 + 7 * Math.sin(t * 7 + p.seed) : s.hold === "sword" ? 84 : 0] }; }      // the weapon is in the raised hand, or points at what stands in front
   if (s.go !== "stand" && s.arm !== "up") { const q = Math.sin(s.ph), r = run ? 1 : .55; if (A === "rest") far = [82 + 44 * q * r, 82 + 44 * q * r - (run ? 78 : 24), run ? "fist" : "relax", 0, 0]; if (!s.hold) near = [88 - 44 * q * r, 88 - 44 * q * r - (run ? 78 : 24), run ? "fist" : "relax", 0]; }
   if (s.face === "scream" && s.arm === "up") { const q = run ? side : Math.sin(t * 34); far[0] += 7 * q; far[1] += 13 * q; if (!s.hold) { near[0] += 7 * q; near[1] += 13 * q; } }
   if (s.flat) { const q = LIE[s.arm] || LIE.rest, w = 5 * Math.sin(t * 9), v = .75 * (84 - s.turn); far = [q[0] + v + (s.arm === "wave" ? 3 * w : 0), q[1] + v + w, q[2], 0, 1]; near = [q[3] + v, q[4] + v - w, q[5], 0]; }
@@ -237,7 +239,7 @@ function person(c, t, sh, talk, p, s, X, y0, u) {
   g.save(); g.globalAlpha *= s.o; g.translate(X, y0 - s.y * u); g.rotate(s.turn * PI / 180 * s.dir); g.transform(1, 0, -(s.lean + hunch) * s.dir, 1, 0, 0); g.scale(u * s.dir * s.fat, u * (s.long + .008 * br)); g.scale(p.sx, p.sy); g.translate(-369, -962);
   g.translate(0, bobOf(s.go, s.ph));
   const nod = (s.face === "proud" ? -6 : s.face === "sad" || s.face === "tired" ? 7 : 0) + (talk ? 2.4 * o * Math.sin(t * 13) : 0) + 1.2 * br + (s.face === "thinking" ? -5 : 0) - (s.flat ? .9 * s.turn : 0);
-  figure(p, { t, go: s.go, ph: s.ph, knock: s.shake * 13 * side, far, near, nearBack: c.behind && !s.hold, hold: s.hold, carry: s.carry, f, o: Math.max(o, f.open || 0), wide: f.round ? .3 : wide, bl, nod });
+  figure(p, { t, go: s.go, ph: s.ph, knock: s.shake * 13 * side, far, near, nearBack: c.behind && !s.hold, hold: s.hold, grip: s.grip, carry: s.carry, f, o: Math.max(o, f.open || 0), wide: f.round ? .3 : wide, bl, nod });
   if (f.sweat) for (let i = 0; i < 4; i++) { const v = ((t * 1.3 + i * .27) % 1), x = 200 + i * 80 + (i - 1.5) * 60 * v; shape(curve([[x, 80 - 90 * v + 170 * v * v - 16], [x + 9, 86 - 90 * v + 170 * v * v], [x, 96 - 90 * v + 170 * v * v], [x - 9, 86 - 90 * v + 170 * v * v]], true), "#9fd4ee", 4); }
   g.restore(); return s.flat ? tip(c.who, X + 480 * u * s.dir, y0, u, { ...s, y: 0 }, .62) : tip(c.who, X, y0, u, s, p.sy);
 }
@@ -365,7 +367,7 @@ function lay(p, t) {                                                            
   const [half, high] = p.what === "wall" ? [(p.n || 9) * 52, (p.rows || 4) * 58] : SIZE[p.what] || [90, 150], q = p.base ? upon(p, 0, t) : { X: x * W, Y: GY() - y * H + (p.front ? 40 * S : 0), o: 1 };
   return { X: q.X, Y: q.Y, u0, turn, z, k, sh, x: q.X, y: q.Y - (high - 10) * u0 * z, o: o * q.o, half: half * u0, high: high - 10, wide: half, long: p.what === "wall", dir: p.look === "left" ? -1 : 1 };
 }
-const DECK = { truck: [-187, 168, 150, 250, 1], train: [-254, 100, 160, 144, 1], cart: [0, 104, 130, 196, 1], ship: [0, 74, 190, 74] };      // the middle of the room for people and things, its floor, half of its length, the edge on which things stand. 1: a low wall hides their boots
+const DECK = { truck: [-187, 168, 150, 250, 1], train: [-254, 100, 160, 144, 1], cart: [0, 104, 130, 196, 1], wagon: [-10, 215, 130, 390, 1], ship: [0, 74, 190, 74] };      // the middle of the room for people and things, its floor, half of its length, the edge on which things stand. 1: a low wall hides their boots
 const ROUND = { walnut: 33, apple: 34 };                                         // they turn around their middle when they roll
 const SHOTS = { bang: 1, puff: 1 };                                              // these come out of the barrel of a gun, or of the rifle of a man who aims
 const mount = p => p.what === "gun" && p.base?.what === "truck" ? Math.max(0, 204 * (p.base.size || 1) / (p.size || 1) - 151) : 0;      // a gun on a truck stands so high that it looks over the cab
@@ -472,7 +474,8 @@ const rows = (s, size, max) => Math.max(1, Math.ceil(K.wide(s, size, 700) * 1.08
 const roofs = sh => (sh.heads || []).map(h => ({ a: h.at, b: h.until ?? 1e9, y: tall ? H * .13 + (rows(h.text, 84, W * .88) * 47 + 14) * S : 134 * S, r: tall ? W : Math.min(W * .8, K.wide(h.text, 60, 700)) + 80 * S }));      // how far down a title comes
 const cloudOf = s => { const size = tall ? 43 : 40, max = (tall ? .52 : .3) * W, n = rows(s, size, max); return { size, max, w: Math.min(max, K.wide(s, size, 700)) + 56 * S, h: (n * size * 1.18 + 44) * S }; };                           // the size of a bubble
 function framed(q, d, sh, b) {                                                   // the cameraman: whoever stands in the picture is whole at the sides, and his hat is under the title
-  if (b.cam) return b.cam; const keys = [], top = roofs(sh); let v = { x: .5, y: .5, w: 1 };
+  if (b.cam) return b.cam; if (q.look) { let v = { x: .5, y: .5, w: 1 }; return b.cam = (q.camera?.length ? q.camera : [{}]).map((c, j) => ({ ...(v = { x: c.x ?? v.x, y: c.y ?? v.y, w: c.w ?? v.w }), at: j ? c.at : 0, for: j ? c.for || 1.2 : 0 })); }      // in the strong looks the writer holds the camera
+  const keys = [], top = roofs(sh); let v = { x: .5, y: .5, w: 1 };
   for (const [j, c] of (q.camera?.length ? q.camera : [{}]).entries()) { const w = clamp(c.w ?? v.w, .25, 1); v = { x: clamp(c.x ?? v.x, w / 2, 1 - w / 2), y: clamp(c.y ?? v.y, w / 2, 1 - w / 2), w }; keys.push({ ...v, at: j ? c.at : 0, for: j ? c.for || 1.2 : 0 }); }
   keys.forEach((c, j) => {
     const to = keys[j + 1]?.at ?? d, from = Math.min(c.at + c.for, Math.max(c.at, to - .5)), seen = new Map(), n = Math.max(2, Math.ceil((to - from) / .25)), sees = (a, e) => e > (c.x - c.w / 2) * W && a < (c.x + c.w / 2) * W; let life = 0;
@@ -532,7 +535,7 @@ function view(q, t, cam) {                                                      
   if (cam) return v; const w = clamp(v.w, .25, 1); return { x: clamp(v.x, w / 2, 1 - w / 2), y: clamp(v.y, w / 2, 1 - w / 2), w };
 }
 export function stage(t, d, q, b, sh) {
-  begin(); ready(q); const own = q.type === "stage", v = view(q, t, own && framed(q, d, sh, b)), at_ = own && spots(q, d, sh, b), where = {}, talk = q.talk === false ? "" : q.talk || (q.cast || []).find(c => c.who === "hero")?.id;
+  if (q.look) return strong(t, d, q, b, sh); begin(); ready(q); const own = q.type === "stage", v = view(q, t, own && framed(q, d, sh, b)), at_ = own && spots(q, d, sh, b), where = {}, talk = q.talk === false ? "" : q.talk || (q.cast || []).find(c => c.who === "hero")?.id;
   const jolt = Math.max(0, ...(q.acts || []).filter(a => a.do === "honk" && t >= a.at || a.do === "drop" && t >= a.at + .45).map(a => Math.exp(-(t - a.at - (a.do === "drop" ? .45 : 0)) * 8))) * 9 * S * Math.sin(t * 88);
   g.save(); g.translate(W / 2 + jolt, H / 2); g.scale(1 / v.w, 1 / v.w); g.translate(-v.x * W, -v.y * H); place(q, t, v.x); const G = GY(), u = U();
   const row = (q.cast || []).map(c => [c, state(c, t)]).sort((a, z) => (a[0].back ? 0 : 1) - (z[0].back ? 0 : 1) || (a[0].who === "hero") - (z[0].who === "hero"));
@@ -553,6 +556,44 @@ export function stage(t, d, q, b, sh) {
   for (const a of (q.acts || []).filter(a => a.do === "honk" && t >= a.at && t < a.at + .8)) { const w = where[a.who]; if (!w) continue; const p = X(w), k = pop(t - a.at), size = (a.small ? 54 : tall ? 120 : 124); g.save(); g.globalAlpha = 1 - clamp((t - a.at - .6) / .2); g.translate(clamp(p.x - p.dir * 60 * p.u, W * (tall ? .24 : .12), W * (tall ? .76 : .88)), Math.max(H * (tall ? .2 : .13), a.small ? p.y - 96 * S : Math.min(p.y - 96 * S, p.y - (tall ? 610 : 340) * p.u))); g.rotate(-.12 * p.dir); g.scale(k, k); K.loud(a.small ? "honk." : "HONK!", size); g.restore(); }
   for (const x of q.bubbles || []) if (where[x.who]?.o > 0) bubble(x, X(where[x.who]), t, at_ && at_.get(x));
   for (const l of q.labels || []) { const p = typeof l.on === "string" ? where[l.on]?.o > .05 && X(where[l.on]) : X(under(l.on[0] * W, l.on[1] * H, where)); if (p && p.x > -30 * S && p.x < W + 30 * S && p.y > -30 * S && p.y < H) mark(p.x, p.y, ...((at_ && at_.get(l)) || [l.dx ?? 130, l.dy ?? -60]), l.text, K.tone(l.tone), t, l.at, l.until); }
+}
+
+// --- the strong looks: "bright", "painted" and "paper" (world.js). Everything stands in one row from far to near, also every single walnut, and the size of the picture is the writer's ---
+const into = (c, f) => { const was = g; g = c; try { return K.into(c, f); } finally { g = was; } };
+function strong(t, d, q, b, sh) {
+  begin(); ready(q); const cam = framed(q, d, sh, b), v = view(q, t, cam), at_ = spots(q, d, sh, b), where = {}, talk = q.talk === false ? "" : q.talk || (q.cast || []).find(c => c.who === "hero")?.id, G = GY(), items = [], hops = (q.acts || []).filter(a => a.do === "dive").map(a => a.at + DIVE);      // when he lands, all the small things jump
+  for (const c of q.cast || []) { const s = state(c, t), n = c.n || 1; for (let i = 0; i < n; i++) {
+    const p = b["p" + c.id + i] ||= looks(c, i), { k, X, y0, o } = spot(c, s, i, t), si = { ...s, o: 1, ph: s.ph + (n > 1 ? i * 1.9 : 0) }, z = c.who === "goose" ? k * .92 : k; if (s.o * o <= 0) continue; const f = s.flat;
+    items.push({ id: i === mid(c) ? c.id : "", what: c.who, who: c, s, X, Yg: y0, ground: c.base ? lay(c.base, t).Y - (DECK[c.base.what]?.[4] ? 1 : -1) : y0, u: z, o: s.o * o, flat: f, mid: f ? 420 * s.dir : 0, foot: f ? 430 : 150, box: f ? [s.dir > 0 ? -260 : -1160, -900, 1420, 1080] : [-560, -1120, 1120, 1180], air: s.y * z,
+      draw: c2 => { const go = () => { const w = c.who === "goose" ? goose(c, t, si, X, y0, z) : c.who === "sheep" ? sheep(c, t, si, X, y0, k) : c.who === "emu" ? emu(c, t, si, X, y0, k, p.seed + i * .37) : person(c, t, sh, c.id === talk && i === 0, p, si, X, y0, k); if (i === mid(c)) where[c.id] = { ...w, o: si.o }; }; c2 ? into(c2, go) : 0; } }); } }
+  for (const p0 of q.props || []) for (const p of p0.n > 1 && p0.what !== "wall" ? Array.from({ length: p0.n }, (_, i) => poured(p0, i)) : [p0]) {
+    const L = lay(p, t), [half, high] = [L.wide, L.high + 10]; if (p !== p0) { where[p0.id] ||= { ...lay(p0, t) }; if (t < Math.min(...p.acts.map(a => a.at)) && p.acts.length) continue; } else where[p.id] = L; if (L.o <= 0) continue; const z = L.u0 * L.z;
+    const base = G - (p.y || 0) * H; items.push({ id: p.id, what: p.what, prop: p, L, X: L.X, Yg: L.Y, ground: (p.y || 0) > .12 && !p.base ? G : p.acts.some(a => a.do === "drop") ? base : L.Y, u: z, o: L.o, small: half < 60, mid: 0, foot: half * .9, turn: L.turn, box: [-half * 1.25 - 60, -high - 60, half * 2.5 + 200, high + 110], hop: half < 60 ? hops.reduce((a, h) => a + (t > h ? 95 * Math.exp(-(t - h) * 5) * Math.abs(Math.sin((t - h) * 11 + L.X)) * z : 0), 0) : 0, draw(c2) { if (c2) into(c2, () => { g.save(); if (q.look !== "paper") g.translate(0, -this.hop); prop(p, t); g.restore(); }); } });
+  }
+  items.sort((a, z) => a.ground - z.ground);
+  if (q.look !== "bright") { const X = { g, W, H, S, K, q, t, d, b, sh, items, GY: G, unit: U() * 1.15, flat: () => { g.save(); g.translate(W / 2, H / 2); g.scale(1 / v.w, 1 / v.w); g.translate(-v.x * W, -v.y * H); place(q, t, v.x); g.restore(); } }, own = (q.look === "paper" ? WORLD.paper : WORLD.painted)(X); for (const it of items) if (where[it.id]) { const w = where[it.id], P = own.place(it), k = P.m; where[it.id] = { ...w, x: P.x + (w.x - it.X) * k, y: P.y + (w.y - it.Yg) * k, u: (w.u || U()) * k, seen: 1 }; } signs(q, t, where, at_, p => p.seen ? { ...p, dir: p.dir || 1 } : p); return; }
+  const jolt = Math.max(0, ...(q.acts || []).filter(a => a.do === "dive" && t >= a.at + DIVE).map(a => Math.exp(-(t - a.at - DIVE) * 7))) * 16 * S * Math.sin(t * 70);
+  g.save(); g.translate(W / 2, H / 2 + jolt); g.scale(1 / v.w, 1 / v.w); g.translate(-v.x * W, -v.y * H); sunny(q, t, v.x, Math.min(G - 26 * S, ...items.filter(i => i.what === "gate").map(i => i.ground - 4 * S))); for (const it of items) { if (it.what !== "gate") { g.fillStyle = "rgba(60,30,20,.3)"; g.beginPath(); g.ellipse(it.X + it.mid * it.u + (it.small ? 6 : 26) * it.u, it.ground + 4 * S, it.foot * 1.12 * it.u, (it.small ? 10 : 24) * it.u, 0, 0, 7); g.fill(); } const dv = it.s?.flat && (q.acts || []).find(a => a.who === it.id && a.do === "dive"); if (dv && t < dv.at + DIVE) thump(it, t - dv.at); g.save(); g.globalAlpha *= it.o; if (it.id && it.who?.who === "hero") halo(it); it.draw(g); g.restore(); if (it.what === "gate") haze(v); }
+  g.restore(); weather(q, t); signs(q, t, where, at_, p => ({ x: (p.x - v.x * W) / v.w + W / 2, y: (p.y - v.y * H) / v.w + H / 2, u: (p.u || U()) / v.w, dir: p.dir || 1 }));
+}
+function signs(q, t, where, at_, X) {
+  for (const x of q.bubbles || []) if (where[x.who]?.o > 0) bubble(x, X(where[x.who]), t, at_ && at_.get(x));
+  for (const l of q.labels || []) { const p = typeof l.on === "string" ? where[l.on]?.o > .05 && X(where[l.on]) : X(under(l.on[0] * W, l.on[1] * H, where)); if (p && p.x > -30 * S && p.x < W + 30 * S && p.y > -30 * S && p.y < H) mark(p.x, p.y, ...((at_ && at_.get(l)) || [l.dx ?? 130, l.dy ?? -60]), l.text, K.tone(l.tone), t, l.at, l.until); }
+}
+function sunny(q, t, cx, top) {                                                       // a clear bright day: a strong sky with rays of the sun, large clouds, a warm ground
+  if ((q.sky || "day") !== "day" || PLACE[q.place]?.inside) return place(q, t, cx); const G = GY(), P = k => (.5 - cx) * W * k, z = S;
+  if (q.place && !["city", "wall", "blank"].includes(q.place)) { place(q, t, cx); return; } const v = g.createLinearGradient(0, 0, 0, G); v.addColorStop(0, "#1f9be6"); v.addColorStop(1, "#c9f0ff"); g.fillStyle = v; g.fillRect(-W * .3, -H * .3, W * 1.6, H * 1.6);
+  g.save(); g.translate(W * .5 + P(.1), H * .46); g.rotate(t * .06); g.fillStyle = "rgba(255,255,255,.2)"; for (let i = 0; i < 14; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, H, i * PI / 7, i * PI / 7 + PI / 14); g.fill(); } g.restore();
+  for (const [x, y, k] of [[.14, .2, 1.9], [.86, .3, 2.2], [.6, .06, 1.4]]) for (const [dy, c] of [[14, "#a9dcf5"], [0, "#ffffff"]]) cloud(x * W + t * 8 * S + P(.08), y * H + dy * z, k * z, c);
+  shape(box(-W * .4, top, W * 1.8, H * 1.2, 0), "#bd8c55", 8 * S, INK); const r = K.noise(12), row = i => top + 5 * S + ((i / 12) ** 1.55) * (H * .5), wide = i => .62 + 1.75 * (row(i) - top) / (H * .5); for (let j = 0; j < 14; j++) for (let i = -9; i < 10; i++) { const y1 = row(j), y2 = row(j + 1), f1 = wide(j), f2 = wide(j + 1), o = j % 2 ? .5 : 0, c = W / 2 + P(1.2), m = 7 * S * f1, X = (i, f) => c + (i + o) * 168 * z * f, col = ["#ecc48c", "#e6b97c", "#f1cd9a", "#dfb074"][Math.floor(r() * 4)]; if (X(i + 1, f2) < -W * .3 || X(i, f1) > W * 1.3) continue; shape(poly([[X(i, f1) + m, y1 + m * .6], [X(i + 1, f1) - m, y1 + m * .6], [X(i + 1, f2) - m, y2 - m * .6], [X(i, f2) + m, y2 - m * .6]]), col, 9 * S * f1, col); }
+}
+const haze = v => { g.fillStyle = "rgba(255,240,196,.16)"; g.fillRect((v.x - v.w) * W, -H * .5, W * v.w * 2, GY() - 22 * S + H * .5); };      // what stands in front comes out of the picture
+function halo(it) {                                                              // a white edge around him, so that he stands out from everything
+  const r = 13 * S, [m, c] = HALO(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.clearRect(0, 0, m.width, m.height); c.setTransform(g.getTransform()); it.draw(c); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#fffdf4"; c.fillRect(0, 0, m.width, m.height); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 20; i++) g.drawImage(m, Math.cos(i * PI / 10) * r, Math.sin(i * PI / 10) * r); g.restore();
+}
+const HALO = () => { if (HALO.w !== W || HALO.h !== H) { const c = new OffscreenCanvas(W, H); HALO.w = W; HALO.h = H; HALO.c = [c, c.getContext("2d")]; } return HALO.c; };
+function thump(it, u) {                                                          // lines of speed while he flies
+  const X = it.X, Y = it.ground, k = it.u, dir = it.s.dir; for (let i = 0; i < 5; i++) { const y = Y - (300 + i * 120) * k, x = X - dir * (330 + 60 * (i % 2)) * k; g.globalAlpha = 1 - u / DIVE; ink([[x, y + 60 * k], [x - dir * (240 + 50 * (i % 3)) * k, y + 170 * k]], 15 * k, "#ffffff", false); g.globalAlpha = 1; }
 }
 
 // --- faults of the stage that a program can measure. Only what is surely wrong: a measured fault always goes back to the Animator ---
