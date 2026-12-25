@@ -87,7 +87,7 @@ const CLIP_S = 120, began = {};                              // seconds for a cl
 const spent = s => s < 60 ? "less than a minute" : `about ${Math.round(s / 60)} min`;
 function measured() { const t = D.jobs.flatMap(j => j.lines.map(l => l.match(/\((\d+) s to make\)/)?.[1])).filter(Boolean).map(Number); return t.length ? t.reduce((a, b) => a + b) / t.length : 0; }
 function progress(w) {                                       // w: { key, channel, id, line, count, since, at }
-  const v = D.channels.find(c => c.id === w.channel)?.videos.find(x => x.id === w.id), total = v?.clips?.length, film = v?.film && w.line.match(/^Drawing: (\d+) of (\d+)/);
+  const v = D.channels.find(c => c.id === w.channel)?.videos.find(x => x.id === w.id), total = v?.clips?.length, film = v?.film && w.line.match(/^Drawing(?::| part) (\d+) of (\d+)/);
   if (film) return { fill: [film[1] / film[2]], what: "Drawing the film", step: `${film[1]} of ${film[2]} pieces`, time: "", done: +film[1], total: +film[2] };
   if (!total) return null;                                   // the story is still being written: there is nothing to count yet
   const mark = w.count + w.line, seen = began[w.key];        // when did this step start?

@@ -16,7 +16,7 @@ for n, t in (("open", "exit 0"), ("hermes", "exit 0"), ("launchctl", "exit 0"), 
 (S/"config.local.json").write_text(json.dumps({"reviewer": str(B/"claude"), "ltx": "/bin/false", "model": "/m"}))
 os.environ.update(HOME=str(T), STUDIO_KEYS=str(T/"keys"), PATH=f"{B}:{os.environ['PATH']}", PYTHONDONTWRITEBYTECODE="1"); os.environ.pop("MEME_CHANNEL", None)
 sys.path.insert(0, str(S)); sys.dont_write_bytecode = True; os.chdir(S)
-import app, brain, channels, company, film, growth, helper, meme, publisher, youtube
+import app, brain, channels, company, counts, film, growth, helper, meme, publisher, youtube
 res = []; BUSY = max(1, os.getloadavg()[0]/(os.cpu_count() or 1))      # one second, and more only where other programs take the computer
 def ok(name, cond, info=""): res.append(bool(cond)); print(("PASS  " if cond else "FAIL  ")+name+("" if cond else f"\n      {str(info)[:700]}"), flush=True)
 def clip(size, to): subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=s={size}:r=24:d=4", "-f", "lavfi", "-i", "sine=d=4", "-shortest", "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-movflags", "+faststart", str(to)], check=True)
@@ -34,7 +34,7 @@ def made(i, title, long=False, again=False, **more):
     if not again: brain.write(meme.QUEUE/f"{i}.json", {**STORY, "title": title, "caption": title, **({"quick": True} if not long else {"quick": False}), **more})
     d = meme.WORK/i; d.mkdir(parents=True, exist_ok=True)
     for a, b in (("wide.mp4", "final.mp4"), ("tall.mp4", "short.mp4"), ("thumb.jpg", "thumbnail.jpg")): shutil.copyfile(T/a, d/b)
-    if again: open(d/"final.mp4", "ab").write(b"again")
+    if again: open(d/"final.mp4", "ab").write(b"\0\0\0\x0dfreeagain")      # one more empty box: another file, still whole
     (d/"plan.json").write_text(json.dumps([{"at": 0, "chapter": "", "say": "x", "dur": 1, "words": [["x", 0, .3]]}])); (d/"joined.txt").write_text(film.words_of(i)); return i
 @ours
 def clear():
@@ -103,8 +103,12 @@ try:
         try: c.request("POST", "/do", json.dumps({"do": what, "channel": N, **q}), {"X-Key": app.KEY}); r = c.getresponse(); return time.time()-t, r.status, json.loads(r.read())
         except (OSError, http.client.HTTPException, ValueError) as e: return time.time()-t, 0, {"why": f"no answer: {type(e).__name__}"}
     get("/growth-data"); (T/"slow").touch(); th = threading.Thread(target=post, args=("update",)); th.start(); time.sleep(.5); a = get("/growth-data"), post("bring_back", id="two"); th.join(); (T/"slow").unlink(); ok("GitHub is slow: the page and the other buttons answer in under a second", all(x[0] < 1 and x[1] == 200 for x in a), [x[:2] for x in a])
+    get("/growth-data")
     with app.LOCK: a = get("/growth-data"), get("/data")
     ok("a button works for long: the page gets the last look at once", all(x[0] < 1 and x[1] == 200 for x in a), [x[:2] for x in a])
+    # what a press did is on the next look, also when another window is looking at that moment
+    get("/growth-data"); app.LOCK.acquire(); app.LOOK["press"] = time.monotonic(); box = []; clips = lambda x: {v["id"]: v["state"] for c in x[2].get("channels", []) if c["id"] == N for v in c["clips"]}; (W/"two/dropped.txt").write_text("owner said no: too boring"); th = threading.Thread(target=lambda: box.append(get("/growth-data"))); th.start(); time.sleep(1.2); app.LOCK.release(); th.join()
+    ok("a look right after a press waits for the new state, it does not show the one before", clips(box[0]).get("two") == "dropped", clips(box[0])); ok("a video that got a no says who said it", row("two")["why"] == "You said no: too boring", row("two")["why"]); (W/"two/dropped.txt").unlink()
     do = app.do; out = []
     for e in (subprocess.TimeoutExpired("git", 90), SystemExit("STOP: Not now."), KeyError("site"), OSError(2, "No such file"), AssertionError(), ZeroDivisionError("x"), ValueError("Say this to the owner.")):
         app.do = lambda *a, e=e: (_ for _ in ()).throw(e); out.append(post("show_file", id="two"))
@@ -122,8 +126,15 @@ try:
         if not getattr(app, "UNREAD", 0): break
         time.sleep(.2)
     v = row("done-0"), row("done-1"), row("done-39"); ok("the films are read beside the page: the real yes stays, a wrong one does not count, and a waiting film has its print", v[0]["state"] == "approved" and v[1]["state"] == "waiting" and v[2].get("print") == ours(meme.fingerprint)("done-39"), [(x["state"], x.get("print")) for x in v])
+    n = []; run_ = subprocess.run; subprocess.run = lambda c, *a, **k: (n.append(c), run_(c, *a, **k))[1]; check = film.check; film.check = lambda m: (n.append("check"), check(m))[1]; [made(f"s{k}", f"Script {k}") for k in range(3)]; get("/growth-data"); first = n[:]; n.clear(); get("/growth-data"); get("/growth-data"); subprocess.run = run_; film.check = check
+    ok("a look at the page starts no program and does not check a script again that has not changed", first.count("check") == 3 and n == [], (first[:6], n[:6])); brain.write(Q/"s1.json", {**brain.read(Q/"s1.json", {}), "title": ""}); ok("a script that changed is checked again", row("s1")["problem"] and not row("s2")["problem"], (row("s1")["problem"], row("s2")["problem"])); [((Q/f"s{k}.json").unlink(), shutil.rmtree(W/f"s{k}")) for k in range(3)]
     with open(W/"done-0/final.mp4", "r+b") as h: h.write(b"new")
     row("done-0"); time.sleep(3); ok("one changed byte ends the yes on the page too", row("done-0")["state"] == "waiting", row("done-0"))
+    # --- words
+    made("weak", "Weak"); brain.write(Q/"weak.json", {**brain.read(Q/"weak.json", {}), "title": ""}); c = whole(); t = growth.team(c, {"open": True}, []); w = [x for x in t["wait"] if x["id"] == "weak"]; ok("a video whose script would be refused does not ask for a yes, it says what it needs", [x["kind"] for x in w] == ["stuck"] and "needs more work" in w[0]["why"], w); (Q/"weak.json").unlink(); shutil.rmtree(W/"weak")
+    company_ = (S/"company.py").read_text(); ok("the team is on or off, nobody calls it a company", "The company is" not in company_ and "Your team is off" in company_)
+    was = counts.tiktok, counts.due, growth.reads; growth.reads = lambda *a: {"tt": True, "yt": True}; s = growth.state(); s.setdefault(N, {})["auto"] = {k: {"tried": time.time()} for k in ("tt", "yt")}; st = growth.state; growth.state = lambda: s; r = app.read_numbers(N); growth.state = st; counts.tiktok, counts.due, growth.reads = was; ok("Read them now, twice: the same sentence stands there once", r == ["Read a moment ago. Wait two minutes."], r)
+    d = [growth.drawn(x, time.time()-60) for x in ("Drawing part 12 of 40.", "Drawing: 12 of 40 pieces.")]; ok("the progress of the drawing is read from the new words and from the old ones", d[0] == d[1] and d[0], d)
     # --- the page in Chrome
     node, root = shutil.which("node"), next((p for p in (os.environ.get("NODE_PATH", ""), "/opt/node22/lib/node_modules", "/usr/local/lib/node_modules", "/opt/homebrew/lib/node_modules") if p and (Path(p)/"playwright").exists()), "")
     if not node or not root: print("LEFT OUT  the page in Chrome: node with Playwright is not here", flush=True)
@@ -149,6 +160,14 @@ try:
         ok("Settings say in one line that the messages to the phone are off", "Messages to your phone are off. Telegram is not set up in Hermes." in r.get("set", ""), r.get("set"))
         ok("the steps for YouTube are right: test users, and no grey button", "test user" in r.get("set", "") and "Publish app" not in r.get("set", "")+(S/"app/app.js").read_text()+(S/"app/growth.js").read_text(), r.get("set"))
         r = chrome("chat"); ok("What is running? is answered at once from the page, and other questions carry the facts", r.get("quick") == [] and "running" in r.get("answer", "") and len(r.get("facts") or "") > 100 and "1 waits for your yes" in r["facts"], r)
+        r = chrome("gone"); ok("the Mac goes away: a line says since when, it stays, and it goes when an answer comes", "This is the last state." in r.get("away", "") and "since" in r["away"] and r.get("stays") == 1 and r.get("back") and not r["wide"]+r["over"], r)
+        ok("the assistant never answers from an old state as if it were now", "do not know" in r.get("answer", "") and "Nothing is running" not in r.get("answer", ""), r.get("answer", r))
+        ok("a phone that is not linked any more reads that, on every page, and goes on when it is linked again", all("not linked any more" in r.get(k, "") for k in ("no", "no2")) and r.get("again") is True, r)
+        r = chrome("back"); ok("Back in the browser goes to the page before, and forward again", [r.get(k) for k in ("one", "two", "three")] == ["history", "", "history"] and r.get("url", "").endswith("/growth"), r)
+        ok("New account or new key has a way back, and is not still open later", "Paste it here" in r.get("form", "") and all("Read my accounts again" in r.get(k, "") for k in ("kept", "left")), r)
+        ok("Sign out asks first and says what it means, and a slow button shows that it works", "do not go up" in r.get("asked", "") and r.get("posts") == [] and "Working..." in r.get("working", "") and r.get("then") == ["tube_forget"], r)
+        r = chrome("back", size="390x844"); ok("on a phone the name of an account stands there whole", any("very long" in x[0] for x in r.get("widths", [])) and all(x[1] >= 0 for x in r["widths"]), r.get("widths", r))
+        r = chrome("words2", size="390x844"); ok("one place refused it, the other one goes out: the line under the title says both", "TikTok: refused" in r.get("row", "") and "YouTube Short: goes out" in r["row"], r); ok("the phone shows no button that only the Mac can do", "Sign out on your Mac." in r.get("tube", ""), r.get("tube", r))
         r = chrome("phone"); ok("the page of the phone link asks for a new code before the old one ends", r.get("codes", 0) >= 2, r)
         made("long", "The 1.3 mm mistake that blurred Hubble", long=True); getattr(app, "LOOK", {}).clear()
         made("up", "Hubble", long=True); press("approve", "up"); n0 = len(yes()); r = chrome("first", 200); ok("the old pages: It is online asks once more, two quick presses on Yes are one yes, and the upright file is the one to watch", r.get("before") == [] and "really online" in r.get("asked", "") and r.get("posts") == 1 and len(yes()) == n0+1 and "short" in (r.get("up") or ""), r)

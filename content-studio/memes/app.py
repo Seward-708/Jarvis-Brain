@@ -196,7 +196,7 @@ def look(i):
     if (d/"sheet.jpg").exists():
         out["sheet"] = f"/sheet/{meme.CHANNEL}/{i}?{(d/'sheet.jpg').stat().st_mtime:.0f}"
     if state == "dropped":
-        out["why"] = (d/"dropped.txt").read_text()[:400]
+        out["why"] = re.sub(r"^owner said no: ", "You said no: ", (d/"dropped.txt").read_text())[:400]
     bad = meme.problems(i)
     if bad:
         out["problem"] = "; ".join(bad)
@@ -207,6 +207,7 @@ def look(i):
         out["yt"] = {**{k: v for k, v in youtube.plan(i).items() if k in ("state", "at", "link", "why", "stats", "extras")}, **({"state": "stopping"} if youtube.plan(i) and youtube.HALT(i).exists() else {}), "next": youtube.film_time(meme.CHANNEL, i) if state in ("waiting", "upload") and not posted.get("film") else ""}
         out["film"] = {**{k: m.get(k) for k in ("logline", "question", "cause", "turn", "belief", "links", "sources", "next")}, "chapters": [{"title": c["title"], "lines": [s["say"] for s in c["shots"]]} for c in m.get("chapters") or []] if not bad else []}
         out["changed"], out["stuck"] = final.exists() and not bad and not story.fresh(i, m), (d/"needs-you").exists()
+        if out["changed"] and meme.damaged(i): out["damaged"] = True
         if out["stuck"]: out["stuck_why"] = owner_reads((d/"needs-you").read_text())[:600]
         out["unread"] = sum(isinstance(s, dict) and s.get("opened") is False for s in m.get("sources") or [])      # sources that nobody could open on this computer
         for k, f in (("short", "short.mp4"), ("thumb", "thumbnail.jpg"), ("still", "short.mp4")):
@@ -277,9 +278,9 @@ LOOK = {}
 
 
 def chans():
-    """All channels for the pages. A button can hold LOCK for a while (a long film is checked, GitHub or Buffer is slow): then the page gets the last look at once and never waits for it."""
-    if LOCK.acquire(timeout=.4 if "at" in LOOK else -1):
-        try: LOOK["at"] = [channel(n) for n in channels.names()]
+    """All channels for the pages. A button can hold LOCK for a while (a long film is checked, GitHub or Buffer is slow): then the page gets the last look at once and never waits for it. Only right after a press it waits for a new look: the last one shows how it was before."""
+    if LOCK.acquire(timeout=-1 if "at" not in LOOK else .4 if LOOK["since"] > LOOK.get("press", 0) else 3):
+        try: t = time.monotonic(); LOOK["at"] = [channel(n) for n in channels.names()]; LOOK["since"] = t
         finally:
             try: use(meme.CATS)
             finally: LOCK.release()
@@ -297,7 +298,7 @@ def more(out, chans):
     by = {c["id"]: c for c in chans}
     for k in out["channels"]:
         c = by.get(k["id"]) or {}; up = c.get("upload") or {}
-        k["clips"] = [{q: v[q] for q in ("id", "title", "caption", "description", "state", "posted", "plan", "places", "quick", "due", "video", "poster", "short", "thumb", "still", "why", "problem", "changed", "stuck", "stuck_why", "long", "yt", "ys", "name", "version", "print", "seen", "look", "unread", "clip", "broken", "made") if q in v} for v in c.get("videos") or []]
+        k["clips"] = [{q: v[q] for q in ("id", "title", "caption", "description", "state", "posted", "plan", "places", "quick", "due", "video", "poster", "short", "thumb", "still", "why", "problem", "changed", "damaged", "stuck", "stuck_why", "long", "yt", "ys", "name", "version", "print", "seen", "look", "unread", "clip", "broken", "made") if q in v} for v in c.get("videos") or []]
         k["rules"], k["lessons"], k["upload"] = (c.get("learned") or {}).get("owner_rules") or "", c.get("lessons") or [], {"ready": bool(up.get("ready")), "film": bool(up.get("film")), "to": up.get("to") or {}}
         k["tube"] = {**{q: bool((c.get("yt") or {}).get(q)) for q in ("app", "ready", "gone")}, **{q: (c.get("yt") or {}).get(q) or "" for q in ("name", "said", "why")}, "replies": len((c.get("yt") or {}).get("comments") or []), "ends": c.get("ends") or ""}
         if c.get("error"): k["error"] = c["error"]
@@ -713,7 +714,7 @@ def read_numbers(only=None):
                             if not old or (datetime.date.today()-growth.day(old["date"])).days >= 7: meme.log(i, place, views, watched)
                     finally: use(meme.CATS)
     finally: READS.release()
-    return said
+    return list(dict.fromkeys(said))          # the same sentence once, also when it is true for both sites
 
 
 def numbers_daily():
@@ -938,7 +939,7 @@ def do(what, n, q):
     elif what == "approve":
         m = meme.load(i)
         if meme.whole(m) and not story.fresh(i, m):
-            raise ValueError("The script changed after this video was made. Press Make first.")
+            raise ValueError("A file of this video is damaged. Press Try again, then it is put together once more. What is ready is kept." if meme.damaged(i) else "The script changed after this video was made. Press Make it again first.")
         the_same(i, q)
         return send_out(n, i, q)
     elif what == "stop_upload":
@@ -1188,7 +1189,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if what == "growth_save":
                 return self.reply(200, json.dumps({"ok": True, "file": keep(str(q["kit"]), str(q["art"]))}).encode(), "application/json")
             if what.startswith("growth_"):
-                with LOCK: growth.do(what[7:], q)
+                with LOCK: growth.do(what[7:], q); LOOK["press"] = time.monotonic()
                 return self.reply(200, b'{"ok": true}', "application/json")
             if what in ("say", "answer", "hush", "new_chat"):        # the chat waits for nothing else
                 out = {"say": lambda: helper.say(text(q, "text", 4000), text(q, "facts", 2500, need=False)), "answer": lambda: helper.answer(str(q["id"]), q["yes"] is True), "hush": helper.stop, "new_chat": helper.fresh}[what]()
@@ -1199,7 +1200,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             else:
                 with LOCK:
                     use(n); TELL.on = q.get("tell") is True
-                    out = do(what, n, q)
+                    try: out = do(what, n, q)
+                    finally: LOOK["press"] = time.monotonic()
             code, out = 200, {"ok": True, **(out or {})}
         except (Exception, SystemExit) as e:      # a button always gets an answer
             code, out = 400, {"ok": False, "why": plain(e)}

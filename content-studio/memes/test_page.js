@@ -30,7 +30,7 @@ const [width, height] = size.split("x").map(Number), wait = ms => new Promise(r 
     },
     async old() {                                             // the page hears nothing new for a moment, as when the server is slow
       await open(); await view("video:history/old"); await wait(1400); let deaf = true; await p.route("**/growth-data", r => deaf ? r.abort() : r.continue());
-      fs.appendFileSync(more[0], "made again"); await p.locator("#clip .act.main").first().click(); await heard(); out.said = await text("#told"); deaf = false; await p.locator("#clip", { hasText: "new version" }).waitFor(); await wait(1500);
+      fs.appendFileSync(more[0], "\0\0\0\x12freemade again"); await p.locator("#clip .act.main").first().click(); await heard(); out.said = await text("#told"); deaf = false; await p.locator("#clip", { hasText: "new version" }).waitFor(); await wait(1500);
       const yes = p.locator("#clip .act.main").first(); await yes.click(); await wait(600); out.then = await text("#clip");
     },
     async away() {
@@ -47,6 +47,23 @@ const [width, height] = size.split("x").map(Number), wait = ms => new Promise(r 
     async chat() {
       await p.route("**/do", async (r, q) => { posts.push(JSON.parse(q.postData())); await r.fulfill({ json: { ok: true } }); }); await open(); await view("chat"); await wait(300);
       const say = async t => { await p.fill("#saybox", t); await p.locator(".say button").click(); await wait(500); }; await say("What is running?"); out.quick = posts.map(x => x.do); out.answer = await text(".msg.assistant"); await say("Why do sheep sleep?"); out.facts = posts.find(x => x.do === "say")?.facts;
+    },
+    async gone() {                                             // the Mac goes away while the page is open, comes back, and then does not know this phone any more
+      await open(); await view("chat"); await wait(300); let how = "deaf"; await p.route("**/growth-data", r => how === "deaf" ? r.abort() : how === "no" ? r.fulfill({ status: 403, contentType: "text/html", body: "<!doctype html>not linked" }) : r.continue());
+      const n = p.locator("#away"); await n.waitFor({ timeout: 25000 }); out.away = await n.innerText(); await look("away"); await view("team"); await wait(300); out.stays = await n.count(); await wait(7000); await view("chat"); await p.fill("#saybox", "What is running?"); await p.locator(".say button").click(); await wait(1500); out.answer = await text(".msg.assistant");
+      how = "on"; await n.waitFor({ state: "detached", timeout: 15000 }); out.back = await text("#main"); how = "no"; await p.locator("#main .wait").waitFor({ timeout: 15000 }); out.no = await text("#main"); await view("team"); await wait(300); out.no2 = await text("#main"); how = "on"; await p.locator("#live").waitFor({ timeout: 15000 }); out.again = true;
+    },
+    async back() {                                             // Back in the browser, and the buttons of Settings
+      await open(); await view(""); await view("history"); await view("team"); await p.goBack(); await wait(300); out.one = await p.evaluate(() => view); await p.goBack(); await wait(300); out.two = await p.evaluate(() => view); out.url = p.url(); await p.goForward(); await wait(300); out.three = await p.evaluate(() => view);
+      let slow = 0; await p.route("**/growth-data", async r => { const a = await r.fetch(), j = await a.json(), c = j.channels.find(c => c.id === "history"); j.up.buffer = true; j.up.accounts = [{ id: "a", site: "tiktok", name: "A very long name of an account" }]; c.upload = { ready: true, film: true, to: { tiktok: "a" } }; c.tube = { ...c.tube, app: true, ready: true, name: "My channel" }; await r.fulfill({ response: a, json: j }); });
+      await p.route("**/do", async (r, q) => { posts.push(JSON.parse(q.postData()).do); await wait(1500); await r.fulfill({ json: { ok: true, said: "Signed out." } }); }); await p.reload(); await p.waitForSelector("#main button"); await view("set"); await wait(1500);
+      const b = t => p.locator("#main button", { hasText: new RegExp("^" + t + "$") }).first(); if (await b("New account or new key").count()) { await b("New account or new key").click(); await wait(200); out.form = await text("#uploads"); await b("Keep the old key").click(); await wait(200); out.kept = await text("#uploads"); await b("New account or new key").click(); await view("team"); await view("set"); await wait(200); out.left = await text("#uploads"); }
+      out.widths = await p.evaluate(() => [...document.querySelectorAll("#main select")].map(s => { const c = document.createElement("canvas").getContext("2d"), y = getComputedStyle(s); c.font = `${y.fontWeight} ${y.fontSize} ${y.fontFamily}`; return [s.selectedOptions[0].text, Math.round(s.clientWidth - 2 * parseFloat(y.paddingLeft) - 14 - c.measureText(s.selectedOptions[0].text).width)]; }));
+      out.tube = await text("#tube"); if (await b("Sign out").count()) { await wait(1300); await b("Sign out").click(); await wait(300); out.asked = await text(".sure"); out.posts = [...posts]; await wait(1300); const y = b("Yes, sign out"); await y.click(); await wait(500); out.working = await text("#tube"); await heard(); out.then = [...posts]; }
+    },
+    async words2() {                                           // two places, one refused it; and the same Settings on a phone
+      await p.route("**/growth-data", async r => { const a = await r.fetch(), j = await a.json(), c = j.channels.find(c => c.id === "history"), v = c.clips[0]; c.tube = { ...c.tube, app: true, ready: true, name: "My channel" }; c.clips = [{ ...v, state: "upload", stuck: false, problem: "", changed: false, places: ["youtube", "tiktok"], posted: {}, plan: { at: "2027-12-26T18:00:00-06:00", sites: { tiktok: { state: "error", why: "Too long." }, youtube: { state: "planned" } } } }]; await r.fulfill({ response: a, json: j }); });
+      await p.route("**/growth", async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace("<html", "<html data-phone") }); }); await open(); await view("history"); await wait(300); out.row = await text(".clips"); await look("refused"); await view("set"); await wait(300); await look("settings"); out.tube = await text("#tube");
     },
     async phone() {
       let n = 0; const code = () => ({ url: "http://x/pair/" + ++n, other: "http://1/pair/" + n, qr: ["101", "010", "101"], until: Date.now() / 1000 + 62 });

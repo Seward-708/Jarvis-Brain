@@ -400,7 +400,7 @@ def off(quiet=False):
         except OSError: pass
     clear()
     if not quiet:
-        print("The company is closed. Videos that are already with Buffer still go out at their time.")
+        print("Your team is off. Videos that are already with Buffer still go out at their time.")
 
 
 def on():
@@ -430,12 +430,12 @@ def on():
         off(quiet=True); meme.die("the Mac did not start it. See work/company.log")
     if r.returncode:
         off(quiet=True); meme.die("the Mac did not start it: "+r.stderr.strip()[-300:])
-    print("The company is open. It works while this Mac is awake and logged in.")
+    print("Your team is on. It works while this Mac is awake and logged in.")
 
 
 def status():
     s = state()
-    print("The company is "+("open" if s["open"] else "closed")+("".join(f"\n{x['channel']}: {x['who']}: {x['what']}" for x in s["all"]) or ". Nobody works right now."))
+    print("Your team is "+("on" if s["open"] else "off")+("".join(f"\n{x['channel']}: {x['who']}: {x['what']}" for x in s["all"]) or ". Nobody works right now."))
 
 
 if __name__ == "__main__":

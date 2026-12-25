@@ -101,12 +101,14 @@ textarea { font: inherit; color: var(--ink); width: 100%; border-radius: 18px; b
 .place { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--hair); } .place:first-child { border-top: 0; padding-top: 0; } .place h3 { margin: 0; } .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .from { display: grid; } .quiet { color: var(--soft); font-size: 14px; }
 .call { display: flex; } .name { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; } .name:hover { text-decoration: underline; } #tabs em { margin-inline-start: 7px; min-width: 20px; height: 20px; border-radius: 99px; background: light-dark(#c2331a, #ff8a70); color: light-dark(#fff, #240800); font: 700 12px/20px system-ui; text-align: center; padding-inline: 5px; display: inline-block; }
 
+#away { max-width: 1180px; margin: 0 auto 4px; padding: 12px 20px; border-radius: 22px; font-weight: 600; text-align: center; }
 /* the phone: pages at the bottom, under the thumb */
 #bar { display: none; }
 @media (max-width: 760px) {
   #bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; z-index: 6; inset-inline: 14px; bottom: max(12px, env(safe-area-inset-bottom)); padding: 6px; border-radius: 34px; background: light-dark(rgb(246 248 252 / .9), rgb(20 25 37 / .9)); }
   #bar button { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 28px; font-size: 12px; font-weight: 600; color: var(--soft); min-height: 54px; } #bar [aria-current] { color: var(--ink); background: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .16)); } #bar svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
   .ic { position: relative; } .ic em { position: absolute; top: -5px; inset-inline-start: 16px; min-width: 19px; height: 19px; border-radius: 99px; background: light-dark(#c2331a, #ff8a70); color: light-dark(#fff, #240800); font: 700 12px/19px system-ui; text-align: center; padding-inline: 5px; } .ic .beat { position: absolute; top: -2px; inset-inline-start: 24px; margin: 0; }
+  .pair { grid-template-columns: minmax(0, 1fr); } #away { margin: 0 14px 4px; }      /* the name of an account stands there whole */
   #talkto, #tabs .word:nth-child(2), body.deep header { display: none; } header { justify-content: stretch; } #tabbar { flex: 1; } main { padding: 14px 14px calc(118px + env(safe-area-inset-bottom)); } body.deep main { padding-top: max(22px, calc(env(safe-area-inset-top) + 12px)); }
   #told { width: max-content; max-width: calc(100vw - 28px); border-radius: 26px; bottom: calc(92px + env(safe-area-inset-bottom)) !important; } .say { position: sticky; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 4; background: light-dark(rgb(246 248 252 / .92), rgb(20 25 37 / .92)); }
 }

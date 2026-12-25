@@ -290,7 +290,7 @@ def data(chans, weeks=16):
 # --- the team, live ---
 STAGES = ("Idea", "Facts", "Script", "Drawing plan", "Voice", "Pictures", "Sound", "Last check", "Your answer")
 SAYS = ((3, "^(Animator|Checker): |^(Fact checker: )?'"), (1, "^Left out the photo"),      # these lines carry words of the film or of a fault, and such words say nothing about the step
-        (8, "ready. It waits|joined"), (7, "finished film|whole video|good enough"), (6, "music|the short"), (5, "^Drawing[: ]|making clip|checking clip"), (4, "voice"), (3, "drawing plan|test pictures|words in the pictures|faults|shots|Loaded picture|picture site"),
+        (8, "ready. It waits|joined"), (7, "finished film|whole video|good enough"), (6, "music|the short"), (5, "^Drawing[: ]|making clip|checking clip"), (4, "voice"), (3, r"drawing plan|test pictures|words in the pictures|faults?\b|shots?\b|Loaded picture|picture site"),
         (2, "script|sentence|complete stor|full story|your story"), (1, "facts"), (0, "true stories|deas|moments|stories"))
 
 
@@ -300,7 +300,7 @@ def step(what):
 
 def drawn(what, began):
     """Real progress while the pictures are drawn, and the time left at this speed."""
-    m = re.search(r"Drawing: (\d+) of (\d+)", what)
+    m = re.search(r"Drawing(?::| part) (\d+) of (\d+)", what)
     if not m or not int(m[2]): return {}
     a, b = int(m[1]), int(m[2]); spent = now().timestamp()-began
     return {"percent": round(100*a/b), **({"left": round(spent/a*(b-a)/60)} if a >= 3 and spent > 60 else {})}
@@ -313,7 +313,7 @@ def inside(x):
     if m := re.search(r"check (\d+) of at most (\d+)", w): return .3+.7*(int(m[1])-1)/int(m[2])
     if m := re.search(r"repair (\d+) of at most (\d+)", w): return .3+.7*(int(m[1])-.5)/(int(m[2])+1)      # between two checks, so the bar never goes back
     if m := re.search(r"plan of chapter (\d+) of (\d+)", w): return .6*(int(m[1])-1)/int(m[2])
-    return next((p for r, p in (("comparing every", .3), ("repairing \\d+ sentences", .4), ("repaired shots|repairing \\d+ (shots|faults)", .8), ("pictures of every|Loaded picture|picture site", .6)) if re.search(r, w)), 0)
+    return next((p for r, p in (("comparing every", .3), ("repairing \\d+ sentences?", .4), ("repaired shots?|repairing \\d+ (shots?|faults?)", .8), ("pictures of (every|the only)|Loaded picture|picture site", .6)) if re.search(r, w)), 0)
 
 
 def whole(x, times, form):
@@ -371,8 +371,9 @@ def team(chans, co, jobs):
         for v in c["videos"]:
             if (c["id"], v["id"]) in busy or c.get("paused"): continue
             x = {"channel": c["id"], "id": v["id"], "title": called(v) or v["id"], "tube": bool((c.get("yt") or {}).get("ready")), "due": v.get("due") or ""}; x["upload"] = x["tube"] or bool((c.get("upload") or {}).get("ready"))
-            ready = v["state"] == "waiting" and not v.get("changed"); j = stopped(jobs, c["id"], v["id"]); j = j if j and j["state"] == "failed" else None; x.update({k: v[k] for k in ("print", "seen", "clip", "broken") if v.get(k)})
+            weak = v["state"] == "waiting" and v.get("video") and v.get("problem") and not v.get("broken"); ready = v["state"] == "waiting" and not v.get("changed") and not weak; j = stopped(jobs, c["id"], v["id"]); j = j if j and j["state"] == "failed" else None; x.update({k: v[k] for k in ("print", "seen", "clip", "broken") if v.get(k)})
             if v.get("stuck") and not (ready and v.get("video")): wait.append({**x, "kind": "stuck", "why": v.get("stuck_why") or ""})
+            elif weak: wait.append({**x, "kind": "stuck", "weak": True, "why": "The script of this video needs more work before it can go online. Write what should be different."})      # a yes would be refused, so nobody asks for one
             elif ready:
                 note = v.get("stuck_why") if v.get("stuck") else "What you asked for did not work. "+reason(j) if j and (j.get("ended") or 0) > (v.get("made") or 0) else ""
                 wait.append({**x, "kind": "video", **{k: v[k] for k in ("video", "poster", "short", "thumb", "still", "look", "unread", "made") if v.get(k)}, **({"note": note, "again": bool(v.get("stuck"))} if note else {})})
