@@ -233,7 +233,8 @@ def there_(p): return bool(p.get("place") or p.get("video"))      # something of
 
 def free(i):
     """Before a yes: can this film go up?"""
-    if HALT(i).exists(): raise ValueError("YouTube is still stopping this film. Try again in a minute.")
+    if HALT(i).exists() and file(i).exists(): raise ValueError("YouTube is still stopping this film. Try again in a minute.")
+    HALT(i).unlink(missing_ok=True)                  # an old mark of a stop that is long done: there is nothing left to stop, and it must not refuse every new yes
     if plan(i).get("state") in ("sending", "up", "out") or plan(i).get("place"): raise ValueError("This film is on its way to YouTube already.")
     if plan(i).get("video"): raise ValueError("This film is on YouTube already. Press Stop the upload first, then approve it again.")
     if meme.broken(base(i)): raise ValueError(meme.broken(base(i)))

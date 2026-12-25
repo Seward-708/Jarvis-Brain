@@ -203,6 +203,15 @@ try:
         ok("two lists in a row are a clear reason, not a word of Python", r[3] == r[5] == ["RuntimeError", "Claude gave no usable answer"] and len(q) == 8, r)
         ok("two objects are a list that nobody asks for again, when the caller wants one", r[4] == [x, x], r)
 
+    @part("0004 what it costs")
+    def _():
+        env = lambda t, **k: json.dumps({"type": "result", "result": t, "num_turns": 1, "usage": {"input_tokens": 10, "cache_creation_input_tokens": 90, "cache_read_input_tokens": 1000, "output_tokens": 40}, **k})
+        r = drive(f"""
+            a = brain.opened({env('{"a": 1}')!r}, "You are the FACT CHECKER of a film.", 3); b = brain.opened('{{"a": 2}}', "x", 1); c = brain.opened({env("You've hit your limit", is_error=True)!r}, "Read the picture x", 1)
+            out([a, b, c, brain.used()])""")
+        ok("the words of Claude come out of the envelope, also a refusal, and an answer without one stays", r[:3] == ['{"a": 1}', '{"a": 2}', "You've hit your limit"], r)
+        ok("what each job of the team took is written down", [(x["who"], x["questions"], x["weight"], x["share"]) for x in r[3]] == [("Fact checker", 1, 400, 50), ("Look at pictures", 1, 400, 50)], r[3])
+
     @part("0005 long question")
     def _():
         replies({"a": 1}, {"a": 2}); r = drive('out([brain.ask("x"*200000), brain.ask("short")])'); q = asked(); ok("a very long question goes in as typed text, a short one as before", r == [{"a": 1}, {"a": 2}] and len(q[0]) == 200000 and q[1] == "short", (r, [len(x) for x in q]))

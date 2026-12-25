@@ -37,7 +37,7 @@ HOLES = 14      # so many marks the ice can show at once (ice.js)
 MATS = "steel brass silver mirror gold copper black dark white grey glass orange concrete rock wood water earth moon skin cloth linen paper plastic grass sand snow foil solar right wrong light".split()
 NEEDS = {"scene": ("parts", "camera"), "photo": ("img",), "share": ("n", "whole", "big", "small", "cut", "lit"), "stripes": ("disks",), "sizes": ("title", "items"), "graph": ("title", "x", "y", "lines"),
          "time": ("title", "from", "to", "events"), "list": ("title", "items"), "number": ("value", "text", "at"), "quote": ("text", "who"), "stage": ("place", "cast"), "map": ("view",)}
-SKIES, LOOKS, GROUNDS, FAR = ("day", "dusk", "night"), ("strong", "bright", "macro"), ("concrete", "grass", "sand", "snow", "rock", "water", "dark"), ("none", "hills", "mountains")      # the same names as in light.js
+SKIES, LOOKS, GROUNDS, FAR = ("day", "dusk", "night", "space"), ("strong", "bright", "macro"), ("concrete", "grass", "sand", "snow", "rock", "water", "dark"), ("none", "hills", "mountains")      # the same names as in light.js
 MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "twist", "rise", "suck", "crumple", "swing", *AIMS, "do", *SHOWS["raven"], *SHOWS["icepipe"]}
 BENDS = {"twist", "rise"}      # only a strip can do that
 

@@ -305,7 +305,7 @@ try:
     ok("every channel has the look its owner chose", (channel("history"), film.own_look())[1] == "paper" and (channel("space"), film.own_look())[1] == "bright")
     # --- the sky of outdoor scenes
     LANDS = [BALL, {"id": "sea", "shape": "box", "mat": "water", "size": [30, .2, 30], "pos": [0, -.6, 0]}, {"id": "cliff", "shape": "box", "mat": "rock", "size": [3, 5, 3], "pos": [-4, 1.5, -4]}]
-    OUT = {"none": scene(LANDS), **{k: scene(LANDS, sky=k) for k in film.SKIES}, "grass": scene([BALL], sky="day", floor=.5, ground="grass", far="hills")}; ok("a sky is a right scene", [film.check(movie(shot(q))) for q in OUT.values()] == [[]]*5, [film.check(movie(shot(q))) for q in OUT.values()])
+    OUT = {"none": scene(LANDS), **{k: scene(LANDS, sky=k) for k in film.SKIES}, "grass": scene([BALL], sky="day", floor=.5, ground="grass", far="hills")}; ok("a sky is a right scene", [film.check(movie(shot(q))) for q in OUT.values()] == [[]]*len(OUT), [film.check(movie(shot(q))) for q in OUT.values()])
     g = draws("sky", OUT, True, at=(.5,), size=(540, 960)); top = {k: pic("sky_"+k, 0).crop((180, 60, 360, 200)).resize((1, 1)).getpixel((0, 0)) for k in OUT}; light = lambda k: sum(pic("sky_"+k, 0).convert("L").tobytes())/540/960
     ok("a day is bright and blue, a night is darker, and a dusk is warm", light("day") > 110 > light("night") > 50 and top["day"][2] > top["day"][0]+30 and top["day"][2] > 150 and top["dusk"][0] > top["night"][0]+40, ({k: round(light(k)) for k in OUT}, top))
     low = pic("sky_grass", 0).crop((60, 800, 200, 900)).resize((1, 1)).getpixel((0, 0)); ok("the ground of an outdoor scene is what it says", low[1] > low[2]+25 and not any(g.values()), (low, g))

@@ -100,7 +100,7 @@ SERVER = re.compile(r"API Error:? \(?5\d\d|internal server error|overloaded|api_
 USED_UP = re.compile(r"hit your .{0,40}limit|usage limit|limit reached|rate.?limit|out of (extra )?usage|API Error:? \(?429", re.I)
 OFFLINE = re.compile(r"connection error|(could not|unable to|can.t|cannot) (connect|reach)|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|ENETDOWN|EHOSTUNREACH|getaddrinfo|fetch failed|\bnetwork\b|socket hang up|timed out|connection (was )?(closed|lost|reset|refused)|\binternet\b", re.I)
 REFUSAL = re.compile(r"\s*(API Error|Not logged in|Login expired|Invalid API key|OAuth token|Please run /login|Failed to authenticate|You.ve hit your|You.re out of|Claude AI usage limit|Unable to connect|Request timed out)", re.I)      # some of them come without an error code
-AWAY, LATE, SPOKE = meme.HERE/"work/claude-away.json", meme.HERE/"work/claude-late.json", meme.HERE/"work/claude-spoke"
+AWAY, LATE, SPOKE, USE = meme.HERE/"work/claude-away.json", meme.HERE/"work/claude-late.json", meme.HERE/"work/claude-spoke", meme.HERE/"work/claude-use.jsonl"
 
 
 def refused(out, err):
@@ -177,6 +177,33 @@ def calm():
     e = meme.config().get("effort"); return {**os.environ, "CLAUDE_CODE_EFFORT_LEVEL": e if e in ("medium", "high") else "high", "CLAUDE_CODE_DISABLE_WORKFLOWS": "1"}
 
 
+def opened(out, prompt, took):
+    """Claude's own words out of its envelope. What the question cost of the plan goes into work/claude-use.jsonl, because nothing else writes that down. An answer without an envelope stays as it is."""
+    try: x = json.loads(out); x = x[-1] if isinstance(x, list) and x else x
+    except ValueError: return out
+    if not isinstance(x, dict) or x.get("type") != "result": return out
+    u = x.get("usage") or {}; n = lambda k: int(u.get(k) or 0); who = re.search(r"You are the ([A-Z][A-Z ]+[A-Z])", prompt[:3000])
+    line = {"at": datetime.datetime.now().isoformat(timespec="seconds"), "channel": meme.CHANNEL, "who": (who[1].capitalize() if who else "Look at pictures" if prompt.startswith("Read the picture") else "Other"), "question": len(prompt), "turns": x.get("num_turns"), "seconds": round(took),
+            "new": n("input_tokens")+n("cache_creation_input_tokens"), "again": n("cache_read_input_tokens"), "answer": n("output_tokens")}
+    try:
+        USE.parent.mkdir(parents=True, exist_ok=True)
+        with open(USE, "a") as h: h.write(json.dumps(line)+"\n")
+    except OSError: pass                                       # a full disk must not cost the answer
+    return str(x.get("result") or "")
+
+
+def used(days=1):
+    """How much of the Claude plan each job of the team took. weight: new words count about once, words read again a tenth, words written five times."""
+    since, out = (datetime.datetime.now()-datetime.timedelta(days=days)).isoformat(), {}
+    for l in USE.read_text().splitlines() if USE.exists() else []:
+        try: x = json.loads(l); at, w = x["at"], x["new"]+x["again"]/10+x["answer"]*5
+        except (ValueError, KeyError, TypeError): continue
+        if at < since: continue
+        o = out.setdefault(x["who"], {"who": x["who"], "questions": 0, "weight": 0}); o["questions"] += 1; o["weight"] += w
+    total = sum(o["weight"] for o in out.values()) or 1
+    return [{**o, "weight": round(o["weight"]), "share": round(100*o["weight"]/total)} for o in sorted(out.values(), key=lambda o: -o["weight"])]
+
+
 def once(prompt, tools, timeout, cwd):
     name = {"reviewer": "claude", **meme.config()}["reviewer"]
     exe = shutil.which(meme.path(name)) if name else None
@@ -185,9 +212,10 @@ def once(prompt, tools, timeout, cwd):
     meme.WORK.mkdir(parents=True, exist_ok=True)
     began, long = time.time(), len(prompt.encode()) > 100000                       # Linux takes at most 128 KB in one argument, so a very long question goes in like typed text
     try:
-        r = subprocess.run([exe, "-p", *([] if long else [prompt]), "--no-session-persistence", "--strict-mcp-config", *(["--allowedTools", tools] if tools else []), "--tools", tools],
+        r = subprocess.run([exe, "-p", *([] if long else [prompt]), "--no-session-persistence", "--strict-mcp-config", "--output-format", "json", *(["--allowedTools", tools] if tools else []), "--tools", tools],
                            cwd=cwd or meme.WORK, capture_output=True, text=True, timeout=timeout, env=calm(), **({"input": prompt} if long else {"stdin": subprocess.DEVNULL}))
     except subprocess.TimeoutExpired: raise silent(late(prompt, "Claude took too long to answer", began)) from None
+    r.stdout = opened(r.stdout, prompt, time.time()-began)
     if r.returncode in (-1, -2, -15, 129, 130, 143): raise silent(Away("Claude was stopped in the middle of its answer"))      # the Mac shuts down, or somebody ended it: that says nothing about the question
     if r.returncode < 0 or r.returncode == 137: raise silent(late(prompt, "Claude was stopped in the middle of its answer", began))      # no memory left
     if r.returncode or REFUSAL.match(r.stdout): raise silent(refused(r.stdout.strip()[-600:], r.stderr.strip()[-600:]))
@@ -558,9 +586,10 @@ if __name__ == "__main__":
     s.add_parser("think").add_argument("--wish", default="")
     s.add_parser("complete").add_argument("thought"); s.add_parser("describe").add_argument("id")
     x = s.add_parser("change"); x.add_argument("kind", choices=["idea", "story"]); x.add_argument("id"); x.add_argument("wish")
-    s.add_parser("research"); s.add_parser("show")
+    s.add_parser("research"); s.add_parser("show"); s.add_parser("used").add_argument("--days", type=float, default=1)
     o = a.parse_args()
     say = lambda t: print(t, flush=True)
+    if o.cmd == "used": print("\n".join(f"{x['share']:3} %  {x['who']}: {x['questions']} questions" for x in used(o.days)) or "Nothing is written down yet."); sys.exit()
     import brain                             # this file runs under another name now. story.py and filmbrain.py know it as brain, so its errors must be the ones of brain
     patient = lambda work: story.patient(work, say)      # the owner asked once: when Claude can not answer now, the question waits and is answered later
     signal.signal(signal.SIGTERM, story.stop)
