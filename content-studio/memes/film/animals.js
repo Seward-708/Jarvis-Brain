@@ -67,8 +67,12 @@ function height(y, o, grow) { const s = o.size, c = cos(o.turn[1]), d = sin(o.tu
 const LONG = { look: 3.6, swallow: 3, sweep: 1.95, shake: 1.7, land: 1.55 };    // seconds. "land" is counted from the touch
 function plans(w, q, K) {
   const via = (x, y, o, t) => x.p.on === y.p.id ? o.m.clone() : world(w, y, t, K).invert().multiply(x.p.in ? world(w, w.by[x.p.in], t, K) : new T.Matrix4()).multiply(o.m);      // from the space of the bird to the space of the pipe
-  const hits = [], pipes = w.all.filter(x => x.grp.body?.wild === "icepipe"), P = { hits, pipes };
-  for (const x of w.all.filter(x => x.grp.body?.wild === "raven")) {
+  const hits = w.wild.hits, pipes = w.all.filter(x => x.grp.body?.wild === "icepipe"), P = { hits, pipes };
+  for (const x of w.all) if (x.p.hold) for (const m of x.moves) if (m.do) for (let i = 0; i < (m.n || 1); i++) {      // a person with a pick
+    const y = w.by[m.on] || pipes[0], t = inPicture(m.at + i * (m.every || .5)); if (!y) continue; const u = y.grp.body.unit, grow = K.grow(y, t), k = i, X = (m.hit?.[0] || 0) / u + .034 * sqrt(k) * cos(k * 2.4), a = (m.hit?.[1] || 0) * RAD + .15 * sqrt(k) * sin(k * 2.4), R = y.grp.body.ice.high(X, a, grow), hard = !!m.hard, r = (R - (hard ? .016 : .011)) * u;
+    hits.push({ who: x, t, hard, y, X, a, place: [X * u, r * cos(a), r * sin(a)] }); if (R - y.grp.body.ice.r < .012) K.warn(`"${x.p.id}" strikes a place where the pipe has no ice yet: let the frost grow first`);
+  }
+  const fits = x => +x.moves.some(m => m.do === "fit"); for (const x of w.all.filter(x => x.grp.body?.wild === "raven").sort((a, b) => fits(a) - fits(b))) {      // who looks for a hole comes last: then all of them are known
     const A = x.acts = []; let n = 0; const on = m => w.by[m.on || x.p.on], ms = x.moves.filter(m => m.do).flatMap(m => m.do === "peck" ? Array.from({ length: m.n || 1 }, (_, i) => ({ ...m, t: inPicture(m.at + i * (m.every || .5)) })) : [{ ...m, t: m.do === "land" || m.do === "bite" ? inPicture(m.at) : m.at }]).sort((a, b) => a.t - b.t);
     const target = (T_, m, i, deep) => {                                       // the place that a beak strikes, in the space of the bird. On an icepipe it is a place of the ice, and there comes the mark
       const o = stand(w, x, T_, K), y = on(m), f = .034 * sqrt(i) * cos(i * 2.4), g = .026 * sqrt(i) * sin(i * 2.4), z = AHEAD + f; if (!y) return { at: m.hit ? [m.hit[0], 0, m.hit[1]] : [g, 0, z] };
@@ -91,19 +95,15 @@ function plans(w, q, K) {
           : { name: "walk", from: t0, soft: .15, till: t0 + long, out: .3, go: t => { const u = clamp((t - t0) / long), s = N * mix(u, soft(0, 1, u), .6); return { go: s * one, step: s, stride: soft(0, .5, min(s, N - s)) }; }, pose: t => { const a = act("walk", clamp(t - t0, 0, 3)); return N > 2 ? { yaw: a.yaw, blink: a.blink, tail: a.tail } : { tail: a.tail }; } }); }
       else if (m.do === "fit") {                                               // slowly from above, straight down along the beak, into a hole that is there
         const y = on(m), old = y && !m.hit ? K.marks(y, t0) : [], o = y && stand(w, x, t0, K), g = o && V(0, 0, AHEAD).applyMatrix4(via(x, y, o, t0)), near = old.map(h => ({ h, d: hypot(h.x * y.grp.body.unit - g.x, h.a * y.grp.body.unit * .17 - g.z) })).sort((a, b) => a.d - b.d)[0], h = target(t0, near ? { ...m, hit: [near.h.x * y.grp.body.unit, near.h.a / RAD] } : m, 0, .03), long = m.for || 1.6, d = [0, .82, -.46];
-        A.push({ name: "fit", from: t0 - .6, soft: .5, till: 1e9, out: .5, pose: t => { const u = 1 - soft(0, 1, (t - t0) / long); return { peck: 1, crouch: .1, at: h.at.map((v, i) => v + d[i] * .5 * u), blink: act("peck", 0).blink * 0 }; } });
+        A.push({ name: "fit", from: t0 - .6, soft: .5, till: 1e9, out: .5, pose: t => { const u = 1 - soft(0, 1, (t - t0) / long); return { peck: 1, crouch: .1, at: h.at.map((v, i) => v + d[i] * .5 * u) }; } });
         if (!old.length && !m.hit) K.warn(`"${x.p.id}" has no hole for its beak: give the icepipe marks, or let the raven peck first`);
       } else if (m.do === "bite") {                                            // it takes the very top off the snow cone
         const y = on(m); if (!y) return; const top = () => { y.grp.body.ice.set({ grow: K.grow(y, t0), cone: value(y, "cone", t0, K.io), bite: 0 }); return V().copy(y.grp.body.ice.tip()).multiplyScalar(y.grp.body.unit); }, at = top().applyMatrix4(via(x, y, stand(w, x, t0, K), t0).invert()).toArray(); at[1] -= .012; (y.bites ||= []).push(t0);
-        A.push({ name: "bite", from: t0 - .75, soft: .4, till: 1e9, out: .5, bit: 1, piece: t => t >= t0, pose: t => { const u = t - t0, a = u < 0 ? soft(-.55, 0, u) : 1 - .8 * soft(.12, .75, u); return { peck: a, at, open: .34 * soft(-.5, -.15, u) - .17 * soft(-.04, .03, u), blink: u > 0 ? 0 : 0, crouch: .14 * a, tail: -.1 * a }; } });
+        A.push({ name: "bite", from: t0 - .75, soft: .4, till: 1e9, out: .5, bit: 1, piece: t => t >= t0, pose: t => { const u = t - t0, a = u < 0 ? soft(-.55, 0, u) : 1 - .8 * soft(.12, .75, u); return { peck: a, at, open: .34 * soft(-.5, -.15, u) - .17 * soft(-.04, .03, u), crouch: .14 * a, tail: -.1 * a }; } });
         if (abs(at[0]) > .24 || at[2] < .2 || at[2] > .56 || at[1] > .3) K.warn(`the beak of "${x.p.id}" does not reach the top of the snow cone: put the raven closer, or give the icepipe another coneAt`);
       } else if (act(m.do, .1)) { const s = m.side === "right" ? -1 : 1, us = ["yaw", "roll", "bank", "twist"]; A.push({ name: m.do, from: t0, soft: .1, till: t0 + (LONG[m.do] || 2), out: .2, pose: t => { const a = act(m.do, t - t0); if (s < 0) { [a.wingL, a.wingR] = [a.wingR, a.wingL]; for (const k of us) if (a[k]) a[k] *= -1; } return a; } }); }
       const a = A.at(-1); if (prev && a && a !== prev && a.name !== "land") prev.till = min(prev.till, a.from + a.soft), prev.till === a.from + a.soft && (prev.out = .05);      // one movement at a time: the next one takes over
     });
-  }
-  for (const x of w.all) if (x.p.hold) for (const m of x.moves) if (m.do) for (let i = 0; i < (m.n || 1); i++) {      // a person with a pick
-    const y = w.by[m.on] || pipes[0], t = inPicture(m.at + i * (m.every || .5)); if (!y) continue; const u = y.grp.body.unit, grow = K.grow(y, t), k = i, X = (m.hit?.[0] || 0) / u + .034 * sqrt(k) * cos(k * 2.4), a = (m.hit?.[1] || 0) * RAD + .15 * sqrt(k) * sin(k * 2.4), R = y.grp.body.ice.high(X, a, grow), hard = !!m.hard, r = (R - (hard ? .016 : .011)) * u;
-    hits.push({ who: x, t, hard, y, X, a, place: [X * u, r * cos(a), r * sin(a)] }); if (R - y.grp.body.ice.r < .012) K.warn(`"${x.p.id}" strikes a place where the pipe has no ice yet: let the frost grow first`);
   }
   hits.sort((a, b) => a.t - b.t); return P;
 }

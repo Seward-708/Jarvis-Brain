@@ -368,7 +368,7 @@ def wild(q):
         if p.get("shape") not in SHOWS: continue
         what = "a raven" if p["shape"] == "raven" else "an icepipe"; known = KINDS[p["shape"]]
         if "copies" in p: bad.append(f"{k} can not have copies: write every one as a part of its own")
-        if odd_ := [x for x in p if x not in known and x != "copies"]: bad.append(f"{k} is {what}: it has no {', '.join(odd_)}. It knows: {', '.join(x for x in known if x not in ('id', 'shape'))}")
+        if odd_ := [x for x in p if x not in known and x not in ("copies", "tall")]: bad.append(f"{k} is {what}: it has no {', '.join(odd_)}. It knows: {', '.join(x for x in known if x not in ('id', 'shape'))}")
         if p["shape"] == "raven" and "on" in p:
             if p["on"] not in pipes or order.index(p["on"]) > order.index(k): bad.append(f"{k} stands on {p['on']}, which must be an icepipe that comes before it")
             if "in" in p: bad.append(f"{k} is carried by {p['on']} already: take in away")
@@ -387,12 +387,12 @@ def wild(q):
             if "spot" in v and not (bird or pick): bad.append(f"{k} has no spot: only a raven and a person with a pick have a red spot")
             for w, keys in SHOWS.items():
                 if (no := [x for x in keys if x in v and x != "spot"]) and p.get("shape") != w: bad.append(f"{k} is no {w}: only {'a raven' if w == 'raven' else 'an icepipe'} has {', '.join(no)}")
-            if p.get("shape") in SHOWS and (no := [x for x in v if x not in ("part", "at", "for", "pos", "by", "turn", "spin", "scale", "fade", "circle", "swing", "sound", *sum(SHOWS.values(), [])) and x not in AIMS]): bad.append(f"{k} can not change its {', '.join(no)}")
+            if p.get("shape") in SHOWS and (no := [x for x in v if x not in ("part", "at", "for", "pos", "by", "turn", "spin", "scale", "fade", "circle", "swing", "sound", "even", "tall", *sum(SHOWS.values(), [])) and x not in AIMS]): bad.append(f"{k} can not change its {', '.join(no)}")
             continue
         if not bird and p.get("shape") == "person" and not pick: bad.append(f'{k} can not {do} without a pick: write "hold": "pick" in the part'); continue
         if not bird and not pick: bad.append(f"{k} can not {do}: only a raven can do something, or a person with a pick"); continue
         if do not in (DEEDS if bird else ("peck",)): bad.append(f"{k} can not {do}: {'a raven can '+', '.join(DEEDS) if bird else 'a person with a pick can only peck'}"); continue
-        if no := [x for x in v if x not in ("part", "at", "do", "sound", *DEEDS[do].split())]: bad.append(f"{k} does {do}, and {', '.join(no)} does not belong to that: write what else changes as a move of its own")
+        if no := [x for x in v if x not in ("part", "at", "do", "sound", "tall", *DEEDS[do].split())]: bad.append(f"{k} does {do}, and {', '.join(no)} does not belong to that: write what else changes as a move of its own")
         if do == "sweep" and v.get("side") not in (None, "left", "right"): bad.append(f"side of {k} is the wing that sweeps: left or right")
         on = v.get("on") or (p.get("on") if bird else (pipes or [""])[0])
         if (v.get("on") or not bird) and do in ("peck", "swallow", "fit", "bite") and on not in pipes: bad.append(f"{k} needs an icepipe of this scene to {do}{'' if not v.get('on') else ', and '+str(on)+' is none'}"); continue
