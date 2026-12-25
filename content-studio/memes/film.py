@@ -39,7 +39,7 @@ MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r
 BENDS = {"twist", "rise"}      # only a strip can do that
 
 
-TOON = ("cartoon.js", "world.js", "cartoon/parts.json", "cartoon/land.json")      # the cartoon stage
+TOON = ("cartoon.js", "world.js", "lands.js", *(f"lands/{x}.js" for x in ("wall", "cricket", "paris", "field")), "cartoon/parts.json", "cartoon/land.json")      # the cartoon stage
 
 
 # what the cartoon can draw; the same names as in cartoon.js
@@ -51,7 +51,7 @@ STAGE = {"place": "wall hills camp sea shore ice farm forest room palace city ve
 for k, v in {"place": "field", "who": "emu", "wear": "digger farmer", "arm": "aim", "hold": "rifle fork", "do": "ride",               # Australia in 1932, and other stories from 1900 to 1945
              "what": "wheat bush post fence gun truck train newspaper suitcase medal feather pond puff bang"}.items(): STAGE[k] += v.split()
 for k, v in {"what": "walnut nuts apple opensack wagon gate pistol", "hold": "sword pistol", "do": "dive", "prop_do": "roll"}.items(): STAGE[k] += v.split()      # a farmer's cart at the gate of an old city
-for k, v in {"place": "page", "wear": "bare blind north morion pensioner peg waiter shaved bald thief robber", "what": "helmet woodleg stache tray cafe wicket bat splash", "hold": "bat", "do": "peek", "prop_do": "fly turn gone"}.items(): STAGE[k] += v.split()      # who looks in from a side of the picture, and an empty page on which a place unfolds
+for k, v in {"place": "page cricket paris", "wear": "bare blind north morion pensioner peg waiter shaved bald thief robber", "what": "helmet woodleg stache tray cafe wicket bat splash", "hold": "bat", "do": "peek", "prop_do": "fly turn gone"}.items(): STAGE[k] += v.split()      # who looks in from a side of the picture, and an empty page on which a place unfolds
 ONE = {"sky": SKIES, "look": LOOKS, "ground": GROUNDS, "far": FAR}      # a scene has one of these words
 PEEKS = ("left", "top", "right", "bottom")      # from where somebody can look in
 STAGE_LOOKS = ("bright", "painted", "paper")      # stronger pictures of the same stage. Without a look every film stays as it was
