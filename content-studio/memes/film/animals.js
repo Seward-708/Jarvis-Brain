@@ -125,7 +125,7 @@ export function live(w, q, t, k) {
   }
 }
 
-// --- a person with a small pick: before the face, like a beak ---
+// --- a person with a small pick: it hacks like a beak ---
 const REACH = .135, SLOPE = 52 * RAD, LIFT = [.085, .17];                      // from the fist to the tip, how steep it is held, how far it goes up before a light and a hard strike. The person is 1 high
 export function tool(p, env, body) {
   const g = new T.Group(), turned = l => new T.LatheGeometry(l.map(q => new T.Vector2(...q)), 20); body.add(g, turned([[0, -.066], [.007, -.064], [.0098, -.05], [.0085, 0], [.0098, .036], [0, .038]]), 0x8a5a33, .6); body.add(g, turned([[0, .034], [.0118, .035], [.0128, .042], [.0118, .05], [0, .052]]), 0x9aa3ad, .3, .9); body.add(g, turned([[0, .048], [.0112, .05], [.0104, .066], [.0078, .09], [.0045, .114], [.0016, .13], [0, REACH]]), 0x59626c, .3, .9);
@@ -135,9 +135,11 @@ export function tool(p, env, body) {
 export function chip(w, x, t, how, here) {
   const H = (w.wild?.hits || []).filter(h => h.who === x), b = x.grp.body; b.now = null; if (!H.length) return; const k = soft(H[0].t - 1.4, H[0].t - .6, t) * (1 - soft(H.at(-1).t + .7, H.at(-1).t + 1.6, t)); if (k <= 0) return;
   const next = H.find(h => h.t >= t - 1e-6), last = H.findLast(h => h.t <= t + 1e-6), n = next && next.t - t, l = last && t - last.t, down = next ? next.hard ? .13 : .16 : 1, fall = !next ? 1 : n >= down ? 1 : 1 - ((down - n) / down) ** 2, rise = !last ? 1 : 1 - (1 - clamp(l / .24)) ** 2, up = min(fall, rise) * LIFT[next?.hard ? 1 : 0] * (next ? 1 : .7) * (next?.hard ? soft(.95, .2, n) * .5 + .5 : 1);
-  const spot = h => here({ part: h.y.p.id, off: h.place }), P = !next ? spot(last) : !last ? spot(next) : spot(last).lerp(spot(next), soft(.05, 1, l / (l + n || 1))), flat = V(P.x * .6, 0, max(.05, P.z)).normalize(), d = flat.multiplyScalar(cos(SLOPE)).setY(-sin(SLOPE)), hand = P.clone().addScaledVector(d, -(REACH + up)), face = hand.clone().addScaledVector(d, -.115);
-  let bow = 0, near = 9; for (let i = 0; i <= 44; i++) { const a = i / 40, e = hypot(.47 + .435 * cos(a) - face.y, .435 * sin(a) - face.z); if (e < near) { near = e; bow = a; } }
+  const spot = h => here({ part: h.y.p.id, off: h.place }), P = !next ? spot(last) : !last ? spot(next) : spot(last).lerp(spot(next), soft(.05, 1, l / (l + n || 1))), flat = V(P.x * .6, 0, max(.05, P.z)).normalize(), d = flat.multiplyScalar(cos(SLOPE)).setY(-sin(SLOPE)), hand = P.clone().addScaledVector(d, -(REACH + up));
+  // the hand works before the chest. The body bows only a little: a face that follows the hand looks as if the hand grew on the chin
+  const bow = .14, hip = x.p.pose === "kneel" ? .262 : .47, face = V(0, hip + .435 * cos(bow), .435 * sin(bow));
   const was = how.hands[0]; how.hands[0] = { at: was ? was.at.clone().lerp(hand, k) : hand, k: max(k, was?.k || 0) }; if (k > .3 || !how.look) how.look = P; how.bow = bow * k; b.now = { d, k };
+  if (k > .9 && hand.distanceTo(face) < .165) return `the hand of ${x.p.id} is at its face while it works with the pick: let ${x.p.id} stand higher, so that the place it strikes is as high as its belly, or farther back`;
 }
 /** the pick lies in the right hand. When nothing is to be done it points forward and down */
 export function holds(x, how, t, io) {

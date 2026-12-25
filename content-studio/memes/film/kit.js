@@ -337,7 +337,7 @@ function live(w, x, t) {
     const a = at(t - .05), b = at(t + .05), dx = b[0] - a[0], dz = b[2] - a[2], h = x.p.h || 1.75, k = io(Math.hypot(dx, dz) / .1 / h / .3); how.walk = [way / h, k]; if (k > 0) { const e = Math.atan2(dx, dz) - x.s.turn[1] * Math.PI / 180; facing = Math.atan2(Math.sin(e), Math.cos(e)) * k; } }      // who walks looks where the way goes
   body.grp.rotation.y = how.facing = facing; x.grp.updateMatrixWorld(true); const back = body.grp.matrixWorld.clone().invert(), here = on => w.spot(on).applyMatrix4(back);
   how.hands = [goal(x, "right", t, here), goal(x, "left", t, here)]; const eyes = goal(x, "look", t, here) || how.hands.filter(Boolean).sort((a, b) => b.k - a.k)[0]; if (eyes && eyes.k > .3) how.look = eyes.at;
-  if (x.p.hold) WILD.chip(w, x, t, how, here);
+  if (x.p.hold) { const no = WILD.chip(w, x, t, how, here); if (no) warn.add(no); }
   for (const side of body.pose(how)) warn.add(`the ${side} hand of ${x.p.id} does not reach its place: put the person closer, or the place`);
   if (x.p.hold) WILD.holds(x, how, t, io);
 }
