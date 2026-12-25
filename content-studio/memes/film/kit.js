@@ -281,7 +281,7 @@ function build(show) {
   for (const p of show.parts) {
     const grp = new T.Group(), n = p.copies?.n || 1;
     let mesh = null;
-    if (MAN[p.shape]) { grp.body = MAN[p.shape](p, ENV); grp.add(grp.body.grp); } else if (p.shape !== "group") {
+    if (WILD?.[p.shape]) { if (p.on) p.in = p.on; grp.body = WILD[p.shape](p, ENV, show, () => new T.Vector3().setFromMatrixPosition(first({ by }, { p }))); grp.add(grp.body.grp); } else if (MAN[p.shape]) { grp.body = MAN[p.shape](p, ENV); grp.add(grp.body.grp); if (p.hold) WILD.tool(p, ENV, grp.body); } else if (p.shape !== "group") {
       const mat = material(p.mat, show, big(p)); mesh = new T.Group();
       for (let i = 0; i < n; i++) { const m = new T.Mesh(shaped(p), p.paint ? [mat, mat.cut ||= Object.assign(material(p.paint, show, big(p)), { metalness: 0, roughness: .6, envMapIntensity: .5 })] : mat), c = p.copies; if (c?.step) m.position.set(...c.step.map(x => x * i)); if (c?.around) { const a = (i / n + (c.start || 0) / 360) * 6.2832; m.position.set(c.around * Math.cos(a), 0, c.around * Math.sin(a)); m.rotation.y = -a; } m.castShadow = m.receiveShadow = !GLOW[p.mat] && p.mat !== "glass" && p.mat !== "plastic"; if (p.mat === "earth" || p.mat === "moon") m.receiveShadow = false; mesh.add(m); if (lit && GLOW[p.mat] && p.shape === "ball" && !p.hole) { const o = LIGHT.halo(mat.color); o.scale.setScalar(p.r * 7); o.position.copy(m.position); mesh.add(o); (mat.halos ||= []).push(o); } }
       grp.add(mesh); grp.mat = mat; grp.solid = mat.opacity;
@@ -327,15 +327,18 @@ function camera(show, t, d) {
   const u = t / Math.max(d, 1) - .5, a = u * .17 * (show.drift ?? 1), n = 1 - u * .07 * (show.drift ?? 1), x = (e[0] - l[0]) * n, z = (e[2] - l[2]) * n;   // it never stands completely still
   return { eye: [l[0] + x * Math.cos(a) - z * Math.sin(a), l[1] + (e[1] - l[1]) * n, l[2] + x * Math.sin(a) + z * Math.cos(a)], look: l, lens: f };
 }
+/** where a hand or the eyes go at this moment, and how far they have come (k) */
+function goal(x, side, t, here) { let p = x.p[side] ? here(x.p[side]) : null, k = p ? 1 : 0; for (const m of x.moves) if (m[side] !== undefined) { const u = io((t - m.at) / m.for); if (u <= 0) continue; if (m[side] === "down") { k *= 1 - u; continue; } const n = here(m[side]); p = p && k > .02 ? p.lerp(n, u) : n; k = mix(k, 1, u); } return p && k > 0 ? { at: p, k } : null; }
 /** a person at this moment: where the hands and the eyes go, and the steps of the way so far */
 function live(w, x, t) {
   const at = u => state(x.p, x.moves, u).pos, walks = (x.p.pose || "stand") === "stand" && x.p.walk !== false && x.moves.some(m => m.pos || m.by), body = x.grp.body, how = { hands: [], t }; let facing = 0;
   if (walks) { let way = 0, was = at(0); for (let u = .1; u < t + .1; u += .1) { const is = at(Math.min(u, t)); way += Math.hypot(is[0] - was[0], is[2] - was[2]); was = is; }
     const a = at(t - .05), b = at(t + .05), dx = b[0] - a[0], dz = b[2] - a[2], h = x.p.h || 1.75, k = io(Math.hypot(dx, dz) / .1 / h / .3); how.walk = [way / h, k]; if (k > 0) { const e = Math.atan2(dx, dz) - x.s.turn[1] * Math.PI / 180; facing = Math.atan2(Math.sin(e), Math.cos(e)) * k; } }      // who walks looks where the way goes
   body.grp.rotation.y = how.facing = facing; x.grp.updateMatrixWorld(true); const back = body.grp.matrixWorld.clone().invert(), here = on => w.spot(on).applyMatrix4(back);
-  const goal = side => { let p = x.p[side] ? here(x.p[side]) : null, k = p ? 1 : 0; for (const m of x.moves) if (m[side] !== undefined) { const u = io((t - m.at) / m.for); if (u <= 0) continue; if (m[side] === "down") { k *= 1 - u; continue; } const n = here(m[side]); p = p && k > .02 ? p.lerp(n, u) : n; k = mix(k, 1, u); } return p && k > 0 ? { at: p, k } : null; };
-  how.hands = [goal("right"), goal("left")]; const eyes = goal("look") || how.hands.filter(Boolean).sort((a, b) => b.k - a.k)[0]; if (eyes && eyes.k > .3) how.look = eyes.at;
+  how.hands = [goal(x, "right", t, here), goal(x, "left", t, here)]; const eyes = goal(x, "look", t, here) || how.hands.filter(Boolean).sort((a, b) => b.k - a.k)[0]; if (eyes && eyes.k > .3) how.look = eyes.at;
+  if (x.p.hold) WILD.chip(w, x, t, how, here);
   for (const side of body.pose(how)) warn.add(`the ${side} hand of ${x.p.id} does not reach its place: put the person closer, or the place`);
+  if (x.p.hold) WILD.holds(x, how, t, io);
 }
 const DRAW = {}, READY = {}, own = p => [p.x || 0, p.y || 0, p.z || 0];
 const first = (w, x) => { const s = state(x.p, [], 0), m = new T.Matrix4().compose(new T.Vector3(...s.pos), new T.Quaternion().setFromEuler(new T.Euler(...s.turn.map(a => a * Math.PI / 180))), new T.Vector3().setScalar(Math.max(1e-4, s.scale))), h = x.p.in || x.p.with && w.by[x.p.with].p.in; return h ? first(w, w.by[h]).multiply(m) : m; };      // where a thing stands before anything moves
@@ -360,10 +363,12 @@ function pose(w, q, t, d) {
   const hung = w.hung ||= w.all.filter(x => x.p.pts?.some(p => p.on));       // rods that hold a strip follow it, and a hose goes along with the things at its ends
   if (hung.length) { w.sc.updateMatrixWorld(true); for (const x of hung) { const back = x.grp.matrixWorld.clone().invert(), put = (p, q) => new T.Vector3(...q).applyMatrix4(w.by[p.on].grp.matrixWorld).applyMatrix4(back).toArray(), P = x.p.pts, last = P.length - 1, knots = [0, last].filter(k => P[k].on && w.by[P[k].on].now && !P[k ? k - 1 : 1].on && !(k && x.p.arrow)),
     to = P.map((p, k) => { if (!p.on) return p; const o = w.by[p.on].now, q = put(p, o ? onStrip(o, ...own(p)) : own(p)); return knots.includes(k) ? put(p, foot(w, p, x.s.r, P[k ? k - 1 : 1][1] < q[1] ? -1 : 1)) : q; }), free = P.some(p => p.on && !w.by[p.on].now), pts = free ? along(w, x, to) : to, n = SHAPE.tube({ ...x.p, r: x.s.r, pts, knots, ...(free ? { rest: x.rest, smooth: x.p.smooth ?? !!(x.p.ribs || soft(x.rest)) } : {}) }); x.mesh.children[0].geometry.dispose(); x.mesh.children.forEach(m => m.geometry = n); } }
-  w.sc.updateMatrixWorld(true); w.spot = on => { if (Array.isArray(on)) return new T.Vector3(...on); const x = w.by[on.part], o = on.off || [0, 0, 0]; return new T.Vector3(...(x.now ? onStrip(x.now, ...o) : o)).applyMatrix4(x.grp.matrixWorld); };
+  w.sc.updateMatrixWorld(true); w.spot = on => { if (Array.isArray(on)) return new T.Vector3(...on); const x = w.by[on.part], o = on.off || [0, 0, 0], at = on.where && x.grp.body?.where?.[on.where]; if (at) return at().add(new T.Vector3(...o)); return new T.Vector3(...(x.now ? onStrip(x.now, ...o) : o)).applyMatrix4(x.grp.matrixWorld); };
+  if (WILD && w.all.some(x => x.grp.body?.wild || x.p.hold)) WILD.live(w, q, t, { state, io, goal, camera: () => camera(q, t, d), warn: s => warn.add(s), person: x => live(w, x, t) });
   for (const x of w.all) if (x.grp.body?.pose) live(w, x, t);
   const c = camera(q, t, d), dist = Math.hypot(...c.eye.map((x, i) => x - c.look[i])), v = w.cam;
-  v.aspect = W / H; v.fov = 2 * Math.atan(12 / c.lens * (tall ? 1.55 : 1)) * 180 / Math.PI; v.near = dist / 60; v.far = dist * 40; v.position.set(...c.eye); v.lookAt(...c.look); v.updateProjectionMatrix(); v.updateMatrixWorld();
+  v.aspect = W / H; v.fov = 2 * Math.atan(12 / c.lens * (tall ? 1.55 : 1)) * 180 / Math.PI; v.near = dist / 60; v.far = dist * (w.wild ? 600 : 40);      // so near a bird the ground would end before the horizon, as a line in the colour of the sand
+  v.position.set(...c.eye); v.lookAt(...c.look); v.updateProjectionMatrix(); v.updateMatrixWorld();
   w.sc.updateMatrixWorld(true);
   w.at = on => { const p = w.spot(on).project(v); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   return [c, dist];
@@ -418,7 +423,8 @@ DRAW.photo = (t, d, q, box) => {
   if (box.then) { const x = W * (1 - io((t - q.wipe.at) / q.wipe.for)); if (x < W) { g.save(); g.beginPath(); g.rect(x, 0, W, H); g.clip(); put(box.then); g.restore(); if (x > 0) { g.save(); g.shadowColor = TONE.right; g.shadowBlur = 40 * S; g.fillStyle = INK; g.fillRect(x - 3 * S, 0, 6 * S, H); g.restore(); } } }
   for (const m of q.marks || []) { const x = r[0] + m.x * r[2], y = r[1] + m.y * r[3], o = vis(t, m.at, m.until), R = (m.r || .04) * r[2], c = tone(m.tone); if (o <= 0) continue; g.save(); g.globalAlpha = o; g.strokeStyle = c; g.lineWidth = 5 * S; g.beginPath(); g.arc(x, y, R, -1.2, -1.2 + 6.2832 * tw(t, m.at, .7, io)); g.stroke(); g.restore(); if (m.text) mark(x + R * .71, y - R * .71, m.dx ?? 90, m.dy ?? -60, m.text, c, t, m.at + .4, m.until); }
 };
-READY.scene = async (q, box) => { if (q.photo) await READY.photo(q.photo, box.photo = {}); };
+let WILD = null;                                                              // animals.js: the raven, the ice and the pick. Only a scene with one of them loads it
+READY.scene = async (q, box) => { if (q.photo) await READY.photo(q.photo, box.photo = {}); if (q.parts.some(p => p.shape === "raven" || p.shape === "icepipe" || p.hold)) WILD ||= await import("./animals.js"); };
 /** the real thing after the drawing: a photo goes over the picture from right to left, and away again the same way */
 const wiped = (t, p) => p ? [W * (1 - io((t - p.at) / .7)), p.until === undefined ? W : W * (1 - io((t - p.until) / .7))] : [W, W];
 function cover(t, d, p, box) {
@@ -692,6 +698,7 @@ function free(sh) { const b = boxes.get(sh); if (b?.w) b.w.sc.traverse(o => { o.
 // --- what the program measures before anybody looks at the test pictures. Only what is surely wrong: a measured fault always goes back ---
 const shownIn = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 function pointsOf(x, cam) {                                                      // some points of a thing: where they are in the picture of this camera (from -1 to 1), and in the world
+  if (x.grp.body?.points) return x.grp.body.points().map(v => { const p = v.clone().project(cam); return [p.x, p.y, p.z < 1, v, x.grp]; });
   const P = []; x.grp.traverse(o => { if (!o.isMesh || !shownIn(o) || o.material.opacity < .3) return; const a = o.geometry.attributes.position, step = Math.max(1, Math.floor(a.count / 160)); for (let i = 0; i < a.count; i += step) { const v = new T.Vector3().fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld), p = v.clone().project(cam); P.push([p.x, p.y, p.z < 1, v, o]); } }); return P;
 }
 const inPicture = p => p[2] && Math.abs(p[0]) < 1 && Math.abs(p[1]) < 1, solid = o => o.isMesh && shownIn(o) && o.material.opacity > .5;
@@ -706,7 +713,7 @@ function waiting(sh, w, d) {
     else { pose(w, q, t1, d); if (part(pointsOf(x, w.cam)) < .98) continue; }
     pose(w, q, t0, d); const P = pointsOf(x, w.cam), seen = P.filter(inPicture), k = part(P); if (k < .03 || !wq && k > .6) continue;
     const long = n => { const v = P.filter(p => p[2]).map(p => clamp(p[n], -1, 1)); return Math.max(...v) - Math.min(...v); }; if (long(1) < .015 || long(0) < .02) continue;      // only a hair of it
-    const eye = w.cam.position, others = w.sc.children.flatMap(c => { const L = []; c.traverse(o => solid(o) && L.push(o)); return L; }); let free = 0, asked = 0;      // not hidden behind another thing
+    const eye = w.cam.position, others = w.sc.children.flatMap(c => { const L = []; if (!w.all.some(y => y.grp === c && y.grp.body?.wild)) c.traverse(o => solid(o) && L.push(o)); return L; }); let free = 0, asked = 0;      // not hidden behind another thing
     for (let i = 0; i < seen.length; i += Math.max(1, Math.floor(seen.length / 14))) { const v = seen[i][3], far = v.distanceTo(eye); ray.set(eye, v.clone().sub(eye).normalize()); ray.far = far * .995; asked++; const hit = ray.intersectObjects(others, false)[0]; let o = hit?.object; for (; o && o !== x.grp; o = o.parent); if (!hit || o) free++; }
     if (free < asked * .25) continue;
     warn.add(`"${x.p.id}" waits for its word ${wq ? "outside the wide picture, but the upright picture shows more above and below and one sees it there from the beginning" : "at the edge of the picture, and one sees a piece of it there from the beginning"}. Give it "fade": 0 and let it appear with its move, or let it wait farther away${wq ? ', in "tall"' : ""}`);
@@ -720,7 +727,7 @@ function feet(sh, w, d) {
     if (x.p.shape !== "person" || !["stand", "kneel"].includes(x.p.pose || "stand") || x.moves.some(m => m.swing || m.circle)) continue; let wet = 0, air = 0, n = 0;
     for (const t of [.25, .5, .75, .95].map(k => k * d)) {
       if (x.moves.some(m => (m.pos || m.by) && t > m.at - .05 && t < m.at + m.for + .05)) continue; pose(w, q, t, d); if (x.s.fade < .5 || !pointsOf(x, w.cam).some(inPicture)) continue; n++;
-      const h = (x.p.h || 1.75) * x.s.scale, foot = new T.Vector3().applyMatrix4(x.grp.matrixWorld), list = []; w.sc.traverse(o => { if (!solid(o)) return; for (let p = o; p; p = p.parent) if (w.all.some(y => y.grp === p && MAN[y.p.shape])) return; list.push(o); });
+      const h = (x.p.h || 1.75) * x.s.scale, foot = new T.Vector3().applyMatrix4(x.grp.matrixWorld), list = []; w.sc.traverse(o => { if (!solid(o)) return; for (let p = o; p; p = p.parent) if (w.all.some(y => y.grp === p && (MAN[y.p.shape] || y.grp.body?.wild))) return; list.push(o); });
       down.set(foot.clone().add(new T.Vector3(0, .3 * h, 0)), new T.Vector3(0, -1, 0)); down.far = 1e4; const [a, b] = down.intersectObjects(list.filter(o => o.material.type !== "ShadowMaterial" && o.material.type !== "MeshBasicMaterial" || seaOf(o)), false), ground = q.floor ?? -1e9;
       if (a && seaOf(a.object) && Math.abs(foot.y - a.point.y) < .06 * h && !(b && a.point.y - b.point.y < .35 * h && !seaOf(b.object)) && a.point.y - ground > .35 * h) wet++;
       if (!a && q.floor !== undefined && foot.y - q.floor > .3 * h) air++;

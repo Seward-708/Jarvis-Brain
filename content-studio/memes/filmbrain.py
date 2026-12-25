@@ -56,7 +56,7 @@ def can_draw():
     """What the pictures can show. A story that needs something else can not be told yet."""
     S = film.STAGE
     if toon(): return f"THE PICTURES CAN SHOW ONLY THIS. People and animals: the man of the channel, {', '.join(x for x in S['who'] if x != 'hero')}. Things: {', '.join(S['what'])}. Places: {', '.join(S['place'])}. Clothes: {', '.join(S['wear'])}. And maps.\n"
-    return "THE PICTURES are 3D drawings, built from simple solid shapes: machines, buildings, tools, ships and planets are no problem. There are people and a hand. There are no animals and no faces from near.\n"
+    return "THE PICTURES are 3D drawings, built from simple solid shapes: machines, buildings, tools, ships and planets are no problem. There are people and a hand. There is one animal, a raven, and a pipe under ice. There are no other animals and no faces from near.\n"
 
 
 def about():

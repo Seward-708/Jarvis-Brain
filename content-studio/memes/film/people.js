@@ -67,14 +67,14 @@ export function person(p, env) {
   const legs = [-1, 1].map(s => ({ s, up: add(grp, limb(.05 * f, .041 * f, THIGH), w.legs), fore: add(grp, limb(.04 * f, .031 * fat, CALF), w.legs), foot: add(grp, ball(.05, .72 * f, .62, 1.35).translate(0, -.012, .026), w.shoes, .5) }));
   let low = 0;
   /** hands: [right, left], each {at: place in the figure's own space, k: how far the hand has gone there}. walk: [way so far, how much it walks] */
-  function pose({ hands = [], look, walk = [0, 0], t = 0, facing = 0 }) {
+  function pose({ hands = [], look, walk = [0, 0], t = 0, facing = 0, bow = 0 }) {
     const kind = p.pose || "stand", A = kind === "stand" ? walk[1] : 0, long = w.coat > .1, step = long ? .27 : .36, seat = kind === "sit" ? (p.seat || .27) : 0, base = kind === "float" ? -.55 : 0, rest = kind === "sit" ? s => V(s * .065, seat + .075, .2) : kind === "float" ? s => V(s * .24, .6 + .012 * Math.sin(t * .9 + s), .15) : kind === "kneel" ? s => V(s * .1, .3, .15) : s => V(s * .152, .41, .035);
     grp.rotation.y = facing;
     // low things: bend the knees a little, then lean forward until the hand is there
     const low_ = kind === "stand" ? Math.max(0, ...hands.map(h => h ? h.k * clamp((.5 - (h.at.y - base)) * .5, 0, .16) : 0)) : 0, hip = seat ? seat : kind === "kneel" ? .262 : HIP - low_ - .006 * A * (1 - Math.cos(walk[0] / step * 6.2832));
     const breathe = .0015 * Math.sin(t * 1.9), root = V(0, base + hip + breathe, 0), at = (v, a) => V(v.x, v.y * Math.cos(a) - v.z * Math.sin(a), v.y * Math.sin(a) + v.z * Math.cos(a)).add(root), tip = (s, a) => at(V(s * SHOULDER[0] * f, SHOULDER[1] - HIP, 0), a);
     let lean = .035 * A; for (const [i, s] of [[0, -1], [1, 1]]) { const h = hands[i]; if (!h || h.k <= 0) continue; const far = a => tip(s, a).distanceTo(h.at) - REACH * .97; if (far(0) > 0) { let a = 0, b = 1.05; if (far(b) < 0) for (let n = 0; n < 22; n++) { const m = (a + b) / 2; if (far(m) > 0) a = m; else b = m; } else { let best = 0; for (let n = 1; n <= 20; n++) if (far(n / 20 * 1.05) < far(best)) best = n / 20 * 1.05; b = best; } lean = Math.max(lean, b * h.k); } }
-    if (seat && !hands.some(h => h?.k)) lean = -.05;
+    if (seat && !hands.some(h => h?.k)) lean = -.05; if (bow > lean) lean = bow;      // bow: so far somebody bends over the work, also when the hand would reach it without
     body.position.copy(root); body.rotation.set(lean, 0, 0); const into = v => { const q = v.clone().sub(root); return V(q.x, q.y * Math.cos(-lean) - q.z * Math.sin(-lean), q.y * Math.sin(-lean) + q.z * Math.cos(-lean)); };
     if (skirt) skirt.scale.z = 1 + A * (w.coat > .1 ? .6 : .25); const missed = [];
     for (const [i, a] of arms.entries()) {
@@ -92,7 +92,7 @@ export function person(p, env) {
     const eye = look && into(look).sub(head.position), yaw = eye ? clamp(Math.atan2(eye.x, eye.z), -1.15, 1.15) : .05 * Math.sin(t * .7), pitch = eye ? clamp(-Math.atan2(eye.y - .06, Math.hypot(eye.x, eye.z)) * .85, -.55, Math.max(.12, .6 - lean)) : -lean * .7;      /* the eyes do the rest: a head that hangs down shows only hair */ head.rotation.set(pitch, yaw, 0, "YXZ");
     return missed;
   }
-  return { grp, fade, pose };
+  return { grp, fade, pose, add, hands: arms.map(a => a.hand) };
 }
 
 /** one hand for a close look. The fingers point up, the palm looks to +z; h is the way from the wrist to the finger tips */

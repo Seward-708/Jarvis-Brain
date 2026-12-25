@@ -57,6 +57,7 @@ fx = track()
 def noise(d): return rng.standard_normal(int(d*SR))
 def whoosh(t, d=.5, g=.07, a=300, b=2400): x = np.linspace(0, 1, int(d*SR)); add(fx, t, band(noise(d), a, b)*np.sin(np.pi*x**.8)**2, g, rng.uniform(-.3, .3))
 def ping(t, f, g=.035, dec=5.0, d=1.4): x = np.arange(int(d*SR))/SR; add(fx, t, (np.sin(2*np.pi*f*x)+.3*np.sin(2*np.pi*f*2.76*x)*np.exp(-x*6))*np.exp(-x*dec)*np.minimum(1, x/.002), g, rng.uniform(-.3, .3))
+def chip(t, g=.24, f=2300): x = np.arange(int(.06*SR))/SR; add(fx, t, (band(noise(.06), f*.6, f*2.6)*np.exp(-x*190)*.6+np.sin(2*np.pi*f*x)*np.exp(-x*150))*np.minimum(1, x/.0006), g, rng.uniform(-.15, .15))      # something hard on ice
 def thud(t, g=.24, f=70): x = np.arange(int(.5*SR))/SR; add(fx, t, np.sin(2*np.pi*(f*x+4*(1-np.exp(-x*18))/6))*np.exp(-x*9)*np.minimum(1, x/.003), g); add(fx, t, low(noise(.06), 1800)*np.linspace(1, 0, int(.06*SR)), g*.35)
 def tick(t, g=.08): x = noise(.018)*np.exp(-np.arange(int(.018*SR))/SR*260); add(fx, t, band(x, 1800, 6500), g)
 def rise(t, d, g=.02): d = min(d, 4); x = np.arange(int(d*SR))/SR; add(fx, t, np.sin(2*np.pi*(260*x+90*x*x/d))*np.sin(np.pi*x/d)**2, g)
@@ -106,6 +107,12 @@ for t, kind, d in P["cues"]:
     elif kind == "coins": [ping(t+d*j/30, 2100+38*j, .016, 22, .25) for j in range(30)]
     elif kind == "crash": [ping(t+.75*(j/26)**.6, 1500+900*rng.random(), .04*(1-j/34), 9+8*rng.random(), .6) for j in range(26)]; thud(t+.5, .4, 52); closer(t-.1, .55, .05)
     elif kind == "honk": honk(t, min(d, .6))
+    elif kind == "peck": chip(t)
+    elif kind == "crack": chip(t, .4, 1500); x = np.arange(int(.5*SR))/SR; add(fx, t, sum(a*np.sin(2*np.pi*f*x)*np.exp(-x*q) for f, a, q in ((176, 1, 13), (431, .5, 10), (1190, .22, 12)))*np.minimum(1, x/.001), .2); [chip(t+.03+.24*(j/9)**1.6, .1/(1+.4*j), 3200+500*(j % 4)) for j in range(9)]      # the pipe answers, and chips fall
+    elif kind == "frost": [chip(t+d*q, .012+.05*rng.random()**3, 3000+3500*rng.random()) for q in np.sort(rng.random(max(3, int(26*d))))]
+    elif kind == "claws": [(chip(t+.435*j, .05, 2600), chip(t+.435*j+.03, .03, 3300)) for j in range(max(1, int(d/.435)))]
+    elif kind == "wings": [whoosh(t+d-.3-.3226*j, .3, .17/(1+.35*j), 110, 900) for j in range(int(d/.3226)+1) if t+d-.3-.3226*j > t-.2]; thud(t+d, .08, 110); chip(t+d, .07, 2400)      # it beats 3.1 times a second, as in raven.js
+    elif kind == "ruffle": x = np.linspace(0, 1, int(d*SR)); add(fx, t, band(noise(d), 350, 2600)*np.sin(np.pi*x)*(.35+.65*np.sin(np.pi*7.5*d*x)**2), .07)
     elif kind == "paper": x = np.arange(int(.12*SR))/SR; add(fx, t, np.sin(2*np.pi*np.cumsum(210+2600*x)/SR)*np.exp(-x*34)*np.minimum(1, x/.002), .2); add(fx, t, band(noise(.09), 900, 5200)*np.exp(-np.arange(int(.09*SR))/SR*42), .16)      # somebody pops out of a page
     elif kind == "zip": x = np.linspace(0, 1, int(.17*SR)); add(fx, t, band(noise(.17), 900, 6500)*x**1.4*np.minimum(1, (1-x)/.12), .15); add(fx, t, np.sin(2*np.pi*np.cumsum(500+2600*x*x)/SR)*x*np.minimum(1, (1-x)/.1), .05)
     elif kind == "slide": x = np.linspace(0, 1, int(.26*SR)); add(fx, t, band(noise(.26), 500, 2600)*np.sin(np.pi*x), .05)

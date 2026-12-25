@@ -25,21 +25,25 @@ PHOTO_HOSTS = ("images-assets.nasa.gov", "images-api.nasa.gov", "science.nasa.go
 ROOM = 10e9                            # so much of the disk stays free, or nothing is drawn
 BUSY = (429, 500, 502, 503, 504)      # a site says: not now
 CUES = ("at", "until", "cut", "lit", "mark", "aside", "bendAt", "textAt")
-SHAPES = {"group": (), "box": ("size",), "ball": ("r",), "cyl": ("r", "h"), "ring": ("r", "w"), "lathe": ("profile",), "dish": ("r", "depth", "thick"), "lens": ("r", "thick"), "tube": ("pts", "r"), "spring": ("r", "h", "w", "turns"), "strip": ("size",), "bag": ("size",), "screw": ("r", "h"), "person": (), "hand": ()}
+SHAPES = {"group": (), "box": ("size",), "ball": ("r",), "cyl": ("r", "h"), "ring": ("r", "w"), "lathe": ("profile",), "dish": ("r", "depth", "thick"), "lens": ("r", "thick"), "tube": ("pts", "r"), "spring": ("r", "h", "w", "turns"), "strip": ("size",), "bag": ("size",), "screw": ("r", "h"), "person": (), "hand": (), "raven": (), "icepipe": ()}
 _LOOKS = {"wear": ("shirt", "suit", "coat", "worker", "crew", "astronaut"), "skin": ("light", "tan", "brown", "dark")}
-FOLK = {"person": {**_LOOKS, "pose": ("stand", "sit", "kneel", "float"), "hair": ("short", "bob", "bald"), "tone": ("dark", "brown", "grey", "blond", "red"), "hat": ("none",)},      # the same names as in people.js
+FOLK = {"person": {**_LOOKS, "pose": ("stand", "sit", "kneel", "float"), "hair": ("short", "bob", "bald"), "tone": ("dark", "brown", "grey", "blond", "red"), "hat": ("none",), "hold": ("pick",)},      # the same names as in people.js
         "hand": {**_LOOKS, "pose": ("flat", "grip", "point", "push"), "side": ("left", "right")}}
 SIDES = ("left", "right", "bottom", "top", "back", "front")      # a box can be open at any of them
 AIMS = {"left", "right", "look"}      # places for the hands and the eyes of a person
+DEEDS = {"peck": "on hit hard n every", "back": "", "look": "for", "swallow": "on hit", "land": "", "walk": "n for", "step": "n for", "hop": "n", "sweep": "side", "shake": "", "fit": "on hit for", "bite": "on"}      # what a raven can do, and what one can say with it. The same names as in animals.js
+SHOWS = {"raven": "head wings beak eye back ruff crouch tail fan flap spot".split(), "icepipe": "grow cone bite".split()}      # what else can change on them at a word
+HOLES = 14      # so many marks the ice can show at once (ice.js)
 MATS = "steel brass silver mirror gold copper black dark white grey glass orange concrete rock wood water earth moon skin cloth linen paper plastic grass sand snow foil solar right wrong light".split()
 NEEDS = {"scene": ("parts", "camera"), "photo": ("img",), "share": ("n", "whole", "big", "small", "cut", "lit"), "stripes": ("disks",), "sizes": ("title", "items"), "graph": ("title", "x", "y", "lines"),
          "time": ("title", "from", "to", "events"), "list": ("title", "items"), "number": ("value", "text", "at"), "quote": ("text", "who"), "stage": ("place", "cast"), "map": ("view",)}
 SKIES, LOOKS, GROUNDS, FAR = ("day", "dusk", "night"), ("strong", "bright", "macro"), ("concrete", "grass", "sand", "snow", "rock", "water", "dark"), ("none", "hills", "mountains")      # the same names as in light.js
-MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "twist", "rise", "suck", "crumple", "swing", *AIMS}
+MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "twist", "rise", "suck", "crumple", "swing", *AIMS, "do", *SHOWS["raven"], *SHOWS["icepipe"]}
 BENDS = {"twist", "rise"}      # only a strip can do that
 
 
 TOON = ("cartoon.js", "world.js", "cartoon/parts.json", "cartoon/land.json")      # the cartoon stage
+WILD = ("animals.js", "raven.js", "ice.js")      # only a scene with a raven, an icy pipe or a pick loads them
 
 
 # what the cartoon can draw; the same names as in cartoon.js
@@ -69,9 +73,10 @@ WRONG = (TypeError, KeyError, ValueError, AttributeError, IndexError, ZeroDivisi
 KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
     "shot": "heads:[head] note:t pause:n slip:c", "head": "text:t at:c until:c tone:s loud:t", "spark": "on:p at:c for:N r:N", "lamp": "at:c for:N to:n",
     "scene": "parts:[part] moves:[move] camera:[eye] rays:[ray] labels:[label] dims:[dim] sparks:[spark] lamps:[lamp] floor:n light:3 drift:n sky:s look:s ground:s far:s clouds:n focus:n dust:n wall:n grain:n photo:{photo}",
-    "part": "id:s shape:s mat:s in:s with:s pos:3 turn:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n turns:n wall:n waves:n ripples:n span:2 off:2 band:2 sweep:2 paint:s pitch:N head:s profile:P2 pts:T copies:{copies} through:s open:o wear:s skin:s pose:s hair:s tone:s hat:s side:s right:p left:p look:p",
+    "part": "id:s shape:s mat:s in:s with:s pos:3 turn:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n turns:n wall:n waves:n ripples:n span:2 off:2 band:2 sweep:2 paint:s pitch:N head:s profile:P2 pts:T copies:{copies} through:s open:o wear:s skin:s pose:s hair:s tone:s hat:s hold:s spot:k side:s right:p left:p look:p",
+    "raven": "id:s shape:s on:s in:s pos:3 turn:3 size:N scale:n fade:n look:p still:b head:3 wings:w beak:k eye:k back:k ruff:k crouch:k tail:n fan:k flap:n spot:k", "icepipe": "id:s shape:s in:s pos:3 turn:3 length:N thick:N scale:n fade:n seed:i grow:k cone:k bite:k coneAt:n marks:[mark]", "mark": "x:n a:n at:c hard:b",
     "copies": "n:i step:3 around:n start:n", "eye": "eye:3 look:3 lens:N at:c for:n",
-    "move": "part:s at:c for:n pos:3 by:3 turn:3 spin:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n circle:{circle} swing:{swing} right:d left:d look:p sound:s",
+    "move": "part:s at:c for:n pos:3 by:3 turn:3 spin:3 size:3 scale:n fade:n r:n r2:n h:n w:n hole:h depth:n thick:n sag:n round:n twist:n rise:n suck:n crumple:n circle:{circle} swing:{swing} right:d left:d look:p sound:s do:s on:s hit:2 hard:b n:i every:N side:s head:3 wings:w beak:k eye:k back:k ruff:k crouch:k tail:n fan:k flap:n spot:k grow:k cone:k bite:k",
     "circle": "r:N turns:n lift:n", "swing": "twist:n rise:n turn:3 by:3 every:N", "ray": "pts:P3 at:c until:c for:n r:N tone:s in:s", "label": "text:t at:c until:c dx:n dy:n tone:s", "dim": "text:t at:c until:c dy:n side:s tone:s",
     "photo": "img:s then:s at:c until:c view:{seen} moves:[seen] marks:[ring] wipe:{wipe} blur:{blur}", "seen": "at:c for:n x:n y:n w:N turn:n", "ring": "at:c until:c x:n y:n r:N text:t dx:n dy:n tone:s", "wipe": "at:c for:N", "blur": "at:c for:N px:n",
     "share": "n:i whole:t big:t small:t cut:c lit:c cutFor:N skin:s", "sizes": "title:t items:[size]", "size": "name:t value:n label:t at:c for:N tone:s", "graph": "title:t x:{axis} y:{axis} lines:[curve]", "axis": "name:t range:2 ticks:l", "curve": "name:t pts:P2 at:c for:N dy:n tone:s",
@@ -79,7 +84,7 @@ KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
     "stage": "place:s sky:s look:s fold:{fold} cast:[one] props:[prop] acts:[act] bubbles:[bubble] labels:[label] camera:[seen]", "one": "id:s who:s x:n y:n n:i spread:n size:N wear:s face:s arm:s hold:s carry:s look:s color:s hair:s on:s", "prop": "id:s what:s x:n y:n size:N n:i rows:i turn:n text:t look:s on:s driver:s spread:n from:n until:c",
     "act": "who:s at:c do:s to:n y:n size:N for:n face:s arm:s look:s hold:s carry:s over:n wear:s from:s along:n show:n up:n spin:n tilt:n", "fold": "at:c until:c", "bubble": "who:s text:t at:c until:c",
     "map": "view:{globe} moves:[globe] lines:[way] areas:[way] spots:[spot] walker:{walker}", "globe": "at:c for:N lon:n lat:n span:N", "way": "pts:P2 at:c until:c for:N tone:s kind:s", "spot": "lon:n lat:n text:t at:c until:c dx:n dy:n tone:s", "walker": "pts:P2 at:c for:N size:N wear:s face:s show:n"}.items()}
-MUST = {"size": "name value label", "item": "text", "globe_": "lon lat span", "axis": "name range", "walker": "pts at"}      # without these the picture says nothing
+MUST = {"mark": "x", "size": "name value label", "item": "text", "globe_": "lon lat span", "axis": "name range", "walker": "pts at"}      # without these the picture says nothing
 
 
 def is_film(m):
@@ -127,9 +132,11 @@ def kinds(x, what, name=""):
     place = lambda v: row(v, 3) or isinstance(v, dict) and isinstance(v.get("part"), str) and ("off" not in v or row(v["off"], 3))
     TEST = {"n": (number, "a number"), "N": (lambda v: number(v) and v > 0, "a number above 0"), "i": (lambda v: number(v) and v == int(v) and 1 <= v <= 2000, "a whole number from 1 to 2000"), "c": (lambda v: isinstance(v, str) and bool(v.strip()) or number(v), "a CUE: spoken words or seconds"),
             "s": (lambda v: isinstance(v, str), "a word"), "t": (lambda v: isinstance(v, str) or number(v), "words"), "2": (lambda v: row(v, 2), "a list of 2 numbers"), "3": (lambda v: row(v, 3), "a list of 3 numbers"), "h": (lambda v: number(v) or row(v, 2), "a radius or [width, height]"),
+            "k": (lambda v: number(v) and 0 <= v <= 1, "a number from 0 to 1"), "b": (lambda v: isinstance(v, bool), "true or false"), "w": (lambda v: all(number(z) and 0 <= z <= 1 for z in (v if isinstance(v, list) and len(v) == 2 else [v])), "a number from 0 (closed) to 1 (open), or [left, right]"),
             "p": (place, "[x, y, z] or {\"part\": id, \"off\": [x, y, z]}"), "d": (lambda v: v == "down" or place(v), "[x, y, z], {\"part\": id} or \"down\""), "o": (lambda v: isinstance(v, str) or isinstance(v, list) and all(isinstance(z, str) for z in v), "a list of words"), "l": (lambda v: isinstance(v, list) and all(map(number, v)), "a list of numbers"),
             "P2": (lambda v: many(v, 2), "a list of points, each one 2 numbers"), "P3": (lambda v: many(v, 3), "a list of points, each one 3 numbers"), "T": (lambda v: isinstance(v, list) and len(v) > 1 and all(row(p, 3) or isinstance(p, dict) for p in v), "a list of points, each one [x, y, z] or a point on a part")}
     if not isinstance(x, dict): return [f"{name or what} must be an object {{...}}"]
+    if what == "part" and x.get("shape") in ("raven", "icepipe"): what = x["shape"]
     who, bad = name or what, [f"{name or what} needs {k}" for k in MUST.get(what, "").split() if k not in x]
     for k, how in KINDS[what].items():
         if k not in x or (what, k) == ("part", "look") and x.get("shape") not in FOLK: continue
@@ -283,6 +290,7 @@ def check_shot(m, s, n_src):
             if p["shape"] in FOLK:
                 bad += [f"{k} of {p.get('id')} must be one of: {', '.join(v)}" for k, v in FOLK[p["shape"]].items() if p.get(k) is not None and p[k] not in v]
                 if p.get("copies"): bad.append(f"{p.get('id')} can not have copies: write every one as a part of its own")
+            elif p["shape"] in SHOWS: pass      # wild() looks at them
             elif p["shape"] != "group" and p.get("mat") not in MATS: bad.append(f"part {p.get('id')} has an unknown material {p.get('mat')}")
             if p.get("paint") and (p["paint"] not in MATS or not p.get("sweep")): bad.append(f"paint of {p.get('id')} is the material of its cut faces, and it needs sweep [from, to]")
             if not p.get("id") or p["id"] in seen: bad.append(f"part names must be there and different: {p.get('id')}")
@@ -303,9 +311,11 @@ def check_shot(m, s, n_src):
                     if isinstance(x, dict) and (x.get("on") not in seen or x["on"] in strips and "x" not in x or not all(isinstance(x.get(k, 0), (int, float)) for k in "xyz")): bad.append(f"a point of {p['id']} hangs on {x.get('on')}: that must be a part that comes before it in the list, with x, y and z as numbers, and on a strip the point needs x")
             if p["shape"] == "strip": strips.add(p.get("id"))
             seen.add(p.get("id"))
-        bad += flicker(q["parts"]); folk = {p["id"] for p in q["parts"] if p.get("shape") == "person" and p.get("id")}
-        for x in [p for p in q["parts"] if p.get("id") in folk]+[v for v in q.get("moves") or [] if AIMS & set(v)]:
+        bad += flicker(q["parts"]) + wild(q); folk = {p["id"] for p in q["parts"] if p.get("shape") == "person" and p.get("id")}
+        birds = {p["id"] for p in q["parts"] if p.get("shape") == "raven" and p.get("id")}
+        for x in [p for p in q["parts"] if p.get("id") in folk | birds]+[v for v in q.get("moves") or [] if AIMS & set(v)]:
             who = x.get("part") or x.get("id")
+            if who in birds and not AIMS & set(x) - {"look"}: bad += [f"look of {who} needs a place: [x,y,z] or a part of this scene"] if "look" in x and not place_ok(x["look"], seen) else []; continue
             if who not in folk: bad.append(f"{who} is no person: only a person has left, right and look"); continue
             bad += [f"{k} of {who} needs a place: [x,y,z] or a part of this scene" for k in AIMS & set(x) if not (place_ok(x[k], seen) or x[k] == "down" and "part" in x and k != "look")]
         for v in q.get("moves") or []:
@@ -349,6 +359,59 @@ def holed(p):
     if t not in (None, "x", "y", "z"): return [f"through of {p.get('id')} must be x, y or z"]
     side = "xyz".index(t) if t else s.index(min(s)); room = [a for k, a in enumerate(s) if k != side]; h = h if isinstance(h, list) else [2*h, 2*h]
     return [] if len(h) == 2 and all(0 <= a < b*.98 for a, b in zip(h, room)) else [f"the hole of {p.get('id')} must be smaller than the box: a radius, or [width, height] in the order x, y, z without the side it goes through"]
+
+
+def wild(q):
+    """The raven, the ice, and a person with a pick: everything that a plan can get wrong with them."""
+    bad, parts = [], {p.get("id"): p for p in q["parts"] if isinstance(p, dict)}; order = list(parts); pipes = [k for k, p in parts.items() if p.get("shape") == "icepipe"]; moves = [v for v in q.get("moves") or [] if isinstance(v, dict)]; num = lambda v, d=0: v if isinstance(v, (int, float)) and not isinstance(v, bool) else d
+    for k, p in parts.items():
+        if p.get("shape") not in SHOWS: continue
+        what = "a raven" if p["shape"] == "raven" else "an icepipe"; known = KINDS[p["shape"]]
+        if "copies" in p: bad.append(f"{k} can not have copies: write every one as a part of its own")
+        if odd_ := [x for x in p if x not in known and x != "copies"]: bad.append(f"{k} is {what}: it has no {', '.join(odd_)}. It knows: {', '.join(x for x in known if x not in ('id', 'shape'))}")
+        if p["shape"] == "raven" and "on" in p:
+            if p["on"] not in pipes or order.index(p["on"]) > order.index(k): bad.append(f"{k} stands on {p['on']}, which must be an icepipe that comes before it")
+            if "in" in p: bad.append(f"{k} is carried by {p['on']} already: take in away")
+            if p["on"] in pipes and not .2 <= num(parts[p["on"]].get("thick"), .35*num(p.get("size"), 1))/max(.01, num(p.get("size"), 1)*num(p.get("scale"), 1)) <= 1.2: bad.append(f"{p['on']} is too {'thin' if num(parts[p['on']].get('thick')) < num(p.get('size'), 1)*.2 else 'thick'} for {k}: thick is good from {num(p.get('size'), 1)*.2:g} to {num(p.get('size'), 1)*1.2:g} for a raven of the size {num(p.get('size'), 1):g}")
+            elif p["on"] in pipes and abs(num((p.get("pos") or [0])[0])) > num(parts[p["on"]].get("length"), 3*num(p.get("size"), 1))/2: bad.append(f"{k} stands beside {p['on']}: on a pipe pos is measured from its middle, and this one is {num(parts[p['on']].get('length'), 3*num(p.get('size'), 1)):g} long")
+        if p["shape"] == "icepipe":
+            half = num(p.get("length"), 3)/2
+            for x in p.get("marks") or [] if isinstance(p.get("marks"), list) else []:
+                if isinstance(x, dict) and ("length" in p and abs(num(x.get("x"))) > half or abs(num(x.get("a"))) > 110): bad.append(f"a mark of {k} is not on its ice: x goes from {-half:g} to {half:g}, and a from -110 (behind) over 0 (the top) to 110 (the side of the viewer)")
+            if "length" in p and abs(num(p.get("coneAt"))) > half: bad.append(f"the snow cone of {k} stands beside the pipe: coneAt goes from {-half:g} to {half:g}")
+            struck = sum(int(num(v.get("n"), 1)) for v in moves if v.get("do") in ("peck", "fit") and (v.get("on") or (parts.get(v.get("part")) or {}).get("on") or (pipes[0] if (parts.get(v.get("part")) or {}).get("hold") else "")) == k); own = len(p["marks"]) if isinstance(p.get("marks"), list) else 0
+            if struck+own > HOLES: bad.append(f"{k} gets {struck+own} holes, and the ice can show {HOLES}: fewer pecks or fewer marks")
+    for v in moves:
+        k, p = v.get("part"), parts.get(v.get("part")) or {}; bird, pick, do = p.get("shape") == "raven", p.get("shape") == "person" and p.get("hold") == "pick", v.get("do")
+        if do is None:
+            if "spot" in v and not (bird or pick): bad.append(f"{k} has no spot: only a raven and a person with a pick have a red spot")
+            for w, keys in SHOWS.items():
+                if (no := [x for x in keys if x in v and x != "spot"]) and p.get("shape") != w: bad.append(f"{k} is no {w}: only {'a raven' if w == 'raven' else 'an icepipe'} has {', '.join(no)}")
+            if p.get("shape") in SHOWS and (no := [x for x in v if x not in ("part", "at", "for", "pos", "by", "turn", "spin", "scale", "fade", "circle", "swing", "sound", *sum(SHOWS.values(), [])) and x not in AIMS]): bad.append(f"{k} can not change its {', '.join(no)}")
+            continue
+        if not bird and p.get("shape") == "person" and not pick: bad.append(f'{k} can not {do} without a pick: write "hold": "pick" in the part'); continue
+        if not bird and not pick: bad.append(f"{k} can not {do}: only a raven can do something, or a person with a pick"); continue
+        if do not in (DEEDS if bird else ("peck",)): bad.append(f"{k} can not {do}: {'a raven can '+', '.join(DEEDS) if bird else 'a person with a pick can only peck'}"); continue
+        if no := [x for x in v if x not in ("part", "at", "do", "sound", *DEEDS[do].split())]: bad.append(f"{k} does {do}, and {', '.join(no)} does not belong to that: write what else changes as a move of its own")
+        if do == "sweep" and v.get("side") not in (None, "left", "right"): bad.append(f"side of {k} is the wing that sweeps: left or right")
+        on = v.get("on") or (p.get("on") if bird else (pipes or [""])[0])
+        if (v.get("on") or not bird) and do in ("peck", "swallow", "fit", "bite") and on not in pipes: bad.append(f"{k} needs an icepipe of this scene to {do}{'' if not v.get('on') else ', and '+str(on)+' is none'}"); continue
+        if do in ("fit", "bite") and on not in pipes: bad.append(f'{k} needs an icepipe for {do}: let it stand on one, or write "on": the id of the icepipe'); continue
+        if "hit" in v and on not in pipes: bad.append(f"hit of {k} is a place on an icepipe: let it stand on one, or write on")
+        elif isinstance(v.get("hit"), list) and len(v["hit"]) == 2 and (abs(num(v["hit"][0])) > num(parts[on].get("length"), 99)/2 or abs(num(v["hit"][1])) > 110): bad.append(f"hit of {k} is not on the ice of {on}: it is [x, a], x from {-num(parts[on].get('length'), 3)/2:g} to {num(parts[on].get('length'), 3)/2:g} along the pipe, and a from -110 (behind) over 0 (the top) to 110 (the side of the viewer)")
+        if do == "peck" and int(num(v.get("n"), 1)) > 1 and num(v.get("every"), .5) < (.45 if v.get("hard") else .25): bad.append(f"{k} can not peck so fast: every is at least {'.45' if v.get('hard') else '.25'} seconds")
+        if do == "bite" and not (num(parts[on].get("cone")) or any(w.get("part") == on and num(w.get("cone")) for w in moves)): bad.append(f'{k} takes the top off a snow cone, and {on} has none: give it "cone": 1, or let cone grow before')
+        if do == "fit" and "hit" not in v and not (parts[on].get("marks") or any(w.get("do") == "peck" and w is not v for w in moves)): bad.append(f"{k} has no hole for its beak: give {on} marks, let somebody peck there first, or write hit")
+    def spots(x):                                                              # "where" names a place on a raven or a pick: for a label, sparks, a look or a hand
+        if isinstance(x, dict) and "where" in x and "part" in x:
+            p = parts.get(x["part"]) or {}; can = ("beak", "eye", "head", "feet") if p.get("shape") == "raven" else ("pick",) if p.get("hold") == "pick" else ()
+            if x["where"] not in can: bad.append(f"where of {x['part']} must be one of: {', '.join(can)}" if can else f"{x['part']} has no where: only a raven has one (beak, eye, head, feet) and a person with a pick (pick). Use off")
+        for y in x.values() if isinstance(x, dict) else x if isinstance(x, list) else []: spots(y)
+    spots({k: v for k, v in q.items() if k in ("parts", "moves", "labels", "sparks", "dims")})
+    for k, p in parts.items():
+        if p.get("spot") and p.get("shape") == "person" and p.get("hold") != "pick": bad.append(f"spot of {k} is the red spot at the tip of a pick: it needs hold")
+        if p.get("hold") and p.get("shape") == "person" and p.get("pose", "stand") not in ("stand", "kneel"): bad.append(f"{k} can not work with a pick in the pose {p['pose']}: let {k} stand or kneel")
+    return bad
 
 
 def flicker(parts):
@@ -703,7 +766,7 @@ def timed(i, m, say, at):
         if m.get("look") in LOOKS and q["type"] == "scene": q.setdefault("look", m["look"])      # the look of the whole film. A scene can have its own
         for x, k in each_cue([q, heads]): x[k] = round(when(x[k], words, dur), 3)
         for k, d in FOR.items():
-            for x in ([q[k]] if isinstance(q.get(k), dict) else q.get(k) or []): x.setdefault("for", 99 if x.get("swing") else d)      # a swing goes on to the end of the shot
+            for x in ([q[k]] if isinstance(q.get(k), dict) else q.get(k) or []): "do" in x or x.setdefault("for", 99 if x.get("swing") else d)      # a swing goes on to the end of the shot, and what a raven does has its own time
         for x in heads: x.setdefault("at", .3)
         if q["type"] == "stage":
             if m.get("look") in STAGE_LOOKS: q.setdefault("look", m["look"])      # the look of the whole film
@@ -876,7 +939,7 @@ class Studio:
                     if not j: return self.out(204)
                     with me.L: me.open[j["id"]] = [j, me.sink(j)]
                     return self.out(200, json.dumps(j).encode(), "application/json")
-                f = {"": KIT/"page.html", "kit.js": KIT/"kit.js", "people.js": KIT/"people.js", "light.js": KIT/"light.js", "three.js": KIT/"three.js", "font.css": meme.HERE/"app/font.css", **{f: KIT/f for f in TOON}}.get(p) or (pics/p[4:] if p and re.fullmatch(r"pic/[\w-]+", p) else None)
+                f = {"": KIT/"page.html", "kit.js": KIT/"kit.js", "people.js": KIT/"people.js", "light.js": KIT/"light.js", **{f: KIT/f for f in WILD}, "three.js": KIT/"three.js", "font.css": meme.HERE/"app/font.css", **{f: KIT/f for f in TOON}}.get(p) or (pics/p[4:] if p and re.fullmatch(r"pic/[\w-]+", p) else None)
                 if not f or not f.exists(): return self.out(404)
                 self.out(200, f.read_bytes(), {".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html; charset=utf-8"}.get(f.suffix, "image/jpeg"))
 
@@ -945,9 +1008,9 @@ def look_of(sh):
     return json.dumps(flat_(keep), sort_keys=True, ensure_ascii=False)
 
 
-def stamp():
-    """The drawing kit behind a picture. A new cartoon changes nothing on the channels that show no cartoon."""
-    return hashlib.sha256(b"".join((KIT/f).read_bytes() for f in ("kit.js", "three.js", *(TOON if brand().get("cartoon") else ("people.js", "light.js"))))).hexdigest()
+def stamp(q=""):
+    """The drawing kit behind a picture. A new cartoon changes nothing on the channels that show no cartoon, and a new raven nothing in a film without one."""
+    return hashlib.sha256(b"".join((KIT/f).read_bytes() for f in ("kit.js", "three.js", *(TOON if brand().get("cartoon") else ("people.js", "light.js")), *(WILD if re.search(r'"(raven|icepipe|pick)"', q) else ())))).hexdigest()
 
 
 def pics(i):
@@ -988,10 +1051,10 @@ def rotten(pieces):
 
 def draw(i, plan_, size, out, say=print):
     """All frames, in pieces of 4 seconds that are kept. A changed shot costs only its own time."""
-    seg, kit, files = meme.WORK/i/"pieces", stamp(), []
+    seg, files = meme.WORK/i/"pieces", []
     seg.mkdir(parents=True, exist_ok=True); want = {}
     for sh in plan_:
-        n, look = round(sh["dur"]*FPS), look_of(sh)
+        n, look = round(sh["dur"]*FPS), look_of(sh); kit = stamp(json.dumps(sh["show"]))
         photo = "".join(hashlib.sha256((pics(i)/k).read_bytes()).hexdigest() for k in photos(sh))
         for a in range(0, n, 120):
             fr = [a, min(n, a+120)]
@@ -1030,6 +1093,14 @@ def tidy(i, used):
 
 
 # --- sound ---
+def deed(x):
+    """What a raven or a pick does is heard: [(seconds after its word, sound, length)]."""
+    n, a = x.get("n"), x["at"]; early = min(.95, max(0, a))
+    if x["do"] == "peck": return [(k*x.get("every", .5), "crack" if x.get("hard") else "peck", .3) for k in range(n or 1) if a+k*x.get("every", .5) >= 0]      # the same moments as in animals.js
+    return [] if a < 0 else {"land": [(-early, "wings", early)], "walk": [(0, "claws", x.get("for") or .35+(n or 4)/2.3)], "step": [(0, "claws", x.get("for") or .35+(n or 1)/2.3)], "hop": [(.45+.55*k, "claws", .1) for k in range(n or 1)], "swallow": [(.05, "peck", .2)], "bite": [(0, "frost", .25)],
+                            "fit": [(x.get("for", 1.6), "clack", .3)], "sweep": [(.15, "wipe", .8)], "shake": [(.1, "ruffle", 1.0)]}.get(x["do"], [])
+
+
 def cues(plan_):
     """What one sees, one hears. Read from the pictures, so a sound can never be at the wrong place."""
     out = []
@@ -1072,7 +1143,9 @@ def cues(plan_):
             for x in q.get("spots") or []: add(x["at"], "label")
             if q.get("walker"): add(q["walker"]["at"], "feet", min(3, q["walker"].get("for", 2)))
         for x in q.get("moves") or [] if q["type"] == "scene" else []:
-            add(x["at"], "rub" if "circle" in x else "break" if x.get("sound") == "break" else "feet" if x.get("part") in {p["id"] for p in q["parts"] if p.get("shape") == "person" and p.get("pose", "stand") == "stand"} else "move", min(x["for"], max(.2, sh["dur"]-x["at"]))) if x.get("sound") != "none" and set(x) & {"pos", "by", "circle", "size", "h", "sound"} else None
+            if "do" in x: [add(x["at"]+a, kind, d) for a, kind, d in deed(x) if x.get("sound") != "none"]; continue
+            if "grow" in x and x["at"] >= 0 and x.get("sound") != "none": add(x["at"], "frost", min(x["for"], max(.2, sh["dur"]-x["at"])))
+            add(x["at"], "rub" if "circle" in x else "break" if x.get("sound") == "break" else "feet" if x.get("part") in {p["id"] for p in q["parts"] if p.get("shape") == "person" and p.get("pose", "stand") == "stand"} else "claws" if x.get("part") in {p["id"] for p in q["parts"] if p.get("shape") == "raven"} else "move", min(x["for"], max(.2, sh["dur"]-x["at"]))) if x.get("sound") != "none" and set(x) & {"pos", "by", "circle", "size", "h", "sound"} else None
         for x in q.get("sparks") or []: add(x["at"], "crash", x["for"])
         for x in q.get("rays") or []: add(x["at"], "ray", x["for"])
         for x in (q.get("labels") or [])+(q.get("marks") or [])+(q.get("dims") or [])+(q.get("events") or [])+(q.get("disks") or []): add(x["at"], "bad" if x.get("tone") == "wrong" else "label")
@@ -1409,7 +1482,7 @@ def words_of(i):
 
 
 def made_from(i):
-    return hashlib.sha256((words_of(i)+stamp()).encode()).hexdigest()
+    return hashlib.sha256((words_of(i)+stamp(json.dumps(meme.load(i)))).encode()).hexdigest()
 
 
 def fresh(i, m=None):
