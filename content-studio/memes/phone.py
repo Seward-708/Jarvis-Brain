@@ -102,17 +102,10 @@ def invite():
 
 
 # --- on and off ---
-def others():
-    """The folder of another copy of this program that the start file belongs to, or nothing. A copy that is gone does not count."""
-    try: d = Path(plistlib.loads(PLIST.read_bytes())["WorkingDirectory"])
-    except Exception: return None                 # none there, or one that is cut in the middle: it belongs to nobody
-    return d if d.resolve() != meme.HERE.resolve() and (d/"phone.py").exists() else None
-
-
 def agent(on):
     """The Mac opens the studio again after a restart. Only on a Mac."""
     if not shutil.which("launchctl"): return
-    if others():                                  # the start file of the first copy stays as it is
+    if auto.elsewhere(PLIST, "phone.py", LABEL):  # the start file of the first copy stays as it is
         if not on: return
         raise ValueError("The phone belongs to another copy of Channel Studio on this Mac. Switch it off there first.")
     auto.ctl("bootout", f"gui/{os.getuid()}/{LABEL}"); PLIST.unlink(missing_ok=True)

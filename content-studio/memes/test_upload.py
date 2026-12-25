@@ -264,7 +264,7 @@ try:
     ok("after ten minutes the old link says what to do, the new one links the phone, once, and a new link does not end the one that is just in use", link)
     program("launchctl", f"open({str(T/'ctl')!r}, 'a').write(' '.join(sys.argv[1:])+'\\n')"); two = T/"two/memes"; two.mkdir(parents=True); (two/"phone.py").write_text("")
     def copy():
-        phone.PLIST.parent.mkdir(parents=True, exist_ok=True); phone.PLIST.write_bytes(plistlib.dumps({"WorkingDirectory": str(two)})); was = phone.PLIST.read_bytes(); a = says(phone.agent, True); b = says(phone.agent, False); return "another copy of Channel Studio" in a and b == "" and phone.PLIST.read_bytes() == was and not (T/"ctl").exists(), (a, b, (T/"ctl").exists())
+        phone.PLIST.parent.mkdir(parents=True, exist_ok=True); phone.PLIST.write_bytes(plistlib.dumps({"WorkingDirectory": str(two)})); was = phone.PLIST.read_bytes(); a = says(phone.agent, True); b = says(phone.agent, False); return "another copy of Channel Studio" in a and b == "" and phone.PLIST.read_bytes() == was and {l.split()[0] for l in (T/"ctl").read_text().splitlines()} == {"print"}, (a, b, (T/"ctl").read_text())
     ok("a second copy of the program leaves the start file of the first alone, and says why", copy)
     def own():
         (two/"phone.py").unlink(); a = says(phone.agent, True); d = plistlib.loads(phone.PLIST.read_bytes())["WorkingDirectory"]; phone.PLIST.write_bytes(phone.PLIST.read_bytes()[:50]); b = says(phone.agent, True); c = plistlib.loads(phone.PLIST.read_bytes())["WorkingDirectory"]; phone.agent(False); return a == b == "" and d == c == str(phone.meme.HERE) and not phone.PLIST.exists(), (a, b, d)

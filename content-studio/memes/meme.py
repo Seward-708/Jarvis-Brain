@@ -325,21 +325,25 @@ def bad_film(i, p):
     return bad+[f"{f} is missing" for f in need if not (WORK/i/f).exists()]
 
 
+def printed(i):
+    """The files that belong to the print of a video, how they look on the disk now, and the print that is remembered for exactly these, or ""."""
+    files = [QUEUE/f"{i}.json", *(WORK/i/f for f in ("final.mp4", "short.mp4", "thumbnail.jpg") if f == "final.mp4" or (WORK/i/f).exists())]
+    marks, old = [[f.name, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_ino] for f in files for s in [f.stat()]], read(WORK/i/"print.json")
+    return files, marks, old.get("print") or "" if old.get("files") == marks else ""
+
+
 def fingerprint(i, fresh=False):
     """The print of a video and its text. A yes belongs to exactly one print. Films are large, so it is remembered as long as no file changed;
     fresh reads the files again, whatever is remembered. That is asked right before an upload."""
-    files = [QUEUE/f"{i}.json", *(WORK/i/f for f in ("final.mp4", "short.mp4", "thumbnail.jpg") if f == "final.mp4" or (WORK/i/f).exists())]
-    marks = lambda: [[f.name, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_ino] for f in files for s in [f.stat()]]
-    was, note = marks(), WORK/i/"print.json"
-    old = {} if fresh else read(note)
-    if old.get("files") == was and old.get("print"): return old["print"]
+    files, was, old = printed(i)
+    if old and not fresh: return old
     h = hashlib.sha256()
     for f in files:
         with open(f, "rb") as x:
             while b := x.read(2**20): h.update(b)
     # a file that changed a moment ago could change once more without a new time, so it is not remembered yet
-    if time.time_ns()-max(max(m[2:4]) for m in was) > 3e9 and marks() == was:
-        try: keep(note, json.dumps({"files": was, "print": h.hexdigest()}))
+    if time.time_ns()-max(max(m[2:4]) for m in was) > 3e9 and printed(i)[1] == was:
+        try: keep(WORK/i/"print.json", json.dumps({"files": was, "print": h.hexdigest()}))
         except OSError: pass                  # a full disk only makes it slower
     return h.hexdigest()
 

@@ -167,8 +167,8 @@ try:
         im = pic(name); W, H = im.size; red = [(x, y) for y in range(H) for x in range(W) if (p := im.getpixel((x, y)))[0] > 170 and p[1] < 160 and p[2] < 140]; return red
     for tall in (False, True):
         way = "upright" if tall else "wide"; g = draws("dims_"+way, DIMS, tall, at=(.5, .7), subs=[]); bare = {k: {**q, "dims": [{**q["dims"][0], "text": "\u2063"}]} for k, q in DIMS.items()}; draws("line_"+way, bare, tall, at=(.5, .7), subs=[])
-        def cut(k):                                       # how much of the line without words is covered by the words
-            a, b_ = pic(f"line_{way}_{k}"), pic(f"dims_{way}_{k}"); q = DIMS[k]["dims"][0]; red = lambda p: p[0] > 150 and p[0]-p[1] > 50; xy = [(x, y) for x in range(a.width) for y in range(a.height) if red(a.getpixel((x, y)))]; mid = [(x, y) for x, y in xy if a.height*.05 < y]; gone = [p for p in mid if not red(b_.getpixel(p)) and not any(red(b_.getpixel((min(b_.width-1, max(0, p[0]+i)), p[1]))) for i in (-2, 2))]; return len(gone)/max(1, len(mid))
+        def cut(k):                                       # how much of the line without words is covered by the words. A thin line is pale in a JPEG: covered is only where no red at all is left
+            a, b_ = pic(f"line_{way}_{k}"), pic(f"dims_{way}_{k}"); red = lambda p, by=30: p[0] > 110 and p[0]-p[1] > by; xy = [(x, y) for x in range(a.width) for y in range(a.height) if red(a.getpixel((x, y)))]; mid = [(x, y) for x, y in xy if a.height*.05 < y]; gone = [p for p in mid if not any(red(b_.getpixel((min(b_.width-1, max(0, p[0]+i)), p[1])), 15) for i in (0, -2, 2))]; return len(gone)/max(1, len(mid))
         c = {k: round(cut(k), 3) for k in DIMS}; ok(f"no measuring line runs through its own words, {way}", max(c.values()) < .06 and not any(g.values()), (c, g))
 
     # --- titles, notes and letters

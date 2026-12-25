@@ -36,7 +36,7 @@ quiet, told = (lambda t: None), []
 Tired = brain.Tired
 class Away(getattr(brain, "Away", Tired)): pass
 REAL = {(film, k): getattr(film, k) for k in ("pictures", "plan", "sheet", "upright", "hollow", "check", "make", "brand", "stamp")}
-REAL.update({(filmbrain, k): getattr(filmbrain, k) for k in ("toon", "QUICK", "write", "look") if hasattr(filmbrain, k)}); REAL[(brain, "ask")] = brain.ask
+REAL.update({(filmbrain, k): getattr(filmbrain, k) for k in ("toon", "QUICK", "write", "look") if hasattr(filmbrain, k)}); REAL.update({(brain, k): getattr(brain, k) for k in ("ask", "once")})
 WORDS = "bolt wheel tower river engine window bridge hammer signal garden copper lantern rocket mirror ladder anchor".split()
 line = lambda n: f"Here the {WORDS[n-1]} moves for a long time and everybody looks at it"
 def shot(n, **k): return {"say": line(n), "src": [1], "show": {"type": "scene", "parts": [{"id": "b", "shape": "cyl", "mat": "steel", "r": .5, "h": 2}], "camera": [{"eye": [0, 2, 8], "look": [0, 0, 0]}], "moves": [{"part": "b", "at": WORDS[n-1], "by": [1, 0, 0]}], **k}}
@@ -167,6 +167,14 @@ try:
         ok("14: one shot that never comes right does not end the film, and only that shot is asked again", P == [7, 10] and film.check(meme.load(i)) == [] and sum("give only these 2 shots" in p for p in r.draws) == 3, (P, len(r.draws), film.check(meme.load(i))))
     tried("13: chapters", chapters)
 
+    def texts():
+        r = Room().on(); r.at = i = new("notes"); m = meme.load(i); m["short"]["noted"] = ""; film.shots(m)[0][1]["note"] = "Drawing of the legend"; filmbrain.save(i, m); a = meme.load(i)["short"]["description"]
+        filmbrain.true_words(i, quiet); n = len(r.other); m = meme.load(i); film.shots(m)[0][1]["note"] = "The exact shape is not known"; filmbrain.save(i, m); b = meme.load(i)["short"]["description"]; filmbrain.true_words(i, quiet)
+        ok("the text of the Short follows the notes on the drawings, also when a repair changes one", a.startswith("See the film. #x\n\n") and "legend" in a and "exact shape" in b and "legend" not in b and b.startswith("See the film. #x\n\n"), (a, b))
+        ok("only the new note is asked, not the whole text once more", len(r.other) == n+1 and "exact shape" in r.other[-1] and "See the film" not in r.other[-1].split("WORDS IN THE PICTURES")[1], r.other[n:])
+        i = new("older"); b = meme.load(i)["short"]["description"]; m = meme.load(i); film.shots(m)[0][1]["note"] = "The drawing is not to scale"; filmbrain.save(i, m); ok("the text of an older film stays as it is", meme.load(i)["short"]["description"] == b)
+    tried("texts of the Short", texts)
+
     def scripts():
         W = lambda n: {"chapters": [{"title": "One", "mood": "calm", "lines": [{"say": "The loose bolt sings in the wind all night", "src": [1], "see": "x"}]*(n//9)}], "thumb": "One bolt", "title": "The bolt", "description": "A true story."}
         r = Room().on(); r.at = i = idea("words", quick=True); order, sizes = [], [90, 180]
@@ -177,8 +185,8 @@ try:
         i = idea("short", quick=True); order.clear(); sizes[:] = [90]*9; e = fails(filmbrain.write, i, told.append); ok("49: a script that stays too short is kept for the next try", "too short" in e and (meme.WORK/i/"draft.json").exists(), e)
         x = filmbrain.lines_right({"chapters": [{"title": "One", "lines": [{"say": 'He said "stop" [loudly] to '+"all the men of the town "*4+"and left. Then "+"the wind came again and again "*5+"in 1932", "src": "2"}]}]}, 2)["chapters"][0]["lines"]
         ok("49: a line that is too long for one picture is cut at a sentence, and signs that nobody can say go away", len(x) == 2 and x[0]["say"].startswith("He said stop loudly to") and x[0]["say"].endswith("and left.") and x[1]["src"] == [1] and "of 48" not in str(film.check_shot({}, {**shot(1), **x[1], "show": shot(1)["show"]}, 2)), x)
-        i = idea("list", quick=True); order.clear(); sizes[:] = [180]; a = r.ask; brain.ask = lambda p, *x, **k: [a(p, *x, **k)]*(2 if "collect everything" in p and "not with a list" not in p else 1); e = fails(filmbrain.write, i, told.append)
-        ok("49: an answer in a list is taken, and a longer list is asked again", e == "" and sum("collect everything" in p for _, p in order) == 2, e)
+        i = idea("list", quick=True); order.clear(); sizes[:] = [180]; brain.ask = REAL[(brain, "ask")]; brain.once = lambda p, *x: [r.ask(p)]*(2 if "collect everything" in p and "Your last answer was a list" not in p else 1); e = fails(filmbrain.write, i, told.append)
+        ok("49: an answer in a list is taken, and a longer list is asked again", e == "" and sum("collect everything" in p for _, p in order) == 2, e); brain.once = REAL[(brain, "once")]
         r = Room().on(); i = new("mark"); b = json.dumps(meme.load(i)); (meme.WORK/i/"chapters").mkdir(exist_ok=True); [(meme.WORK/i/f).write_text("{}") for f in ("draft.json", "script.json", "chapters/1.json")]; filmbrain.save(i, {"kind": "film", **I}); brain.ask = lambda p, *a, **k: {**I, "caption": "Another bridge?"}; filmbrain.change(i, "another bridge", quiet)
         ok("4: a changed idea gets new facts and new words", meme.load(i)["caption"] == "Another bridge?" and not any((meme.WORK/i/f).exists() for f in ("facts.json", "draft.json", "script.json", "chapters/1.json")))
         got = []
@@ -221,7 +229,7 @@ try:
         r = Room().on(); i = new("names2"); m = meme.load(i); film.shots(m)[1][1]["show"]["labels"] = lab("Prof. Miller"); filmbrain.save(i, m); d2 = r.draw; r.draw = lambda x: {**d2(x), "show": {**d2(x)["show"], "labels": lab("Prof. Miller")}}; r.look(i)
         ok("35: a false name never stays on a picture", said(i)[1].get("plain") is True and "Miller" not in json.dumps(meme.load(i)), said(i)[1])
         for k in ("check",): setattr(film, k, REAL[(film, k)])
-        r = Room().on(); r.at = i = new("text"); m = meme.load(i); film.shots(m)[0][1]["show"]["labels"] = lab("40 feet"); film.shots(m)[1][1]["heads"] = [{"text": "Built in 1900", "at": .5}, {"text": "The wheel", "at": 1.5}]; m["short"]["description"] = "About 40 feet long. #x"; filmbrain.save(i, m); r.look(i); n = (len(r.looks), len(r.sheets))
+        r = Room().on(); r.at = i = new("text"); m = meme.load(i); film.shots(m)[0][1]["show"]["labels"] = lab("40 feet"); film.shots(m)[1][1]["heads"] = [{"text": "Built in 1900", "at": .5}, {"text": "The wheel", "at": 1.5}]; m["short"]["description"] = "About 40 feet long. #x"; filmbrain.save(i, m); brain.write(filmbrain.notes(i), {**file(i, "facts.json"), "facts": [{"fact": "The hall is 40 feet long. The town was built in 1900.", "src": [1]}]}); r.look(i); n = (len(r.looks), len(r.sheets))
         def reads(p):
             w = json.loads(p.split("WORDS IN THE PICTURES\n")[1].split("\nIs every")[0]); return {"wrong": [{"id": x["id"], "why": "no source says it", "better": "" if "1900" in x["words"] else "40 inches" if x["shot"] else "It was found. #x"} for x in w if "1900" in x["words"] or "40 feet" in x["words"]]}
         r.answer = reads; a, b = filmbrain.true_words(i, told.append), filmbrain.true_words(i, told.append); s = said(i)

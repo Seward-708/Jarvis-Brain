@@ -44,10 +44,7 @@ def read(f, empty):
 
 
 def write(f, x):
-    f.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_name(f".{f.name}.{os.getpid()}")
-    try: tmp.write_text(json.dumps(x, indent=1, ensure_ascii=False)); tmp.replace(f)
-    except BaseException: tmp.unlink(missing_ok=True); raise             # on a full disk the old file stays whole, and no half one is left beside it
+    meme.keep(f, json.dumps(x, indent=1, ensure_ascii=False))            # whole or not at all
 
 
 def key(idea):
@@ -158,7 +155,6 @@ def news():
 
 def ask(prompt, tools="", timeout=600, cwd=None, many=False):
     """One question to Claude, JSON back: one object, or whatever came for a caller that wants a list (many). No tools, except web search for research and Read for looking at a clip."""
-    many = many or "a JSON list" in prompt                     # the question says it itself
     got = once(prompt, tools, timeout, cwd)
     if not many and isinstance(got, list) and len(got) > 1: got = once(prompt+"\nYour last answer was a list. Answer with only one JSON object.", tools, timeout, cwd)
     if many or isinstance(got, dict): return got

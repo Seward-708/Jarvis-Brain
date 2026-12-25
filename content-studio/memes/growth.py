@@ -289,7 +289,8 @@ def data(chans, weeks=16):
 
 # --- the team, live ---
 STAGES = ("Idea", "Facts", "Script", "Drawing plan", "Voice", "Pictures", "Sound", "Last check", "Your answer")
-SAYS = ((8, "ready. It waits|joined"), (7, "finished film|whole video|good enough"), (6, "music|the short"), (5, "^Drawing[: ]|making clip|checking clip"), (4, "voice"), (3, "drawing plan|test pictures|words in the pictures|faults|shots|Loaded picture|picture site"),
+SAYS = ((3, "^(Animator|Checker): |^(Fact checker: )?'"), (1, "^Left out the photo"),      # these lines carry words of the film or of a fault, and such words say nothing about the step
+        (8, "ready. It waits|joined"), (7, "finished film|whole video|good enough"), (6, "music|the short"), (5, "^Drawing[: ]|making clip|checking clip"), (4, "voice"), (3, "drawing plan|test pictures|words in the pictures|faults|shots|Loaded picture|picture site"),
         (2, "script|sentence|complete stor|full story|your story"), (1, "facts"), (0, "true stories|deas|moments|stories"))
 
 

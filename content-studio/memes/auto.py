@@ -182,7 +182,7 @@ def ctl(*a):
 def elsewhere(plist, name, label=""):
     """The folder of another copy of this program that this Mac starts under the same name, or None. The start file says it. With a label the Mac itself is asked too: a copy with another home folder does not see the file.
     A copy that is not there any more does not count."""
-    try: said = "\n".join(plistlib.loads(plist.read_bytes())["ProgramArguments"])
+    try: p = plistlib.loads(plist.read_bytes()); said = "\n".join([f"{p.get('WorkingDirectory', '')}/{name}", *p.get("ProgramArguments", [])])
     except Exception: said = ""
     if label and shutil.which("launchctl"): said += "\n"+ctl("print", f"gui/{os.getuid()}/{label}").stdout
     return next((d for d in re.findall(rf"^\s*(/.*)/{re.escape(name)}\s*$", said, re.M) if Path(d).resolve() != HERE.resolve() and (Path(d)/name).exists()), None)

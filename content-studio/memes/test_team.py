@@ -75,6 +75,7 @@ def fails(f, *a, **k):
     except BaseException as e: return [type(e).__name__, str(e)]
 def ready(i): (meme.WORK/i).mkdir(parents=True, exist_ok=True); (meme.WORK/i/"final.mp4").write_bytes(b"x"); return True
 ''' % str(T)
+signal.signal(signal.SIGINT, signal.default_int_handler)      # started in the background of a shell, the parts of the test would not hear a stop from the keyboard
 res, WANT = [], sys.argv[1:]
 
 
@@ -196,10 +197,10 @@ try:
     def _():
         x = {"a": 1}; replies([x, x], x, [x], [x, {"b": 2}], [x, x], [x, x], [x, x], ["no object"])
         r = drive('''
-            a = brain.ask("one"); b = brain.ask("two"); c = brain.ask("three", many=True); d = fails(brain.ask, "four"); e = brain.ask("Answer with only a JSON list of all."); out([a, b, c, d, e, fails(brain.ask, "five")])'''); q = asked()
+            a = brain.ask("one"); b = brain.ask("two"); c = brain.ask("three", many=True); d = fails(brain.ask, "four"); e = brain.ask("list", many=True); out([a, b, c, d, e, fails(brain.ask, "five")])'''); q = asked()
         ok("a list is asked again, a list with one object is that object, and who wants a list gets it", r[:3] == [x, x, [x, {"b": 2}]] and "Answer with only one JSON object" in q[1] and q[1].startswith("one") and q[2] == "two", (r, q))
         ok("two lists in a row are a clear reason, not a word of Python", r[3] == r[5] == ["RuntimeError", "Claude gave no usable answer"] and len(q) == 8, r)
-        ok("a question that asks for a list in its own words gets it at once", r[4] == [x, x], r)
+        ok("two objects are a list that nobody asks for again, when the caller wants one", r[4] == [x, x], r)
 
     @part("0005 long question")
     def _():
@@ -405,7 +406,7 @@ made = []; story.finish = lambda i, say: made.append(i) or (meme.WORK/"paused").
             def bad(*a): did.append("team"); raise OSError(28, "No space left on device")
             brain.write, company.wake, publisher.run, youtube.APP, company.tube = full, bad, lambda *a: did.append("buffer") or sys.exit("STOP: a broken file"), Path("company.py"), lambda: did.append("youtube"); why = fails(company.tick); out([did, why])''')
         ok("a look does all its parts, also on a full disk or with a broken file", r == [["team", "buffer", "youtube"], None], r)
-        r = drive('f = meme.WORK/"x.json"; brain.write(f, [1]); real = Path.write_text\ndef half(s, *a, **k): real(s, "{"); raise OSError(28, "No space left on device")\nPath.write_text = half; e = fails(brain.write, f, [2]); Path.write_text = real; out([e[0], brain.read(f, []), [x.name for x in meme.WORK.glob(".x.json*")]])')
+        r = drive('f = meme.WORK/"x.json"; brain.write(f, [1]); real = os.fsync\ndef full(*a): raise OSError(28, "No space left on device")\nos.fsync = full; e = fails(brain.write, f, [2]); os.fsync = real; out([e[0], brain.read(f, []), [x.name for x in meme.WORK.glob(".x.json*")]])')
         ok("a full disk leaves the old file whole and no half one beside it", r == ["OSError", [1], []], r)
 
     @part("24 broken file")

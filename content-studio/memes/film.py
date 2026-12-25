@@ -85,9 +85,7 @@ def shots(m):
     return [(c, s) for c in m["chapters"] for s in c["shots"]]
 
 
-def keep(f, t):
-    """A small file, whole or not at all: when the Mac goes off in this moment the old one is still there."""
-    tmp = f.with_name(f".{f.name}.{os.getpid()}"); tmp.write_text(t); tmp.replace(f)
+keep = meme.keep                       # a small file, whole or not at all: when the Mac goes off in this moment the old one is still there
 
 
 def flat(t):
