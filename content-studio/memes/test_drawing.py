@@ -280,7 +280,7 @@ try:
     g = draws("sky", OUT, True, at=(.5,), size=(540, 960)); top = {k: pic("sky_"+k, 0).crop((180, 60, 360, 200)).resize((1, 1)).getpixel((0, 0)) for k in OUT}; light = lambda k: sum(pic("sky_"+k, 0).convert("L").tobytes())/540/960
     ok("a day is bright and blue, a night is darker, and a dusk is warm", light("day") > 110 > light("night") > 50 and top["day"][2] > top["day"][0]+30 and top["day"][2] > 150 and top["dusk"][0] > top["night"][0]+40, ({k: round(light(k)) for k in OUT}, top))
     low = pic("sky_grass", 0).crop((60, 800, 200, 900)).resize((1, 1)).getpixel((0, 0)); ok("the ground of an outdoor scene is what it says", low[1] > low[2]+25 and not any(g.values()), (low, g))
-    ok("a sky, a ground and a horizon that nobody can draw are refused", all(any(k in x for x in film.check(movie(shot(scene([BALL], **{k: "pink"}))))) for k in ("sky", "ground", "far")))
+    ok("a sky, a ground and a horizon that nobody can draw are refused in a new film", all(any(f"{k} must be one of" in x for x in film.check(movie(shot(scene([BALL], **{k: "pink"})), look="bright"))) for k in ("sky", "ground", "far")))
     # --- the first picture of a film: YouTube shows exactly this one at the moment the video opens
     for who, q in (("space", scene([BALL])), ("history", stage("hills"))):
         channel(who); p = film.shift(film.plan("d", movie(shot(q), shot(q)), quiet), True); at = lambda k, t: (film.stills("d", [(p[k], t, PICS/f"first_{who}_{k}_{t}.jpg")], (540, 960)), Image.open(PICS/f"first_{who}_{k}_{t}.jpg").convert("L"))[1]
