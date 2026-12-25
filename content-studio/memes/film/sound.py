@@ -142,7 +142,10 @@ for c in range(2):
     music[c] = low(music[c], 5200 if P.get("cartoon") else 3800)
 vo = np.zeros(n)
 for x in P["lines"]:
-    v, sr = sf.read(x["wav"]); q = np.interp(np.arange(int(len(v)*SR/sr))/SR, np.arange(len(v))/sr, v); i = int(x["at"]*SR); q = q[:max(0, n-i)]; vo[i:i+len(q)] += q
+    v, sr = sf.read(x["wav"]); q = np.interp(np.arange(int(len(v)*SR/sr))/SR, np.arange(len(v))/sr, v)
+    for a, b, more in reversed(x.get("cuts") or []):      # a longer silence before one word: cut at the quietest moment between the two
+        i = max(0, int(a*SR)); j = max(i+480, int(b*SR)); k = i+int(np.argmin(np.convolve(q[i:j]**2, np.ones(240)/240, "same")[120:-120]))+120 if len(q[i:j]) > 480 else i; f = min(240, k, len(q)-k); r = np.linspace(1, 0, f); q[k-f:k] *= r; q[k:k+f] *= r[::-1]; q = np.concatenate([q[:k], np.zeros(int(more*SR)), q[k:]])
+    i = int(x["at"]*SR); q = q[:max(0, n-i)]; vo[i:i+len(q)] += q
 tt = np.arange(n)/SR; e = np.sqrt(np.maximum(0, low(vo**2, 3))); duck = 1-.5*np.clip(e/.05, 0, 1); fade = np.minimum(1, np.minimum(tt/.6, (T-tt)/1.2))
 for a, b in P.get("hush") or []: duck = duck*(1-.85*np.clip(np.minimum((tt-a)/.4, (b-tt)/1.2), 0, 1))      # the music leaves room for the opening
 bed = (music*.5*duck+fx*.8*(1-.5*np.clip(e/.05, 0, 1)))*fade
