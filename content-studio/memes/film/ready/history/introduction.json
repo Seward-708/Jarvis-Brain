@@ -1,0 +1,1472 @@
+{
+ "kind": "film",
+ "caption": "Meet Bertram Bold",
+ "title": "I Am the Least Brave Man in History",
+ "description": "Bertram Bold was never where history was made. He was standing behind it. True stories from the back row: a wall in the rain, a city lost over walnuts, a cricket match on wooden legs, a strike for moustaches and a war against birds. Bertram is made up. The rest is true.",
+ "logline": "The man of this channel tries to begin his film from every side and introduces himself with five defeats that really happened.",
+ "sources": [
+  {
+   "title": "Hadrian's Wall, Wikipedia: begun in the year 122, guarded by auxiliary soldiers",
+   "url": "https://en.wikipedia.org/wiki/Hadrian%27s_Wall"
+  },
+  {
+   "title": "Siege of Amiens (1597), Wikipedia: sacks of walnuts at the gate",
+   "url": "https://en.wikipedia.org/wiki/Siege_of_Amiens_(1597)"
+  },
+  {
+   "title": "One-armed versus one-legged cricket, Wikipedia: Walworth 1796",
+   "url": "https://en.wikipedia.org/wiki/One-armed_versus_one-legged_cricket"
+  },
+  {
+   "title": "The Great French Mustache Strike of 1907, Atlas Obscura",
+   "url": "https://atlasobscura.com/articles/french-mustache-strike"
+  },
+  {
+   "title": "Emu War, Wikipedia: Campion, 1932",
+   "url": "https://en.wikipedia.org/wiki/Emu_War"
+  }
+ ],
+ "pictures": {},
+ "look": "paper",
+ "thumb": {
+  "shot": 10,
+  "words": "LEAST BRAVE MAN"
+ },
+ "chapters": [
+  {
+   "title": "Meet Bertram",
+   "mood": "bright",
+   "shots": [
+    {
+     "say": "I lost a war against... no.",
+     "src": [],
+     "wait": 0.25,
+     "hold": [
+      {
+       "before": "no",
+       "for": 0.75
+      }
+     ],
+     "pause": 0.42,
+     "heads": [],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "page",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "roman",
+        "size": 1.95,
+        "face": "proud",
+        "arm": "heart"
+       }
+      ],
+      "props": [],
+      "acts": [
+       {
+        "who": "me",
+        "at": -0.14,
+        "do": "peek",
+        "from": "left",
+        "show": 600,
+        "along": 0.5
+       },
+       {
+        "who": "me",
+        "at": "against +0.50",
+        "face": "thinking",
+        "arm": "shrug"
+       },
+       {
+        "who": "me",
+        "at": "no -0.05",
+        "face": "scared",
+        "arm": "rest"
+       },
+       {
+        "who": "me",
+        "at": "no +0.40",
+        "do": "peek",
+        "show": 0
+       }
+      ]
+     }
+    },
+    {
+     "say": "I lost a war... Worse.",
+     "src": [],
+     "wait": 0.35,
+     "hold": [
+      {
+       "before": "Worse",
+       "for": 1.25
+      }
+     ],
+     "pause": 0.35,
+     "heads": [],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "page",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "roman",
+        "size": 1.95,
+        "face": "proud",
+        "arm": "heart"
+       }
+      ],
+      "props": [
+       {
+        "id": "h",
+        "what": "helmet",
+        "x": 0.5642,
+        "y": 0.2851,
+        "size": 1.696,
+        "turn": 148,
+        "from": "war +0.30"
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0,
+        "do": "peek",
+        "from": "top",
+        "show": 600,
+        "along": 0.5
+       },
+       {
+        "who": "me",
+        "at": "war +0.30",
+        "wear": "bare",
+        "face": "shocked",
+        "arm": "up"
+       },
+       {
+        "who": "h",
+        "at": "war +0.30",
+        "do": "fly",
+        "to": 0.4358,
+        "y": -0.125,
+        "spin": 212,
+        "fall": true,
+        "for": 0.5
+       },
+       {
+        "who": "me",
+        "at": "war +1.10",
+        "face": "sad",
+        "arm": "rest"
+       },
+       {
+        "who": "me",
+        "at": "Worse +0.60",
+        "do": "peek",
+        "show": 0
+       }
+      ]
+     }
+    },
+    {
+     "say": "I lost a...",
+     "src": [],
+     "wait": 0.35,
+     "pause": 2.1,
+     "heads": [],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "page",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "bare",
+        "size": 1.95,
+        "face": "proud",
+        "arm": "heart",
+        "look": "left"
+       },
+       {
+        "id": "g",
+        "who": "goose",
+        "size": 2.1
+       }
+      ],
+      "props": [
+       {
+        "id": "h",
+        "what": "helmet",
+        "x": 0.4358,
+        "y": -0.125,
+        "size": 1.696
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0,
+        "do": "peek",
+        "from": "right",
+        "show": 600,
+        "along": 0.5
+       },
+       {
+        "who": "g",
+        "at": "a +0.10",
+        "do": "peek",
+        "from": "left",
+        "show": 860,
+        "along": 0.5
+       },
+       {
+        "who": "me",
+        "at": "a +0.45",
+        "face": "shocked",
+        "arm": "rest"
+       },
+       {
+        "who": "g",
+        "at": "a +1.05",
+        "do": "honk"
+       },
+       {
+        "who": "me",
+        "at": "a +1.10",
+        "face": "scream",
+        "arm": "up"
+       },
+       {
+        "who": "me",
+        "at": "a +1.50",
+        "do": "peek",
+        "show": 0
+       },
+       {
+        "who": "g",
+        "at": "a +2.05",
+        "do": "peek",
+        "show": 0,
+        "for": 0.45
+       }
+      ]
+     }
+    },
+    {
+     "say": "Better. Safe.",
+     "src": [],
+     "wait": 2.4,
+     "hold": [
+      {
+       "before": "Safe",
+       "for": 0.4
+      }
+     ],
+     "pause": 0.4,
+     "heads": [],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "page",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "roman",
+        "size": 1.95,
+        "face": "scared",
+        "arm": "rest"
+       }
+      ],
+      "props": [
+       {
+        "id": "h",
+        "what": "helmet",
+        "x": 0.4358,
+        "y": -0.125,
+        "size": 1.696,
+        "until": 0.88
+       }
+      ],
+      "acts": [
+       {
+        "who": "h",
+        "at": 0.4,
+        "do": "shake",
+        "for": 0.25
+       },
+       {
+        "who": "h",
+        "at": 0.65,
+        "do": "turn",
+        "to": -32,
+        "for": 0.22
+       },
+       {
+        "who": "h",
+        "at": 0.65,
+        "do": "move",
+        "to": 0.4358,
+        "y": -0.1485,
+        "for": 0.22
+       },
+       {
+        "who": "me",
+        "at": 0.88,
+        "do": "peek",
+        "from": "bottom",
+        "show": 232,
+        "for": 0.01,
+        "quiet": true
+       },
+       {
+        "who": "me",
+        "at": 0.95,
+        "do": "peek",
+        "from": "bottom",
+        "show": 352,
+        "slow": true,
+        "for": 0.4
+       },
+       {
+        "who": "me",
+        "at": 1.35,
+        "look": "left"
+       },
+       {
+        "who": "me",
+        "at": 1.65,
+        "face": "thinking"
+       },
+       {
+        "who": "me",
+        "at": 1.95,
+        "look": "right",
+        "face": "scared"
+       },
+       {
+        "who": "me",
+        "at": 2.3,
+        "do": "peek",
+        "from": "bottom",
+        "show": 470,
+        "slow": true,
+        "face": "calm",
+        "for": 0.35
+       },
+       {
+        "who": "me",
+        "at": "Safe -0.10",
+        "do": "peek",
+        "from": "bottom",
+        "show": 600,
+        "face": "happy",
+        "arm": "heart"
+       }
+      ]
+     }
+    },
+    {
+     "say": "I am Bertram Bold, the least brave man in history.",
+     "src": [],
+     "wait": 0.15,
+     "pause": 0.62,
+     "heads": [
+      {
+       "text": "Bertram Bold",
+       "at": "Bertram",
+       "until": "history +0.75",
+       "big": true
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "page",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "roman",
+        "size": 1.95,
+        "face": "proud",
+        "arm": "heart"
+       }
+      ],
+      "props": [],
+      "acts": [
+       {
+        "who": "me",
+        "at": -1,
+        "do": "peek",
+        "from": "bottom",
+        "show": 600,
+        "for": 0.1
+       },
+       {
+        "who": "me",
+        "at": "Bertram -0.05",
+        "face": "proud",
+        "arm": "hip"
+       },
+       {
+        "who": "me",
+        "at": "least",
+        "face": "happy",
+        "arm": "heart"
+       },
+       {
+        "who": "me",
+        "at": "history +0.80",
+        "do": "peek",
+        "show": 0
+       }
+      ]
+     }
+    },
+    {
+     "say": "I guarded the Roman Empire. Never saw an enemy.",
+     "src": [
+      1
+     ],
+     "wait": 0.45,
+     "hold": [
+      {
+       "before": "Never",
+       "for": 0.35
+      }
+     ],
+     "pause": 1.65,
+     "heads": [
+      {
+       "text": "Hadrian's Wall, 122",
+       "at": 0.2,
+       "until": "enemy +1.70"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "sky": "rain",
+      "still": true,
+      "calm": true,
+      "place": "wall",
+      "half": true,
+      "fold": {
+       "at": 0,
+       "until": "enemy +1.95"
+      },
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "blind",
+        "size": 1.95,
+        "face": "proud",
+        "arm": "heart"
+       },
+       {
+        "id": "n",
+        "who": "man",
+        "wear": "north",
+        "size": 1.82,
+        "face": "thinking",
+        "arm": "rest",
+        "look": "left"
+       },
+       {
+        "id": "s",
+        "who": "sheep",
+        "x": 0.33,
+        "size": 1.2,
+        "y": 0.075,
+        "look": "right"
+       }
+      ],
+      "props": [],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0.35,
+        "do": "peek",
+        "from": "bottom",
+        "show": 600
+       },
+       {
+        "who": "n",
+        "at": "Never -0.10",
+        "do": "peek",
+        "from": "bottom",
+        "show": 560,
+        "along": 0.775
+       },
+       {
+        "who": "n",
+        "at": "enemy -0.10",
+        "arm": "point"
+       },
+       {
+        "who": "me",
+        "at": "enemy +0.30",
+        "wear": "roman",
+        "face": "shocked",
+        "look": "right"
+       },
+       {
+        "who": "n",
+        "at": "enemy +0.50",
+        "face": "happy",
+        "arm": "wave"
+       },
+       {
+        "who": "me",
+        "at": "enemy +1.20",
+        "do": "peek",
+        "show": 0
+       },
+       {
+        "who": "n",
+        "at": "enemy +1.45",
+        "do": "peek",
+        "show": 0
+       }
+      ]
+     }
+    },
+    {
+     "say": "In France, we lost a city over walnuts.",
+     "src": [
+      2
+     ],
+     "wait": 0.45,
+     "pause": 1.95,
+     "heads": [
+      {
+       "text": "Amiens, 1597",
+       "at": 0.2,
+       "until": "walnuts +2.15"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "city",
+      "fold": {
+       "at": 0,
+       "until": "walnuts +2.40"
+      },
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "morion",
+        "size": 1.95,
+        "face": "proud",
+        "arm": "heart"
+       },
+       {
+        "id": "w0",
+        "who": "man",
+        "wear": "peasant",
+        "x": 1.08,
+        "size": 0.78,
+        "y": 0.03,
+        "face": "sneaky",
+        "look": "left",
+        "beard": false
+       },
+       {
+        "id": "w1",
+        "who": "man",
+        "wear": "peasant",
+        "x": 1.11,
+        "size": 0.78,
+        "y": 0.03,
+        "face": "sneaky",
+        "look": "left",
+        "beard": true
+       },
+       {
+        "id": "w2",
+        "who": "man",
+        "wear": "peasant",
+        "x": 1.1400000000000001,
+        "size": 0.78,
+        "y": 0.03,
+        "face": "sneaky",
+        "look": "left",
+        "beard": false
+       }
+      ],
+      "props": [
+       {
+        "id": "gate",
+        "what": "gate",
+        "x": 0.78,
+        "y": 0.05,
+        "size": 1.75
+       },
+       {
+        "id": "sk",
+        "what": "opensack",
+        "x": 0.13,
+        "y": -0.02,
+        "size": 1.5
+       },
+       {
+        "id": "n",
+        "what": "walnut",
+        "n": 16,
+        "x": 0.2,
+        "y": -0.02,
+        "size": 1.2,
+        "spread": 0.62
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0.35,
+        "do": "peek",
+        "from": "bottom",
+        "show": 600
+       },
+       {
+        "who": "n",
+        "at": "city -0.20",
+        "do": "roll",
+        "to": 0.46,
+        "y": -0.05,
+        "for": 1.4
+       },
+       {
+        "who": "me",
+        "at": "over",
+        "face": "happy",
+        "arm": "up"
+       },
+       {
+        "who": "me",
+        "at": "walnuts +0.10",
+        "do": "peek",
+        "show": 0
+       },
+       {
+        "who": "w0",
+        "at": "lost -0.10",
+        "do": "sneak",
+        "to": 0.79,
+        "for": 1.1
+       },
+       {
+        "who": "w0",
+        "at": "lost +1.05",
+        "do": "sneak",
+        "to": 0.76,
+        "y": 0.16,
+        "for": 0.5
+       },
+       {
+        "who": "w0",
+        "at": "lost +1.60",
+        "do": "sneak",
+        "to": 0.6,
+        "for": 0.7
+       },
+       {
+        "who": "w1",
+        "at": "lost +0.45",
+        "do": "sneak",
+        "to": 0.79,
+        "for": 1.1
+       },
+       {
+        "who": "w1",
+        "at": "lost +1.60",
+        "do": "sneak",
+        "to": 0.76,
+        "y": 0.16,
+        "for": 0.5
+       },
+       {
+        "who": "w1",
+        "at": "lost +2.15",
+        "do": "sneak",
+        "to": 0.6,
+        "for": 0.7
+       },
+       {
+        "who": "w2",
+        "at": "lost +1.00",
+        "do": "sneak",
+        "to": 0.79,
+        "for": 1.1
+       },
+       {
+        "who": "w2",
+        "at": "lost +2.15",
+        "do": "sneak",
+        "to": 0.76,
+        "y": 0.16,
+        "for": 0.5
+       },
+       {
+        "who": "w2",
+        "at": "lost +2.70",
+        "do": "sneak",
+        "to": 0.6,
+        "for": 0.7
+       },
+       {
+        "who": "me",
+        "at": "walnuts +0.70",
+        "do": "peek",
+        "from": "bottom",
+        "show": 690,
+        "face": "happy",
+        "arm": "carry",
+        "carry": "walnut"
+       },
+       {
+        "who": "me",
+        "at": "walnuts +1.20",
+        "face": "shocked",
+        "look": "right"
+       },
+       {
+        "who": "me",
+        "at": "walnuts +1.70",
+        "do": "peek",
+        "from": "bottom",
+        "show": 0,
+        "for": 0.45
+       }
+      ]
+     }
+    },
+    {
+     "say": "In London, one-legged men beat me at cricket.",
+     "src": [
+      3
+     ],
+     "wait": 0.45,
+     "hold": [
+      {
+       "before": "at cricket",
+       "for": 0.35
+      }
+     ],
+     "pause": 1.25,
+     "heads": [
+      {
+       "text": "London, 1796",
+       "at": 0.2,
+       "until": "cricket +1.40"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "cricket",
+      "fold": {
+       "at": 0,
+       "until": "cricket +1.65"
+      },
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "size": 1.95,
+        "face": "proud",
+        "arm": "heart"
+       },
+       {
+        "id": "p",
+        "who": "man",
+        "wear": "peg",
+        "x": 0.2,
+        "size": 1.3,
+        "y": 0.06,
+        "face": "calm",
+        "beard": false,
+        "arm": "up",
+        "hold": "bat"
+       },
+       {
+        "id": "w",
+        "who": "man",
+        "wear": "peg",
+        "n": 3,
+        "x": 0.84,
+        "spread": 0.2,
+        "size": 0.78,
+        "y": 0.08,
+        "face": "happy",
+        "arm": "up",
+        "look": "left"
+       }
+      ],
+      "props": [
+       {
+        "id": "k",
+        "what": "wicket",
+        "x": 0.07,
+        "y": 0.03,
+        "size": 1.3
+       },
+       {
+        "id": "n",
+        "what": "walnut",
+        "x": 0.4169,
+        "y": 0.4179,
+        "size": 1.75,
+        "near": true,
+        "from": 0.72
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0.35,
+        "do": "peek",
+        "from": "bottom",
+        "show": 600
+       },
+       {
+        "who": "p",
+        "at": "cricket -0.50",
+        "arm": "point"
+       },
+       {
+        "who": "n",
+        "at": "cricket -0.38",
+        "do": "fly",
+        "to": 1.12,
+        "y": 1.35,
+        "spin": 900,
+        "for": 0.5
+       },
+       {
+        "who": "me",
+        "at": "cricket -0.28",
+        "face": "shocked",
+        "arm": "rest"
+       },
+       {
+        "who": "w",
+        "at": "cricket +0.10",
+        "do": "hop",
+        "for": 1.4
+       },
+       {
+        "who": "me",
+        "at": "cricket +0.75",
+        "do": "peek",
+        "from": "bottom",
+        "show": 0,
+        "for": 0.5
+       }
+      ]
+     }
+    },
+    {
+     "say": "In Paris, we went on strike for our moustaches. Mine is real.",
+     "src": [
+      4
+     ],
+     "wait": 0.45,
+     "hold": [
+      {
+       "before": "Mine",
+       "for": 0.35
+      }
+     ],
+     "pause": 1.95,
+     "heads": [
+      {
+       "text": "Paris, 1907",
+       "at": 0.2,
+       "until": "real +2.10"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "paris",
+      "fold": {
+       "at": 0,
+       "until": "real +2.35"
+      },
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "waiter",
+        "size": 1.95,
+        "face": "proud",
+        "arm": "carry",
+        "carry": "tray"
+       },
+       {
+        "id": "w",
+        "who": "man",
+        "wear": "shaved",
+        "beard": false,
+        "x": 0.17,
+        "size": 1.12,
+        "y": 0.02,
+        "face": "angry",
+        "arm": "up",
+        "look": "right"
+       },
+       {
+        "id": "w2",
+        "who": "man",
+        "wear": "shaved",
+        "beard": false,
+        "x": 0.775,
+        "size": 1.12,
+        "y": 0.02,
+        "face": "angry",
+        "arm": "up",
+        "look": "left"
+       }
+      ],
+      "props": [
+       {
+        "id": "s",
+        "what": "sign",
+        "text": "STRIKE",
+        "x": 0.905,
+        "size": 1.85
+       },
+       {
+        "id": "n",
+        "what": "walnut",
+        "x": 0.7,
+        "y": 1.1,
+        "size": 1.5,
+        "near": true,
+        "from": "real +0.10",
+        "until": "real +0.61"
+       },
+       {
+        "id": "sp",
+        "what": "splash",
+        "x": 0.683,
+        "y": 0.0,
+        "size": 1.5,
+        "near": true,
+        "from": "real +0.60",
+        "until": "real +0.95"
+       },
+       {
+        "id": "m",
+        "what": "stache",
+        "x": 0.503,
+        "y": 0.157,
+        "size": 1.459,
+        "near": true,
+        "from": "real +0.98"
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0.35,
+        "do": "peek",
+        "from": "bottom",
+        "show": 600
+       },
+       {
+        "who": "n",
+        "at": "real +0.10",
+        "do": "fly",
+        "to": 0.683,
+        "y": -0.02,
+        "fall": true,
+        "spin": 300,
+        "for": 0.5
+       },
+       {
+        "who": "sp",
+        "at": "real +0.60",
+        "do": "pop"
+       },
+       {
+        "who": "me",
+        "at": "real +0.60",
+        "face": "shocked"
+       },
+       {
+        "who": "me",
+        "at": "real +0.98",
+        "wear": "shaved",
+        "face": "scared"
+       },
+       {
+        "who": "m",
+        "at": "real +0.98",
+        "do": "move",
+        "to": 0.515,
+        "y": -0.3,
+        "for": 0.95
+       },
+       {
+        "who": "me",
+        "at": "real +1.60",
+        "do": "peek",
+        "from": "bottom",
+        "show": 0,
+        "for": 0.45
+       }
+      ]
+     }
+    },
+    {
+     "say": "In Australia, I lost a war against... birds.",
+     "src": [
+      5
+     ],
+     "wait": 0.45,
+     "hold": [
+      {
+       "before": "birds",
+       "for": 0.75
+      }
+     ],
+     "pause": 3.25,
+     "heads": [
+      {
+       "text": "Australia, 1932",
+       "at": 0.2,
+       "until": "birds +3.35"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "field",
+      "fold": {
+       "at": 0,
+       "until": "birds +3.60"
+      },
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "digger",
+        "size": 1.95,
+        "face": "proud",
+        "arm": "heart"
+       },
+       {
+        "id": "e",
+        "who": "emu",
+        "n": 5,
+        "x": -0.6,
+        "spread": 0.8,
+        "size": 1.05,
+        "y": 0.05,
+        "face": "angry",
+        "look": "right"
+       },
+       {
+        "id": "z",
+        "who": "emu",
+        "wear": "thief",
+        "x": 1.25,
+        "size": 1.3,
+        "y": -0.02,
+        "face": "calm",
+        "look": "left"
+       }
+      ],
+      "props": [],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0.35,
+        "do": "peek",
+        "from": "bottom",
+        "show": 600
+       },
+       {
+        "who": "me",
+        "at": "against +0.30",
+        "face": "scared",
+        "look": "left"
+       },
+       {
+        "who": "me",
+        "at": "against +0.60",
+        "face": "thinking"
+       },
+       {
+        "who": "me",
+        "at": "against +0.85",
+        "look": "right",
+        "face": "scared"
+       },
+       {
+        "who": "me",
+        "at": "birds",
+        "face": "sad",
+        "look": "left"
+       },
+       {
+        "who": "e",
+        "at": "birds +0.10",
+        "do": "run",
+        "to": 1.7,
+        "for": 1.9
+       },
+       {
+        "who": "me",
+        "at": "birds +0.65",
+        "do": "peek",
+        "from": "bottom",
+        "show": 250,
+        "face": "scared",
+        "for": 0.2
+       },
+       {
+        "who": "z",
+        "at": "birds +1.20",
+        "do": "walk",
+        "to": 0.665,
+        "for": 0.8
+       },
+       {
+        "who": "z",
+        "at": "birds +2.00",
+        "do": "peck",
+        "for": 0.6
+       },
+       {
+        "who": "me",
+        "at": "birds +2.25",
+        "wear": "bald",
+        "face": "shocked"
+       },
+       {
+        "who": "z",
+        "at": "birds +2.25",
+        "wear": "robber"
+       },
+       {
+        "who": "z",
+        "at": "birds +2.55",
+        "do": "walk",
+        "to": 1.3,
+        "for": 0.85
+       },
+       {
+        "who": "me",
+        "at": "birds +2.50",
+        "do": "peek",
+        "from": "bottom",
+        "show": 420,
+        "face": "shocked",
+        "look": "right"
+       },
+       {
+        "who": "me",
+        "at": "birds +3.15",
+        "do": "peek",
+        "show": 0
+       }
+      ]
+     }
+    },
+    {
+     "say": "Every story is true. Except me.",
+     "src": [],
+     "wait": 0.35,
+     "hold": [
+      {
+       "before": "Except",
+       "for": 0.5
+      }
+     ],
+     "pause": 1.05,
+     "heads": [],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "page",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "roman",
+        "size": 2.3,
+        "face": "calm",
+        "arm": "heart"
+       }
+      ],
+      "props": [],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0.1,
+        "do": "peek",
+        "from": "bottom",
+        "show": 560
+       },
+       {
+        "who": "me",
+        "at": "Except",
+        "face": "sad",
+        "sketch": true
+       },
+       {
+        "who": "me",
+        "at": "me +0.50",
+        "face": "shocked"
+       },
+       {
+        "who": "me",
+        "at": "me +1.00",
+        "face": "happy",
+        "arm": "rest",
+        "sketch": false
+       }
+      ]
+     }
+    },
+    {
+     "say": "Follow me. I know a safe place.",
+     "src": [],
+     "wait": 0.1,
+     "pause": 2.4,
+     "heads": [],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "page",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "roman",
+        "size": 2.3,
+        "face": "happy",
+        "arm": "wave"
+       },
+       {
+        "id": "g",
+        "who": "goose",
+        "size": 2.3,
+        "wear": "roman",
+        "look": "left"
+       }
+      ],
+      "props": [],
+      "acts": [
+       {
+        "who": "me",
+        "at": -1,
+        "do": "peek",
+        "from": "bottom",
+        "show": 560,
+        "for": 0.1
+       },
+       {
+        "who": "me",
+        "at": "I",
+        "face": "sneaky",
+        "arm": "point"
+       },
+       {
+        "who": "me",
+        "at": "place +0.35",
+        "do": "peek",
+        "from": "bottom",
+        "show": 214,
+        "for": 0.35
+       },
+       {
+        "who": "me",
+        "at": "place +1.05",
+        "do": "peek",
+        "show": 0,
+        "for": 0.01,
+        "quiet": true
+       },
+       {
+        "who": "g",
+        "at": "place +1.03",
+        "do": "peek",
+        "from": "bottom",
+        "show": 560,
+        "along": 0.463,
+        "for": 0.01
+       },
+       {
+        "who": "g",
+        "at": "place +1.10",
+        "do": "peek",
+        "from": "bottom",
+        "show": 905,
+        "along": 0.463,
+        "slow": true,
+        "for": 0.7
+       },
+       {
+        "who": "g",
+        "at": "place +1.95",
+        "do": "honk"
+       }
+      ]
+     }
+    },
+    {
+     "say": "And I have never run away from a goose.",
+     "src": [],
+     "wait": 0.45,
+     "pause": 3.7,
+     "heads": [
+      {
+       "text": "The Least Brave Man",
+       "at": "goose +1.70",
+       "until": 99,
+       "big": true
+      },
+      {
+       "text": "True stories, from the back row.",
+       "at": "goose +2.20",
+       "until": 99
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "sky": "day",
+      "still": true,
+      "calm": true,
+      "place": "page",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "bare",
+        "size": 1.75,
+        "face": "proud",
+        "arm": "heart"
+       },
+       {
+        "id": "g",
+        "who": "goose",
+        "size": 2.3,
+        "wear": "roman",
+        "look": "left"
+       }
+      ],
+      "props": [],
+      "acts": [
+       {
+        "who": "g",
+        "at": -1,
+        "do": "peek",
+        "from": "bottom",
+        "show": 905,
+        "along": 0.463,
+        "for": 0.1
+       },
+       {
+        "who": "me",
+        "at": 0.1,
+        "do": "peek",
+        "from": "top",
+        "show": 520,
+        "along": 0.735
+       },
+       {
+        "who": "me",
+        "at": "run",
+        "do": "peek",
+        "from": "top",
+        "show": 690,
+        "along": 0.735,
+        "slow": true,
+        "for": 1.4
+       },
+       {
+        "who": "g",
+        "at": "goose +0.45",
+        "look": "right"
+       },
+       {
+        "who": "g",
+        "at": "goose +0.85",
+        "do": "honk",
+        "small": true,
+        "where": -1.05
+       },
+       {
+        "who": "me",
+        "at": "goose +0.90",
+        "face": "scream",
+        "arm": "up"
+       },
+       {
+        "who": "me",
+        "at": "goose +1.25",
+        "do": "peek",
+        "show": 0
+       },
+       {
+        "who": "g",
+        "at": "goose +1.50",
+        "do": "peek",
+        "from": "bottom",
+        "show": 735,
+        "along": 0.463,
+        "slow": true,
+        "for": 0.4
+       },
+       {
+        "who": "g",
+        "at": "goose +1.75",
+        "look": "left"
+       },
+       {
+        "who": "g",
+        "at": "goose +4.00",
+        "do": "honk",
+        "small": true
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
