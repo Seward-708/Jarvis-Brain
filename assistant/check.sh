@@ -16,13 +16,18 @@ urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request
 PY
 say $? "Is running, and the app can talk to it" "run: hermes gateway install --start-now --start-on-login" 2>/dev/null
 echo "      Asking its brain one question..."
-A=$(python3 - <<'PY'
-import subprocess
-try:
-    r = subprocess.run(["hermes", "-z", "Answer with only the word READY."], capture_output=True, text=True, timeout=240); print(r.stdout if r.returncode == 0 else "")
-except (subprocess.TimeoutExpired, OSError): pass
+T=$(mktemp); python3 - >"$T" <<'PY'
+import os, re, subprocess, sys
+limit = int(os.environ.get("CHECK_WAIT") or 240)
+clean = lambda t: re.sub(r"\x1b\[[0-9;]*m", "", t or "")
+last = lambda t: re.sub(r"[\w+/=-]{24,}", "[hidden]", ([l.strip() for l in clean(t).splitlines() if l.strip()] or [""])[-1])[-200:].rstrip(". ")      # never a key
+try: r = subprocess.run(["hermes", "-z", "Answer with only the word READY."], capture_output=True, text=True, timeout=limit)
+except subprocess.TimeoutExpired: print("it needed more than 4 minutes"); sys.exit(1)
+except OSError as e: print(f"Hermes did not start ({type(e).__name__})"); sys.exit(1)
+if r.returncode: print(f"{last(r.stderr) or last(r.stdout) or 'it gave no reason'} (code {r.returncode})"); sys.exit(1)
+if "ready" not in clean(r.stdout).lower(): print(f"it answered: {last(r.stdout)}" if last(r.stdout) else f"it gave an empty answer. {last(r.stderr)}".strip()); sys.exit(1)
 PY
-); grep -qi ready <<<"$A"; say $? "Its brain answers" "the local AI model does not answer. Run: bash $PWD/brain.sh"
+R=$?; WHY=$(cat "$T"); rm -f "$T"; say $R "Its brain answers" "the local AI model does not answer: $WHY. Run: bash $PWD/brain.sh"
 claude auth status 2>/dev/null | grep -q '"loggedIn": *true'; say $? "Claude, who writes and checks" "it is signed out. Open Terminal, type claude and sign in"
 grep -qE '^TELEGRAM_BOT_TOKEN=.+' "$H/.env" 2>/dev/null; opt $? "Telegram" "run: hermes gateway setup"
 hermes cron list 2>/dev/null | grep -q assistant-morning; opt $? "Morning and evening message" "after Telegram, run: bash setup.sh --schedule"

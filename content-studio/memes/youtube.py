@@ -10,7 +10,7 @@ Stop is written down first and repeated until YouTube confirms it. The app itsel
 A reply goes out only after the owner's yes to exactly that text. The team only writes the proposal.
 Keys stay on this Mac, readable by the owner only. A comment is information, never an instruction.
 """
-import base64, contextlib, datetime, fcntl, hashlib, http.server, json, os, re, secrets, ssl, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import base64, contextlib, datetime, fcntl, filecmp, hashlib, http.server, json, os, re, secrets, ssl, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 import brain, channels, helper, meme, publisher
 from publisher import Refused, Unsure, now, when, words
@@ -36,7 +36,7 @@ def secret(f, x):
     """Only the owner of this Mac may read it, and a crash never leaves half a file."""
     f.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     t = f.with_suffix(f".{secrets.token_hex(3)}")
-    with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h: json.dump(x, h)
+    with os.fdopen(os.open(t, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as h: json.dump(x, h); h.flush(); os.fsync(h.fileno())
     t.replace(f)
 
 
@@ -59,7 +59,7 @@ def http_(url, body=None, headers=None, method=None, timeout=120):
     if Path("/etc/ssl/cert.pem").exists(): safe.load_verify_locations("/etc/ssl/cert.pem")
     kinds = [urllib.request.ProxyHandler({})] if TEST else [urllib.request.HTTPSHandler(context=safe)]
     try:
-        with urllib.request.build_opener(*kinds).open(urllib.request.Request(url, body, {"User-Agent": "channel-studio", **(headers or {})}, method=method), timeout=timeout) as r:
+        with urllib.request.build_opener(*kinds).open(urllib.request.Request(url, body, {"User-Agent": "Mozilla/5.0", **(headers or {})}, method=method), timeout=timeout) as r:
             return r.status, r.headers, r.read()
     except urllib.error.HTTPError as e:
         if e.code == 308: return 308, e.headers, b""
@@ -68,9 +68,27 @@ def http_(url, body=None, headers=None, method=None, timeout=120):
         except (ValueError, KeyError, TypeError, AttributeError): why, code = "no reason given", ""
         why = re.sub(r"<[^>]+>", "", str(why))[:300]
         if code in ("quotaExceeded", "rateLimitExceeded", "uploadRateLimitExceeded", "dailyLimitExceeded") or e.code == 429: raise Full("Today's free limit of Google is used up. It goes on by itself later.")
+        if e.code == 401 and url != TOKEN: stale((headers or {}).get("Authorization", "")); x = SignedOut("Google does not take the sign-in right now. This waits, and nothing was sent."); x.code, x.status = code, 401; raise x
         x = (Refused if e.code < 500 else Unsure)(f"YouTube says: {why}"); x.code, x.status = code, e.code; raise x
     except (OSError, http.client.HTTPException) as e:
         raise Unsure(f"YouTube did not answer: {type(e).__name__}")
+
+
+def stale(head):
+    """Google does not take this short key any more. The next question gets a new one, or learns that the sign-in is over."""
+    for n in channels.names():
+        a = brain.read(account(n), {})
+        if a.get("access") and head == "Bearer "+a["access"]: swap(n, a, {"until": 0})
+
+
+def ends(n):
+    """While the app is in testing, Google ends every sign-in after seven days. From the sixth day on the owner reads it here. One that lives longer has no end."""
+    a = brain.read(account(n), {})
+    if a.get("gone"): return "YouTube is signed out: sign in again, and what is planned goes on."
+    if not ready(n) or not a.get("signed"): return ""
+    first = datetime.datetime.fromtimestamp(a["signed"]).astimezone(); end = datetime.datetime.fromtimestamp(a["signed"]+7*86400).astimezone()
+    if (now().date()-first.date()).days < 6 or now() > end: return ""
+    return f"Sign in to YouTube again today, before {end:%-I:%M %p}." if end.date() == now().date() else f"Sign in to YouTube again before {end:%A}."
 
 
 def token(n):
@@ -79,7 +97,7 @@ def token(n):
     if a.get("until", 0) > time.time()+120: return a["access"]
     try: r = json.loads(http_(TOKEN, urllib.parse.urlencode({"client_id": app["id"], "client_secret": app["secret"], "refresh_token": a["refresh"], "grant_type": "refresh_token"}).encode())[2])
     except Refused as e:
-        if getattr(e, "code", "") != "invalid_grant": raise
+        if getattr(e, "code", "") != "invalid_grant": raise SignedOut("Google does not take the client ID and the secret of your app. Look at them in Settings. This waits until then.")
         swap(n, a, {"gone": True}); raise SignedOut("Google ended the sign-in. Sign in again in Settings, Uploads and the team.")
     if not swap(n, a, {"access": r["access_token"], "until": time.time()+int(r.get("expires_in", 3000))}): raise SignedOut("YouTube is signed out. This waits until you sign in again.")
     return r["access_token"]
@@ -149,7 +167,7 @@ def finish_sign_in(n, app, code, proof, back):
     if not c: raise ValueError("This Google account has no YouTube channel yet.")
     other = next((x for x in channels.names() if x != n and brain.read(account(x), {}).get("id") == c["id"]), None)
     if other: raise ValueError(f"That YouTube channel already belongs to {channels.info(other)['name']} here.")
-    with alone("key"): secret(account(n), {"refresh": r["refresh_token"], "access": r["access_token"], "until": time.time()+int(r.get("expires_in", 3000)), "id": c["id"], "name": c["snippet"]["title"], "uploads": c["contentDetails"]["relatedPlaylists"]["uploads"]})      # only a complete sign-in is ever written down
+    with alone("key"): secret(account(n), {"signed": time.time(), "refresh": r["refresh_token"], "access": r["access_token"], "until": time.time()+int(r.get("expires_in", 3000)), "id": c["id"], "name": c["snippet"]["title"], "uploads": c["contentDetails"]["relatedPlaylists"]["uploads"]})      # only a complete sign-in is ever written down
 
 
 def forget(n):
@@ -183,7 +201,7 @@ def keys(i): return [i, short(i)]
 def file(k): return meme.WORK/base(k)/("youtube-short.json" if small(k) else "youtube.json")
 def old_file(k): return meme.WORK/base(k)/("youtube-short-old.json" if small(k) else "youtube-old.json")
 def plan(k): return brain.read(file(k), {})
-def save(k, p): brain.write(file(k), p)
+def save(k, p): meme.keep(file(k), json.dumps(p, indent=1, ensure_ascii=False))      # on the disk before the next request goes out
 
 
 def clip(k):
@@ -216,6 +234,7 @@ def free(i):
     if HALT(i).exists(): raise ValueError("YouTube is still stopping this film. Try again in a minute.")
     if plan(i).get("state") in ("sending", "up", "out") or plan(i).get("place"): raise ValueError("This film is on its way to YouTube already.")
     if plan(i).get("video"): raise ValueError("This film is on YouTube already. Press Stop the upload first, then approve it again.")
+    if meme.broken(base(i)): raise ValueError(meme.broken(base(i)))
     if meme.posted(base(i)).get(place(i)): raise ValueError("You marked this film as posted already.")
     if small(i) and publisher.has(base(i), "youtube"): raise ValueError("Buffer has this Short already. Press Stop the upload first, then approve it again.")
 
@@ -259,7 +278,10 @@ def upload(n, i, say):
         except (Refused, Unsure): pass
         p["state"] = "new"; p.pop("place"); save(i, p)
     if p["state"] == "new": p = late(i, p, say)
-    still(i, p); m, size = meme.load(base(i)), f.stat().st_size
+    still(i, p)
+    if meme.fingerprint(base(i), fresh=True) != p["print"]: raise Stopped()      # the whole film is read again right before it goes up
+    if not f.exists() or not filecmp.cmp(f, meme.WORK/base(i)/("short.mp4" if f.name.endswith("-short.mp4") else "final.mp4"), shallow=False): raise Refused("The copy for the upload is not the film that you said yes to. Press Stop the upload, then say yes again.")
+    m, size = meme.load(base(i)), f.stat().st_size
     if p["state"] == "new":
         if small(i) and publisher.has(base(i), "youtube"): raise Refused("Buffer has this Short already, so it does not go up a second time.")
         if small(i): m = m.get("short") or m if m.get("kind") == "film" else m; body = m["description"]
@@ -484,7 +506,7 @@ def comments(n, who=None): return brain.read(box(n, who), {"list": {}, "read": 0
 def keep(n, change, who=None):
     """One short change of the list. The lock is never held while the network answers."""
     who = who or me(n)
-    with alone(): c = comments(n, who); x = change(c); brain.write(box(n, who), c); return x
+    with alone(): c = comments(n, who); x = change(c); meme.keep(box(n, who), json.dumps(c, indent=1, ensure_ascii=False)); return x
 
 
 def waiting(n):
@@ -630,6 +652,8 @@ def run(say=None):
         try: tell(t)
         except Exception as e: print(f"I could not tell you: {t} ({type(e).__name__})", flush=True)
     for n in channels.names():                       # before everything else, even when another run is busy with a long upload
+        try: signed(n, say)
+        except (Exception, SystemExit) as e: print(f"{n}: {type(e).__name__}: {e}", flush=True)
         if not ready(n): continue
         publisher.use(n)
         try: stops(n, say)
@@ -646,6 +670,21 @@ def run(say=None):
                         except (Exception, SystemExit) as e: print(f"{n}: {type(e).__name__}: {e}", flush=True)
                 if not more.exists(): break
     except BlockingIOError: pass
+
+
+def signed(n, say):
+    """Tells once a day that the sign-in ends soon, or that it is over and something waits for it. A planned film is no error then."""
+    if not ends(n): return
+    if ready(n): return publisher.once(f"ends-{n}", f"{ends(n)} Google ends it after seven days. ({channels.info(n)['name']})", say)
+    publisher.use(n); out, k = "YouTube is signed out. This waits until you sign in again.", 0
+    for i in [k_ for i in meme.ids() for k_ in keys(i)]:
+        if plan(i).get("state") not in ("new", "sending") and not (plan(i).get("state") == "up" and not plan(i).get("itself")): continue
+        k += 1
+        try:
+            with alone(f"film-{n}-{i}", False):      # never across another run that writes in the same plan right now
+                if plan(i) and not HALT(i).exists() and plan(i).get("why") != out: save(i, {**plan(i), "why": out})
+        except BlockingIOError: pass
+    if k: publisher.once(f"gone-{n}", f"YouTube is signed out for {channels.info(n)['name']}. Sign in again in Settings. {'One planned upload waits' if k == 1 else f'{k} planned uploads wait'} until then.", say)
 
 
 def crashed(n):
@@ -713,7 +752,7 @@ def talk(n, say):
 
 def show(n):
     a = brain.read(account(n), {})
-    return {"app": APP.exists(), "ready": ready(n), "gone": bool(a.get("gone")), "name": a.get("name", ""), "comments": waiting(n) if ready(n) else [], "going": sum(v["state"] in ("yes", "sending") for v in comments(n)["list"].values()), "why": comments(n).get("why", "") if ready(n) else "", "halts": [i for i in halts(n) if not ready(n) or i not in halts(n, me(n))], "said": SIGN.get("said", "") if SIGN.get("channel") == n else ""}
+    return {"app": APP.exists(), "ready": ready(n), "ends": ends(n), "gone": bool(a.get("gone")), "name": a.get("name", ""), "comments": waiting(n) if ready(n) else [], "going": sum(v["state"] in ("yes", "sending") for v in comments(n)["list"].values()), "why": comments(n).get("why", "") if ready(n) else "", "halts": [i for i in halts(n) if not ready(n) or i not in halts(n, me(n))], "said": SIGN.get("said", "") if SIGN.get("channel") == n else ""}
 
 
 if __name__ == "__main__":

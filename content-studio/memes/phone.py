@@ -55,7 +55,10 @@ def known(t):
 
 
 def code():
-    with LOCK: CODES.clear(); c = secrets.token_urlsafe(16); CODES[c] = time.time()+WAIT
+    """A new one does not end the one before: that one is perhaps on the phone right now, and it ends by itself."""
+    with LOCK:
+        for old in [k for k, end in CODES.items() if end < time.time()]: del CODES[old]
+        c = secrets.token_urlsafe(16); CODES[c] = time.time()+WAIT
     return c
 
 
@@ -99,14 +102,24 @@ def invite():
 
 
 # --- on and off ---
+def others():
+    """The folder of another copy of this program that the start file belongs to, or nothing. A copy that is gone does not count."""
+    try: d = Path(plistlib.loads(PLIST.read_bytes())["WorkingDirectory"])
+    except Exception: return None                 # none there, or one that is cut in the middle: it belongs to nobody
+    return d if d.resolve() != meme.HERE.resolve() and (d/"phone.py").exists() else None
+
+
 def agent(on):
     """The Mac opens the studio again after a restart. Only on a Mac."""
     if not shutil.which("launchctl"): return
+    if others():                                  # the start file of the first copy stays as it is
+        if not on: return
+        raise ValueError("The phone belongs to another copy of Channel Studio on this Mac. Switch it off there first.")
     auto.ctl("bootout", f"gui/{os.getuid()}/{LABEL}"); PLIST.unlink(missing_ok=True)
     if not on: return
     dirs = [str(Path(shutil.which(x)).parent) for x in ("ffmpeg", "claude", "hermes", "python3") if shutil.which(x)]; log = str(meme.HERE/"work/phone.log"); PLIST.parent.mkdir(parents=True, exist_ok=True)
-    PLIST.write_bytes(plistlib.dumps({"Label": LABEL, "WorkingDirectory": str(meme.HERE), "ProcessType": "Interactive", "RunAtLoad": True, "StartInterval": 300, "AbandonProcessGroup": True, "ProgramArguments": [sys.executable, str(meme.HERE/"phone.py"), "keep"],
-        "EnvironmentVariables": {"PATH": ":".join(dict.fromkeys(dirs+["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]))}, "StandardOutPath": log, "StandardErrorPath": log}))
+    new = PLIST.with_suffix(".new"); new.write_bytes(plistlib.dumps({"Label": LABEL, "WorkingDirectory": str(meme.HERE), "ProcessType": "Interactive", "RunAtLoad": True, "StartInterval": 300, "AbandonProcessGroup": True, "ProgramArguments": [sys.executable, str(meme.HERE/"phone.py"), "keep"],
+        "EnvironmentVariables": {"PATH": ":".join(dict.fromkeys(dirs+["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]))}, "StandardOutPath": log, "StandardErrorPath": log})); new.replace(PLIST)
     r = auto.ctl("bootstrap", f"gui/{os.getuid()}", str(PLIST))
     if r.returncode: PLIST.unlink(missing_ok=True); raise ValueError("The Mac did not start it: "+r.stderr.strip()[-200:])
 
@@ -188,7 +201,7 @@ def page(title, *body):
 
 
 def pair_page(c):
-    if not good(c): return page("This code is used up", "<p>Open Channel Studio on your Mac, press the phone at the top, and scan the new code.</p>")
+    if not good(c): return page("This link is over", "<p>It is used up, or older than ten minutes. Open Settings on your Mac and scan the new one.</p>")
     return page("Link this phone", "<p>It then shows your channels, your team and the videos that wait for your yes. Do this only on your own phone.</p>", f'<form method="post" action="/pair/{c}"><button class="act main">Link this phone</button></form>')
 
 
@@ -198,7 +211,7 @@ def hello(agent):
     return page("Your phone is linked", "<p>Now put it on your home screen, so it opens like an app.</p>", '<ol class="glass card">'+"".join(f"<li>{s}</li>" for s in steps)+'</ol><a class="act" href="/growth">Go on without the icon</a>')
 
 
-def stranger(): return page("This phone is not linked", "<p>Open Channel Studio on your Mac, press the phone at the top, and scan the code there.</p>")
+def stranger(): return page("This phone is not linked", "<p>This link is over. Open Settings on your Mac and scan the new one.</p>")
 
 
 def manifest(t):

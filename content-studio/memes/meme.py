@@ -20,7 +20,7 @@
 
 Add --channel NAME to any command to work on another channel (see channels.py). Without it: the cat channel.
 """
-import argparse, csv, datetime, hashlib, json, os, re, shutil, subprocess, sys, time
+import argparse, csv, datetime, hashlib, json, os, re, secrets, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -61,6 +61,23 @@ def config():
     if local.exists():
         c.update(json.loads(local.read_text()))
     return c
+
+
+def keep(f, text, private=False):
+    """First a new file that is really on the disk, then the name. When the Mac goes off in the middle, the old file is still whole."""
+    f.parent.mkdir(parents=True, exist_ok=True)
+    new = f.with_name(f".{f.name}.{secrets.token_hex(3)}")
+    try:
+        with os.fdopen(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600 if private else 0o666), "w") as h: h.write(text); h.flush(); os.fsync(h.fileno())
+        new.replace(f)
+    except BaseException: new.unlink(missing_ok=True); raise
+
+
+def read(f):
+    """A small file with notes. One that is missing or cut in the middle counts as empty and never hides the rest."""
+    try: x = json.loads(f.read_text())
+    except (OSError, ValueError): x = {}
+    return x if isinstance(x, dict) else {}
 
 
 def path(p):
@@ -251,7 +268,7 @@ def drop(i, why):
     ids([i]); (WORK/i).mkdir(parents=True, exist_ok=True)
     if approved(i):
         die("the owner approved this one; only they can drop it")
-    (WORK/i/"dropped.txt").write_text(why)
+    keep(WORK/i/"dropped.txt", why)
     print(f"Dropped {i}. To bring it back, delete {WORK/i/'dropped.txt'}")
 
 
@@ -270,7 +287,7 @@ def build(i, seed, a=None, b=None):
        "-c:v", "libx264", "-crf", 17, "-preset", "slow", "-movflags", "+faststart", out)
     cap.unlink()
     (d/"approval.json").unlink(missing_ok=True); (d/"dropped.txt").unlink(missing_ok=True)
-    (d/"pick.json").write_text(json.dumps({"seed": seed, "take": src.name, "from": a, "to": b}, indent=1))
+    keep(d/"pick.json", json.dumps({"seed": seed, "take": src.name, "from": a, "to": b}, indent=1))
     return out
 
 
@@ -308,11 +325,22 @@ def bad_film(i, p):
     return bad+[f"{f} is missing" for f in need if not (WORK/i/f).exists()]
 
 
-def fingerprint(i):
-    h = hashlib.sha256((QUEUE/f"{i}.json").read_bytes())
-    for f in ("final.mp4", "short.mp4", "thumbnail.jpg"):
-        if f == "final.mp4" or (WORK/i/f).exists():
-            h.update((WORK/i/f).read_bytes())
+def fingerprint(i, fresh=False):
+    """The print of a video and its text. A yes belongs to exactly one print. Films are large, so it is remembered as long as no file changed;
+    fresh reads the files again, whatever is remembered. That is asked right before an upload."""
+    files = [QUEUE/f"{i}.json", *(WORK/i/f for f in ("final.mp4", "short.mp4", "thumbnail.jpg") if f == "final.mp4" or (WORK/i/f).exists())]
+    marks = lambda: [[f.name, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_ino] for f in files for s in [f.stat()]]
+    was, note = marks(), WORK/i/"print.json"
+    old = {} if fresh else read(note)
+    if old.get("files") == was and old.get("print"): return old["print"]
+    h = hashlib.sha256()
+    for f in files:
+        with open(f, "rb") as x:
+            while b := x.read(2**20): h.update(b)
+    # a file that changed a moment ago could change once more without a new time, so it is not remembered yet
+    if time.time_ns()-max(max(m[2:4]) for m in was) > 3e9 and marks() == was:
+        try: keep(note, json.dumps({"files": was, "print": h.hexdigest()}))
+        except OSError: pass                  # a full disk only makes it slower
     return h.hexdigest()
 
 
@@ -320,9 +348,9 @@ def report(i):
     m, d = load(i), WORK/i
     if not (d/"final.mp4").exists():
         die("pick a take first")
-    pk, bad = json.loads((d/"pick.json").read_text()), technical(i)
+    pk, bad = read(d/"pick.json"), technical(i)
     print(f"MEME READY - needs your OK: {i}\n\nCaption: {m['caption']}\nTitle: {m['title']}\n"
-          f"Length: {probe(d/'final.mp4')['dur']:.1f}s, take {pk['take']}\nVideo: {d/'final.mp4'}\n"
+          f"Length: {probe(d/'final.mp4')['dur']:.1f}s, take {pk.get('take', 'unknown')}\nVideo: {d/'final.mp4'}\n"
           f"Technical checks: {'; '.join(bad) or 'passed'}\n"
           f"Not checked by the computer: is it funny, and does it look real?\n\n"
           f"Reply: approve {i}  |  other take  |  reject")
@@ -342,39 +370,39 @@ def approve(i, words):
         die(f"the owner's message must say: approve {i}")
     if re.search(r"\b(don'?t|do not|not|never)\b", words.lower()):
         die("that message says not to; ask the owner again")
-    (WORK/i/"approval.json").write_text(json.dumps(
-        {"words": words, "when": datetime.datetime.now().astimezone().isoformat(), "fingerprint": fingerprint(i)}, indent=1))
+    keep(WORK/i/"approval.json", json.dumps(
+        {"words": words, "when": datetime.datetime.now().astimezone().isoformat(), "fingerprint": fingerprint(i, fresh=True)}, indent=1))
     print("Approval saved. Any change to the video or its text cancels it.")
 
 
 def needs_owner(i, why=""):
     """The team can not go on with this video alone. The owner reads why."""
-    (WORK/i).mkdir(parents=True, exist_ok=True); (WORK/i/"needs-you").write_text(" ".join(str(why).split())[:600])
+    (WORK/i).mkdir(parents=True, exist_ok=True); keep(WORK/i/"needs-you", " ".join(str(why).split())[:600])
 
 
 def approved(i):
-    f = WORK/i/"approval.json"
-    return f.exists() and (WORK/i/"final.mp4").exists() and json.loads(f.read_text())["fingerprint"] == fingerprint(i)
+    """Only a whole note with the right print is a yes. A broken one is none, and the owner is asked again."""
+    yes = read(WORK/i/"approval.json").get("fingerprint")
+    return bool(yes) and (WORK/i/"final.mp4").exists() and (QUEUE/f"{i}.json").exists() and yes == fingerprint(i)
 
 
 def pack(i):
     m = load(i)
     if not approved(i):
         die(f"{i} is not approved, or it changed after approval")
-    dest = READY/i
-    if dest.exists():
-        shutil.rmtree(dest)                   # never mix an older version in
+    dest, done = READY/f".{i}", READY/i       # it gets its name when it is complete, so half a copy never goes up
+    for d in (dest, done): shutil.rmtree(d, ignore_errors=True)      # never mix an older version in
     dest.mkdir(parents=True)
     if m.get("kind") == "film":
         import film
-        film.pack(i, dest)
-        print(f"Ready to upload: {dest}"); return
+        film.pack(i, dest); dest.rename(done)
+        print(f"Ready to upload: {done}"); return
     shutil.copy2(WORK/i/"final.mp4", dest/f"{i}.mp4")
     (dest/"text-to-paste.txt").write_text(
         f"YOUTUBE TITLE\n{m['title']}\n\nYOUTUBE DESCRIPTION\n{m['description']}\n\nTIKTOK CAPTION\n{m['description']}\n\n"
         "BEFORE YOU POST\n- YouTube: answer Yes to the altered or synthetic content question.\n"
         "- TikTok: turn ON the AI-generated content label.\n- Set audience: not made for kids, unless it is.\n")
-    print(f"Ready to upload by hand: {dest}")
+    dest.rename(done); print(f"Ready to upload by hand: {done}")
 
 
 SITES = ("youtube", "tiktok")
@@ -383,26 +411,38 @@ SITES = ("youtube", "tiktok")
 def posted(i):
     """Where the owner uploaded it. Every video goes to both; numbers from a site prove it is there too."""
     f, r = WORK/i/"posted.json", ROOT/"results.csv"
-    on = json.loads(f.read_text()) if f.exists() else {}
+    on = read(f)
+    if broken(i):                             # the plans still know what went out by itself
+        p = read(WORK/i/"publish.json")
+        for x, site in ((read(WORK/i/"youtube.json"), "film"), (read(WORK/i/"youtube-short.json"), "youtube"), *(({"at": p.get("at"), **s}, k) for k, s in p.get("sites", {}).items())):
+            if x.get("state") == "out": on[site] = str(x.get("at") or datetime.date.today())[:10]
     if r.exists():
-        for x in csv.DictReader(open(r)):
-            if x["meme"] == i:
-                on.setdefault(x["site"], x["date"])
+        with open(r) as h:
+            for x in csv.DictReader(h):
+                if x.get("meme") == i: on.setdefault(x.get("site"), x.get("date"))
     return {k: on[k] for k in places(i) if k in on}
+
+
+def broken(i):
+    """Is the note about where this video is online cut in the middle? Then nothing goes up until the owner says where it is: it could be there already."""
+    f = WORK/i/"posted.json"
+    if not f.exists() or read(f): return ""
+    try: json.loads(f.read_text()); return ""
+    except (OSError, ValueError): return "The note about where this video is online is broken. Look on YouTube and TikTok, and press It is online for each place where you find it."
 
 
 def places(i):
     """A film goes to YouTube by hand. Its short goes to both places. A channel of one minute videos has only the short."""
-    if load(i).get("kind") != "film" or load(i).get("quick") is True: return SITES
-    f = channel_dir(CHANNEL)/"channel.json"
-    return SITES if f.exists() and json.loads(f.read_text()).get("format") == "short" else ("film", *SITES)
+    m = read(QUEUE/f"{i}.json")
+    if m.get("kind") != "film" or m.get("quick") is True: return SITES
+    return SITES if read(channel_dir(CHANNEL)/"channel.json").get("format") == "short" else ("film", *SITES)
 
 
 def mark_posted(i, site):
     ids([i])
     if not (READY/i).exists():
         die(f"{i} is not approved and packed")
-    (WORK/i/"posted.json").write_text(json.dumps({**posted(i), site: str(datetime.date.today())}))
+    keep(WORK/i/"posted.json", json.dumps({**posted(i), site: str(datetime.date.today())}))
     left = [k for k in places(i) if k not in posted(i)]
     print(f"Saved. Still to upload: {', '.join(left)}" if left else "Saved. It is on both.")
 
@@ -411,9 +451,10 @@ def log(i, site, views, watched):
     ids([i])
     if views < 0 or not 0 <= watched <= 200:     # Shorts that loop can pass 100
         die("views must be 0 or more, and percent watched between 0 and 200")
-    f, new = ROOT/"results.csv", not (ROOT/"results.csv").exists()
+    f = ROOT/"results.csv"; old = f.read_bytes()[-1:] if f.exists() else b""; new = not old
     with open(f, "a", newline="") as h:
         w = csv.writer(h)
+        if old not in (b"", b"\n"): h.write("\r\n")      # the last line was cut in the middle: it must not swallow the next one
         if new:
             w.writerow(["date", "meme", "site", "views", "percent_watched"])
         w.writerow([datetime.date.today(), i, site, views, watched])
@@ -426,6 +467,8 @@ def results():
         print("No numbers yet."); return
     latest = {}
     for r in csv.DictReader(open(f)):
+        try: int(r["views"]), float(r["percent_watched"])
+        except (TypeError, ValueError): continue     # a line that was cut in the middle
         latest[r["meme"], r["site"]] = r         # the newest entry replaces older ones
     for r in sorted(latest.values(), key=lambda r: -float(r["percent_watched"])):
         print(f"{r['meme']:20} {r['site']:8} {int(r['views']):>9,} views  {float(r['percent_watched']):.0f}% watched")
