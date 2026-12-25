@@ -273,6 +273,7 @@ def write(i, say=print):
     for b in film.check(m):                                  # every chapter was right alone. What is wrong only in the whole film does not throw all of it away
         g = re.match(r"shots? (?:\d+ to )?(\d+)", b)
         if g and b in film.check(m): card(m, int(g[1]))
+    m["short"]["description"] += film.noted(m, True)              # what the wide film says small under its drawings
     bad = film.check(m)
     if bad: raise RuntimeError("the film script is not complete: "+"; ".join(bad)[:600])
     save(i, m)
