@@ -153,7 +153,8 @@ try:
             if "WRITER" in p[:60]: return {"chapters": [{"title": f"Part {c+1}", "mood": "calm", "lines": [{"say": long(n)[:215].rsplit(" ", 1)[0], "src": [1], "see": "x"} for n in range(c*3+1, c*3+4)]*2} for c in range(5)], "thumb": "One bolt", "title": "The bolt", "description": "A true story."}
             return {"ok": True, "wrong": []}
         r.answer = answer; r.draw = lambda x: {"say": x["say"], "src": [1], "show": {**shot(1)["show"], "moves": [{"part": "b", "at": .5, "by": [1, 0, 0]}], "bright": r.n}}; brain.ask = r.ask
-        filmbrain.write(i, told.append); m = meme.load(i)
+        plain = film.brand; film.brand = lambda: {**plain(), "film_look": "bright"}; filmbrain.write(i, told.append); film.brand = plain; m = meme.load(i)
+        ok("the look the owner chose is in every new film, and the Animator knows it", m.get("look") == "bright" and all('THE LOOK OF THIS FILM is "bright"' in p for p in r.draws) and filmbrain.looked({}) == "", (m.get("look"), len(r.draws)))
         ok("13: the first chapter is looked at and repaired before the others are drawn", len(r.draws) == 6 and "CHANGE THIS" in r.draws[1] and [len(c["shots"]) for c in m["chapters"]] == [6]*5 and len(r.looks) == 4 and all(max(o) <= 6 for o, _ in r.sheets), (len(r.draws), len(r.looks), r.sheets))
         ok("13: what was wrong in it is in the question for every other chapter", all("Do not repeat these faults" in p and "put it on the table Why: the scroll floats" in p for p in r.draws[2:]) and "Do not repeat" not in r.draws[0], [p[-300:] for p in r.draws[2:3]])
         n = len(r.looks); filmbrain.look(i, told.append); later = "".join(r.looks[n:]); ok("13: its pictures are not looked at a second time", "shot 1:" not in later and "shot 7:" in later and len(r.draws) == 6, later[:400])

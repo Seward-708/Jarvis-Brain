@@ -32,7 +32,7 @@
    "how it failed",
    "3D animation"
   ],
-  "look": "Navy background, brass and steel 3D drawings, blue for what is right, red for the mistake, cream words, real NASA photos.",
+  "film_look": "bright", "look": "A sheet of millimeter paper in daylight, brass and steel 3D drawings with real shadows, blue for what is right, red for the mistake, few big words, real NASA photos.",
   "idea": "A question a curious person would ask, with a small physical cause that can be drawn, a real turn, and primary sources.",
   "format": "film",
   "start": "2026-12-24",
@@ -92,7 +92,7 @@
    "history cartoon",
    "history explained"
   ],
-  "look": "Bold cartoon with thick black lines and flat colours. The same man in every picture: big nose, two front teeth, odd striped socks. His clothes change with the century. His white goose with a bell. Real maps.",
+  "film_look": "paper", "look": "Paper figures with thick black lines in a real place with real shadows. The same man in every picture: big nose, two front teeth, odd striped socks. His clothes change with the century. His white goose with a bell. Real maps.",
   "idea": "One real question from history whose answer surprises and can be acted on a stage: money, mud, weather, a stubborn king. The man tells it as if he was there. He lies only about himself, never about history. Good sources, no suffering as a joke, no living people.",
   "format": "film",
   "start": "2026-12-24",

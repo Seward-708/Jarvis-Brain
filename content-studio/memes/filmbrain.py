@@ -254,7 +254,7 @@ def write(i, say=print):
             was = "REPAIRED AFTER THE LAST CHECK. Read these as strictly as all others, but turn a repair back only when a source says so.\n"+json.dumps([{k: x.get(k) for k in ("say", "why", "better")} for x in v["wrong"] if isinstance(x, dict)][:30], ensure_ascii=False)+"\n"
         brain.write(f, script); draft.unlink(missing_ok=True)
     d = meme.WORK/i/"chapters"; done, pics = [], {k: {q: p[q] for q in ("url", "credit") if q in p} for k, p in (facts.get("pictures") or {}).items()}
-    whole = {"kind": "film", **({"quick": True} if QUICK else {}), **({"wish": m["wish"]} if m.get("wish") else {}), **idea, "title": str(script.get("title") or idea["title"])[:100], "description": script.get("description") or idea["description"], "sources": facts["sources"], "pictures": pics}
+    whole = {"kind": "film", **({"look": film.own_look()} if film.own_look() else {}), **({"quick": True} if QUICK else {}), **({"wish": m["wish"]} if m.get("wish") else {}), **idea, "title": str(script.get("title") or idea["title"])[:100], "description": script.get("description") or idea["description"], "sources": facts["sources"], "pictures": pics}
     habits = []
     for n, c in enumerate(script["chapters"], 1):
         g = d/f"{n}.json"; got = brain.read(g, {})
@@ -349,6 +349,14 @@ def around(m, some, most=6):
     return [{"say": L[n-1]["say"], "show": {k: v for k, v in L[n-1]["show"].items() if k not in ("moves", "acts", "rays", "labels", "dims", "camera")}} for n in near]
 
 
+def looked(m):
+    """What the Animator must know about the look of this film. The owner chose it, and the program gives it to every picture."""
+    v = m.get("look")
+    if not v: return ""
+    return f'THE LOOK OF THIS FILM is "{v}". The owner chose it, and every picture has it by itself: never write "look": "{v}", and think of this look when you choose places and things.\n'+(
+        "" if toon() or v == "macro" else 'One moment of the whole film may be inside the thing, very near at the place that matters (a gap, a crack, a scratch): give that scene "look": "macro". At most two scenes of a film, and only where one must feel how small it is. No other look.\n')
+
+
 class Misfit(RuntimeError):
     """The Animator found no picture that the program can draw. The words and everything else are fine."""
 
@@ -359,7 +367,7 @@ def draw_plan(whole, chapter, facts, before, say, wish="", old=None, near=(), dr
     ask = (f"You are the ANIMATOR of {'a funny cartoon' if toon() else 'a film with 3D drawings'}.\n{guide()}\nTHREE GOOD SHOTS OF ANOTHER FILM\n{example()}\nHOW THE THING WORKS\n{facts.get('how_it_works', '')}\nPICTURES THAT MAY BE USED\n{json.dumps(facts.get('pictures') or {}, ensure_ascii=False)}\n"
            f"PARTS ALREADY BUILT IN EARLIER CHAPTERS, use the same shapes and materials for the same things\n{json.dumps([p for c in before[-2:] for s in c['shots'] if s['show']['type'] == 'scene' for p in s['show']['parts']][:60], ensure_ascii=False)}\n"
            +("THE CHECKER SENT PICTURES OF THE FIRST CHAPTER BACK FOR THIS. Do not repeat these faults in any shot:\n- "+"\n- ".join(habits)+"\n" if habits else "")
-           +f"{frame(not before)}{wished(whole)}THE CHAPTER: {chapter['title']}\n{json.dumps(lines, ensure_ascii=False)}\n"+(f"THE SHOTS BEFORE AND AFTER, they stay as they are\n{json.dumps(near, ensure_ascii=False)}\nThe same thing looks the same in all shots: shape, material, size and clothes. What is hard to see gets a better camera, more light or less in front of it, not another color.\n" if near else "")+(f"THE SHOTS AS THEY ARE\n{json.dumps(old, ensure_ascii=False)}\nCHANGE THIS: {wish}\nChange only that. Everything else in these shots stays exactly as it is: the same kind of picture, place, people, things and moments.\n" if old else "")
+           +f"{frame(not before)}{looked(whole)}{wished(whole)}THE CHAPTER: {chapter['title']}\n{json.dumps(lines, ensure_ascii=False)}\n"+(f"THE SHOTS BEFORE AND AFTER, they stay as they are\n{json.dumps(near, ensure_ascii=False)}\nThe same thing looks the same in all shots: shape, material, size and clothes. What is hard to see gets a better camera, more light or less in front of it, not another color.\n" if near else "")+(f"THE SHOTS AS THEY ARE\n{json.dumps(old, ensure_ascii=False)}\nCHANGE THIS: {wish}\nChange only that. Everything else in these shots stays exactly as it is: the same kind of picture, place, people, things and moments.\n" if old else "")
            + 'Make one shot for each line, with exactly the same "say" and "src". Every thing the voice names must be visible at that moment, and everything important moves when its word is said. '
            f'Answer with only one JSON object: {{"title": {json.dumps(chapter["title"])}, "mood": "{chapter.get("mood", "calm")}", "shots": [...]}}')
     base = {k: v for k, v in whole.items() if k not in ("short", "thumb")}; every = range(1, len(lines)+1)      # these two count the shots of the whole film, and this may be a small part; whoever puts it in checks the whole film again

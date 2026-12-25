@@ -27,7 +27,7 @@ SHOT = {"say": "what the voice says, 5 to 48 words", "src": [1], "show": PICTURE
 
 A title can be **big**: {"text": "Killed a satellite", "big": true, "loud": "killed", "at": -0.5, "until": 2.4}. Two to five words over the picture in capital letters, for the first two seconds of a short: they say what the film is about, while the thing itself is already moving under them. The word in "loud" gets the colour of the mistake. They fill the upper quarter, so let the thing begin under it.
 
-**Looks.** "look" in the film (for all its scenes) or in one scene. Without it everything is drawn as always. The owner chooses the look: write one only when the order for the film names it, never by yourself. Never mix two looks in one film.
+**Looks.** "look" in the film (for all its scenes) or in one scene. Without it everything is drawn as always. The owner chooses the look of a channel, and the order for a film names it (THE LOOK OF THIS FILM): then the program gives it to every scene, and nobody writes it. Never mix two looks in one film. Only "macro" may stand beside another one, for one or two special moments inside the thing.
 - "strong": the deep blue room with better light: a brighter background, warm light from the left, shade in every corner. Good with "stars": true.
 - "bright": a sheet of millimeter paper in daylight, our own room. The thing throws its shadow on the paper behind it. "wall": 0.3 puts the paper closer to the thing (0.55 without it, 1.2 far away). With "floor" the sheet bends into a table. The camera stays in front of the sheet: at most 50 degrees to each side. Do not put white things alone before it.
 - "macro": inside the thing, for one or two shots: the camera is low and near and goes through the gap as through a landscape. What the camera looks at is sharp, the rest is soft, dust floats in warm light. Put small things (chips, curls, lamps) near and far, so that one feels the way. "focus": 0.5 is less blur, "dust": 0 takes the dust away, "grain": 2 makes the marks on large surfaces finer.
@@ -35,7 +35,7 @@ A title can be **big**: {"text": "Killed a satellite", "big": true, "loud": "kil
 
 **One shot, one idea, 3 to 12 seconds. Something must move because the voice says so. Never a still picture, never a drift over a photo without a reason.**
 
-**The owner approved this look and this voice (am_michael). Do not change them.** Text on a plain background feels like a slideshow: use list, graph, sizes, time, number and quote only when a thing cannot show it, never for more than 8 seconds, never two in a row. "Money, time and a closed room" is a growing coin, a clock and a door that shuts, not three lines of text.
+**The owner chose the look and the voice of the channel. Do not change them.** Text on a plain background feels like a slideshow: use list, graph, sizes, time, number and quote only when a thing cannot show it, never for more than 8 seconds, never two in a row. "Money, time and a closed room" is a growing coin, a clock and a door that shuts, not three lines of text.
 
 **CUE**: words that the voice says in this shot ("too flat"), so the picture moves exactly then. "too flat +0.5" is half a second later. A number is seconds after the shot begins. "for" is how long a movement takes.
 **tone**: right (blue, what should be), wrong (red, the mistake), ink (cream, neutral), gold, soft. Blue and red never mean anything else.

@@ -51,7 +51,9 @@ STAGE = {"place": "wall hills camp sea shore ice farm forest room palace city ve
 for k, v in {"place": "field", "who": "emu", "wear": "digger farmer", "arm": "aim", "hold": "rifle fork", "do": "ride",               # Australia in 1932, and other stories from 1900 to 1945
              "what": "wheat bush post fence gun truck train newspaper suitcase medal feather pond puff bang"}.items(): STAGE[k] += v.split()
 for k, v in {"what": "walnut nuts apple opensack wagon gate pistol", "hold": "sword pistol", "do": "dive", "prop_do": "roll"}.items(): STAGE[k] += v.split()      # a farmer's cart at the gate of an old city
-LOOKS = ("bright", "painted", "paper")      # stronger pictures of the same stage. Without a look every film stays as it was
+for k, v in {"place": "page", "wear": "bare blind north morion pensioner peg waiter shaved bald thief robber", "what": "helmet woodleg stache tray cafe wicket bat splash", "hold": "bat", "do": "peek", "prop_do": "fly turn gone"}.items(): STAGE[k] += v.split()      # who looks in from a side of the picture, and an empty page on which a place unfolds
+SIDES = ("left", "top", "right", "bottom")      # from where somebody can peek
+STAGE_LOOKS = ("bright", "painted", "paper")      # stronger pictures of the same stage. Without a look every film stays as it was
 
 
 class Broken(RuntimeError):
@@ -74,8 +76,8 @@ KINDS = {k: dict(x.split(":") for x in v.split()) for k, v in {
     "photo": "img:s then:s at:c until:c view:{seen} moves:[seen] marks:[ring] wipe:{wipe} blur:{blur}", "seen": "at:c for:n x:n y:n w:N turn:n", "ring": "at:c until:c x:n y:n r:N text:t dx:n dy:n tone:s", "wipe": "at:c for:N", "blur": "at:c for:N px:n",
     "share": "n:i whole:t big:t small:t cut:c lit:c cutFor:N skin:s", "sizes": "title:t items:[size]", "size": "name:t value:n label:t at:c for:N tone:s", "graph": "title:t x:{axis} y:{axis} lines:[curve]", "axis": "name:t range:2 ticks:l", "curve": "name:t pts:P2 at:c for:N dy:n tone:s",
     "time": "title:t from:n to:n events:[event]", "event": "when:n label:t text:t at:c until:c tone:s", "list": "title:t items:[item]", "item": "text:t at:c mark:c tone:s", "number": "value:n from:n decimals:n unit:t before:t text:t at:c for:N textAt:c tone:s", "quote": "text:s who:t", "stripes": "disks:[disk]", "disk": "name:t says:t bend:n bendAt:c at:c aside:c tone:s",
-    "stage": "place:s sky:s look:s cast:[one] props:[prop] acts:[act] bubbles:[bubble] labels:[label] camera:[seen]", "one": "id:s who:s x:n y:n n:i spread:n size:N wear:s face:s arm:s hold:s carry:s look:s color:s hair:s on:s", "prop": "id:s what:s x:n y:n size:N n:i rows:i turn:n text:t look:s on:s driver:s spread:n",
-    "act": "who:s at:c do:s to:n y:n size:N for:n face:s arm:s look:s hold:s carry:s over:n", "bubble": "who:s text:t at:c until:c",
+    "stage": "place:s sky:s look:s fold:{fold} cast:[one] props:[prop] acts:[act] bubbles:[bubble] labels:[label] camera:[seen]", "one": "id:s who:s x:n y:n n:i spread:n size:N wear:s face:s arm:s hold:s carry:s look:s color:s hair:s on:s", "prop": "id:s what:s x:n y:n size:N n:i rows:i turn:n text:t look:s on:s driver:s spread:n from:n until:c",
+    "act": "who:s at:c do:s to:n y:n size:N for:n face:s arm:s look:s hold:s carry:s over:n wear:s from:s along:n show:n up:n spin:n tilt:n", "fold": "at:c until:c", "bubble": "who:s text:t at:c until:c",
     "map": "view:{globe} moves:[globe] lines:[way] areas:[way] spots:[spot] walker:{walker}", "globe": "at:c for:N lon:n lat:n span:N", "way": "pts:P2 at:c until:c for:N tone:s kind:s", "spot": "lon:n lat:n text:t at:c until:c dx:n dy:n tone:s", "walker": "pts:P2 at:c for:N size:N wear:s face:s show:n"}.items()}
 MUST = {"size": "name value label", "item": "text", "globe_": "lon lat span", "axis": "name range", "walker": "pts at"}      # without these the picture says nothing
 
@@ -213,7 +215,7 @@ def check(m, facts=None):
 
 def check_(m, facts):
     bad = [f"no {k}" for k in ("caption", "title", "description", "logline") if not isinstance(m.get(k), str) or len(m[k].strip()) < 3]
-    if m.get("look") and m["look"] not in LOOKS: bad.append(f"look must be one of: {', '.join(LOOKS)}")
+    if m.get("look") and m["look"] not in [*LOOKS, *STAGE_LOOKS]: bad.append(f"look must be one of: {', '.join(dict.fromkeys([*LOOKS, *STAGE_LOOKS]))}")
     if "chapters" not in m: return bad                    # an idea that the owner chose; the script comes later
     if len(str(m.get("title"))) > 100: bad.append("the title is longer than 100 letters")
     ch = m.get("chapters")
@@ -225,7 +227,11 @@ def check_(m, facts):
     if not isinstance(src, list) or not src or any(not isinstance(s, dict) or not s.get("title") or not str(s.get("url", "")).startswith("https://") for s in src):
         return bad+["the film has no list of sources with links"]
     if m.get("open"): bad.append("facts still to check: "+"; ".join(map(str, m["open"]))[:300])
-    if m.get("look") is not None and m["look"] not in LOOKS: bad.append(f"look must be one of: {', '.join(LOOKS)}")
+    if m.get("look") is not None and m["look"] not in [*LOOKS, *STAGE_LOOKS]: bad.append(f"look must be one of: {', '.join(dict.fromkeys([*LOOKS, *STAGE_LOOKS]))}")
+    if m.get("look"):                                      # one film, one look. Only the look inside a thing may stand beside it, for a special moment
+        own = [(n, s["show"]) for n, (_, s) in enumerate(shots(m), 1) if isinstance(s.get("show"), dict) and s["show"].get("look")]; near = [n for n, q in own if q["look"] == "macro" and q.get("type") == "scene"]
+        bad += [f"shot {n}: this film has the look {m['look']}. Take \"look\": \"{q['look']}\" away"+("; only \"macro\" may stand beside it" if m["look"] in LOOKS and q.get("type") == "scene" else "") for n, q in own if q["look"] != m["look"] and n not in near]
+        if m["look"] != "macro" and len(near) > 2: bad += [f"shot {n}: macro is only for one or two special moments of a film, and shots {near[0]} and {near[1]} have it already. Take \"look\" away here" for n in near[2:]]
     if sum("slip" in s for _, s in shots(m)) > 1: bad.append("the picture may slip only once in a film, at the moment of the mistake")
     row, was = 0, ""
     for n, (_, s) in enumerate(shots(m), 1):
@@ -265,7 +271,7 @@ def check_shot(m, s, n_src):
     text = " ".join(flat(say))
     for x, k in each_cue([q, s.get("heads") or [], [{"at": s["slip"]}] if "slip" in s else []]):
         if isinstance(x[k], str) and f" {' '.join(flat(cue_words(x[k])[0]))} " not in f" {text} ": bad.append(f"it waits for the words '{x[k]}', but the voice never says them")
-    if q["type"] == "stage": bad += check_stage(q)
+    if q["type"] == "stage": bad += check_stage(q, m.get("look") or "")
     if q["type"] == "map": bad += check_map(q)
     if q["type"] == "scene":
         for k, v in (("sky", SKIES), ("look", LOOKS), ("ground", GROUNDS), ("far", FAR)):
@@ -380,10 +386,11 @@ def strange(m, off=False):
     return out
 
 
-def check_stage(q):
-    """Only what the cartoon can draw, so that no picture stays empty."""
-    bad, ids = [], {}
-    if q.get("look") and q["look"] not in LOOKS: bad.append(f"look must be one of: {', '.join(LOOKS)}")
+def check_stage(q, look=""):
+    """Only what the cartoon can draw, so that no picture stays empty. look: the look of the whole film."""
+    bad, ids, look = [], {}, q.get("look") or look
+    if q.get("fold") and (not isinstance(q["fold"], dict) or look not in ("painted", "paper")): bad.append('"fold" is {"at": 0, "until": CUE}, and only the looks painted and paper can do it')
+    if q.get("look") and q["look"] not in STAGE_LOOKS: bad.append(f"look must be one of: {', '.join(STAGE_LOOKS)}")
     for k in ("place", "sky"):
         if q.get(k, STAGE[k][0]) not in STAGE[k]: bad.append(f"{k} must be one of: {', '.join(STAGE[k])}")
     for kind, keys in (("cast", ("who", "wear", "face", "arm", "hold")), ("props", ("what",))):
@@ -399,12 +406,16 @@ def check_stage(q):
             if c.get("carry") and c["carry"] not in STAGE["what"]: bad.append(f"{c['id']} cannot carry {c['carry']}")
     for a in q.get("acts") or []:
         if a.get("who") not in ids or "at" not in a: bad.append(f"an act needs a known who and at: {json.dumps(a)[:90]}"); continue
-        if not set(a) & {"do", "face", "arm", "look", "hold", "carry"}: bad.append(f"an act changes something: {json.dumps(a)[:90]}")
+        if not set(a) & {"do", "face", "arm", "look", "hold", "carry", "wear", "sketch"}: bad.append(f"an act changes something: {json.dumps(a)[:90]}")
         do = STAGE["do" if ids[a["who"]] == "cast" else "prop_do"]
         if a.get("do") and a["do"] not in do: bad.append(f"{a['who']} cannot {a['do']}; it can: {', '.join(do)}")
+        if a.get("do") == "peek":
+            if look not in STAGE_LOOKS: bad.append(f"{a['who']}: only a film with a look can peek")
+            if a.get("from", "bottom") not in SIDES: bad.append(f"{a['who']}: from must be one of: {', '.join(SIDES)}")
+            if not 0 <= a.get("along", .5) <= 1 or not 0 <= a.get("show", 560) <= 1000: bad.append(f"{a['who']}: along goes from 0 to 1, and show from 0 (out of the picture) to 1000")
         if a.get("do") == "chase" and ids[a["who"]] == "cast" and next(c for c in q["cast"] if c.get("id") == a["who"]).get("who") != "goose": bad.append(f"{a['who']} cannot chase; only the goose does")
         if a.get("do") in ("walk", "run", "sneak", "ride", "move") and "to" not in a and "y" not in a: bad.append(f"{a['who']}: {a['do']} needs to")
-        for k in ("face", "arm"):
+        for k in ("face", "arm", "wear"):
             if a.get(k) and a[k] not in STAGE[k]: bad.append(f"{a['who']}: {k} must be one of: {', '.join(STAGE[k])}")
     for x in (q.get("labels") or []): bad += [] if (x.get("on") in ids if isinstance(x.get("on"), str) else isinstance(x.get("on"), list) and len(x["on"]) == 2) and x.get("text") and "at" in x else [f"a label needs on, text and at: {json.dumps(x)[:90]}"]
     for x in (q.get("bubbles") or []):
@@ -689,13 +700,13 @@ def timed(i, m, say, at):
         words = [[w, a+lead, b+lead] for w, a, b in v["words"]]
         dur = round((lead+v["dur"]+float(s.get("pause", .45))+(.9 if n == len(every)-1 else 0))*FPS)/FPS
         q, heads = copy.deepcopy(s["show"]), copy.deepcopy(s.get("heads") or [])
-        if m.get("look") and q["type"] == "scene": q.setdefault("look", m["look"])      # the look of the whole film. A scene can have its own
+        if m.get("look") in LOOKS and q["type"] == "scene": q.setdefault("look", m["look"])      # the look of the whole film. A scene can have its own
         for x, k in each_cue([q, heads]): x[k] = round(when(x[k], words, dur), 3)
         for k, d in FOR.items():
             for x in ([q[k]] if isinstance(q.get(k), dict) else q.get(k) or []): x.setdefault("for", 99 if x.get("swing") else d)      # a swing goes on to the end of the shot
         for x in heads: x.setdefault("at", .3)
         if q["type"] == "stage":
-            if m.get("look"): q.setdefault("look", m["look"])      # the look of the whole film
+            if m.get("look") in STAGE_LOOKS: q.setdefault("look", m["look"])      # the look of the whole film
             after_him(q)
             if n == len(every)-1: dur = max([dur]+[round((a["at"]+2.4)*FPS)/FPS for a in q.get("acts") or [] if a.get("do") == "flee"])      # the last joke may end: he is gone, the goose behind him, and the spear falls
         for x in [*(q.get("labels") or []), *(q.get("dims") or []), *heads]:        # words that nobody has the time to read stay longer: first to the end of the shot, then the shot waits for them
@@ -725,6 +736,11 @@ def paint(plan_):
 def brand():
     """The name, colours, voice and sign of the current channel. A film channel without a kit has no opening."""
     return next((k for k in brands.kits() if k["id"] == meme.CHANNEL), {})
+
+
+def own_look():
+    """The look the owner chose for every film of this channel, or "". Films from before keep the pictures they have."""
+    v = brand().get("film_look"); return v if v in (STAGE_LOOKS if brand().get("cartoon") else LOOKS) else ""
 
 
 OPEN = {"spring": (5.0, [(.1, "wind", 1.3), (1.75, "boing", 1), (2.35, "label", 1)]), "stone": (5.0, [(.05, "creak", 1.5), (1.6, "stone", 1), (2.3, "hit", 1), (2.56, "hit", 1)]),
@@ -1019,7 +1035,8 @@ def cues(plan_):
     out = []
     for k, sh in enumerate(plan_):
         q, t, add = sh["show"], sh["at"], lambda a, kind, d=.5: out.append([round(sh["at"]+a, 3), kind, d])
-        if k: add(0, "push")
+        if k and not q.get("calm"): add(0, "push")
+        if q.get("fold"): add(q["fold"].get("at", 0), "unfold", .5); add(q["fold"]["until"], "fold", .3) if q["fold"].get("until") else None
         if "slip" in sh: add(sh["slip"], "slip")
         if q.get("sign") in OPEN and q["type"] == "opening": [add(*x) for x in OPEN[q["sign"]][1]]
         elif q["type"] == "opening": add(.05, "closer", 1.25); add(1.3, "clack"); add(1.36, "almost", 3.4); add(3.0, "slip")      # the same moments as in kit.js
@@ -1031,6 +1048,12 @@ def cues(plan_):
             goose = {c["id"] for c in q["cast"] if c["who"] == "goose"}; things = {p["id"]: p for p in q.get("props") or []}
             for a in q.get("acts") or []:
                 do, long = a.get("do"), a.get("for")
+                if do == "peek":                                   # he pops in like paper, and is gone with a zip
+                    if a["at"] >= 0: before = [x.get("show", 560) for x in q["acts"] if x["who"] == a["who"] and x.get("do") == "peek" and x["at"] < a["at"]]; now = a.get("show", 560); add(a["at"], "zip" if now <= 1 else "paper" if not before or before[-1] <= 1 else "slide", .3) if not a.get("quiet") else None
+                    continue
+                if do in ("fly", "turn", "gone"):
+                    if do == "fly": what, d = things[a["who"]].get("what"), long or 1; add(a["at"], "whistle" if a.get("fall") else "swish", d); add(a["at"]+d, "clonk" if what == "helmet" else "plop" if what == "walnut" and a.get("fall") else "tap") if a.get("fall") else None
+                    continue
                 if a["who"] in things: add(a["at"]+(.42 if do == "drop" else 0), {"drop": "hit", "pop": "hit" if things[a["who"]].get("what") == "bang" else "pop", "move": "move", "fall": "clatter", "build": "stones", "rise": "ray", "shake": "clatter"}.get(do, "label"), long or {"build": 3, "move": 1.4}.get(do, .6))
                 elif do == "honk": add(a["at"], "honk", .35 if a.get("small") else .6)
                 elif do == "flee":
@@ -1451,7 +1474,7 @@ def ready():
 
 
 SPACE = {"title": "Space Stories", "about": "Animated true stories of space and engineering: one question, the small physical cause behind it, and the people who saw it or missed it. Long films with sources.",
-         "look": "Navy background, brass and steel 3D drawings, blue for what is right, red for the mistake, cream words, real NASA photos.",
+         "look": "A sheet of millimeter paper in daylight, brass and steel 3D drawings with real shadows, blue for what is right, red for the mistake, few big words, real NASA photos.",
          "idea": "A question a curious person would ask, with a small physical cause that can be drawn, a real turn, and primary sources.", "language": "English"}
 
 

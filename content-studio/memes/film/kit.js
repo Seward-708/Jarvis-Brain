@@ -670,7 +670,7 @@ async function frame(sh, t) {
     const c = box.copy ||= new OffscreenCanvas(W, H), u = t - sh.slip, x = Math.round(W / 2), dy = 17 * S * spring(u); c.getContext("2d").drawImage(cv, 0, 0);
     g.drawImage(c, x, 0, W - x, H, x, dy, W - x, H); flash(x, H / 2, TONE.wrong, 1.2 * Math.exp(-u * 4), H * .9); line(x, 0, x, H, TONE.wrong, 3, .35 + .65 * Math.exp(-u * 3)); for (const f of words) f();
   }
-  const k = Math.max(sh.first ? 0 : 1 - tw(t, 0, .27), sh.last ? 0 : clamp((t - d + .2) / .2) ** 2);      // the cut hides inside a short push
+  const k = sh.show.calm ? 0 : Math.max(sh.first ? 0 : 1 - tw(t, 0, .27), sh.last ? 0 : clamp((t - d + .2) / .2) ** 2);      // the cut hides inside a short push
   if (k > .01) { const c = box.copy ||= new OffscreenCanvas(W, H); c.getContext("2d").drawImage(cv, 0, 0); const z = 1 + (t > d / 2 ? .16 : .1) * k; g.filter = `blur(${14 * k * S}px) brightness(${1 + .25 * k})`; g.drawImage(c, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z); g.filter = "none"; }
   const toon = isToon(sh), say = (s, x, y, size, color, at, o, max) => { g.save(); g.translate(x, y); loud(s, size, color, at, o, max); g.restore(); };
   for (const h of sh.heads || []) if (h.big && toon) shout(h, t); else if (h.big) bigWords(h, t); else if (toon) say(h.text, tall ? W / 2 : 60 * S, tall ? H * .13 : 96 * S, tall ? 84 : 60, h.tone ? tone(h.tone) : "#fff8ea", tall ? "center" : "left", vis(t, h.at, h.until), W * (tall ? .88 : .8)); else text(h.text, tall ? W / 2 : 60 * S, tall ? H * .1 : 90 * S, { size: tall ? 54 : 46, color: tone(h.tone), o: vis(t, h.at, h.until), at: tall ? "center" : "left", back: tall || !!box.plates?.[sh.heads.indexOf(h)], max: W * (tall ? .88 : .8) });

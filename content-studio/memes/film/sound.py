@@ -106,6 +106,16 @@ for t, kind, d in P["cues"]:
     elif kind == "coins": [ping(t+d*j/30, 2100+38*j, .016, 22, .25) for j in range(30)]
     elif kind == "crash": [ping(t+.75*(j/26)**.6, 1500+900*rng.random(), .04*(1-j/34), 9+8*rng.random(), .6) for j in range(26)]; thud(t+.5, .4, 52); closer(t-.1, .55, .05)
     elif kind == "honk": honk(t, min(d, .6))
+    elif kind == "paper": x = np.arange(int(.12*SR))/SR; add(fx, t, np.sin(2*np.pi*np.cumsum(210+2600*x)/SR)*np.exp(-x*34)*np.minimum(1, x/.002), .2); add(fx, t, band(noise(.09), 900, 5200)*np.exp(-np.arange(int(.09*SR))/SR*42), .16)      # somebody pops out of a page
+    elif kind == "zip": x = np.linspace(0, 1, int(.17*SR)); add(fx, t, band(noise(.17), 900, 6500)*x**1.4*np.minimum(1, (1-x)/.12), .15); add(fx, t, np.sin(2*np.pi*np.cumsum(500+2600*x*x)/SR)*x*np.minimum(1, (1-x)/.1), .05)
+    elif kind == "slide": x = np.linspace(0, 1, int(.26*SR)); add(fx, t, band(noise(.26), 500, 2600)*np.sin(np.pi*x), .05)
+    elif kind == "whistle": x = np.arange(int(d*SR))/SR; add(fx, t, np.sin(2*np.pi*np.cumsum(1500*(.36**(x/d)))/SR)*np.minimum(1, np.minimum(x/.04, (d-x)/.03)), .05)
+    elif kind == "swish": whoosh(t, min(d, .7), .16, 500, 3600)
+    elif kind == "clonk": x = np.arange(int(1.1*SR))/SR; add(fx, t, sum(a*np.sin(2*np.pi*f*x)*np.exp(-x*q) for f, a, q in ((372, 1, 7), (811, .7, 8), (1290, .5, 10), (2140, .3, 14)))*np.minimum(1, x/.001), .2); [bong(t+q, 700, .05/(j+1)) for j, q in enumerate((.17, .28, .35, .4))]; thud(t, .16, 90)
+    elif kind == "plop": x = np.arange(int(.2*SR))/SR; add(fx, t, np.sin(2*np.pi*np.cumsum(260+1500*np.clip(x-.03, 0, 1))/SR)*np.exp(-x*20)*np.minimum(1, x/.003), .34); add(fx, t, band(noise(.22), 500, 3000)*np.exp(-np.arange(int(.22*SR))/SR*22), .08)
+    elif kind == "tap": bong(t, 640, .16)
+    elif kind == "unfold": x = np.linspace(0, 1, int(.42*SR)); add(fx, t, band(noise(.42), 250, 3400)*x**.7*(1-x)**.6, .13); [tick(t+.05*j, .05) for j in range(6)]; thud(t+.3, .12, 120)
+    elif kind == "fold": x = np.linspace(0, 1, int(.2*SR)); add(fx, t, band(noise(.2), 300, 3800)*x**2, .16); thud(t+.19, .2, 110); tick(t+.19, .16)
     elif kind == "feet": [thud(t+.24*j, .05, 95) or tick(t+.24*j, .035) for j in range(max(1, int(d/.24)))]
     elif kind == "bongo": [bong(t+.072*j, (330, 250, 390, 290)[j % 4]*(1+.03*j)) for j in range(max(4, int(d/.072)))]
     elif kind == "spring": x = np.arange(int(.4*SR))/SR; add(fx, t, np.sin(2*np.pi*np.cumsum(240*(4**(x/.4)))/SR)*np.exp(-x*6)*np.minimum(1, x/.004), .12)
