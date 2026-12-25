@@ -191,7 +191,7 @@ function storyPage(x, v) {                                   // x: the story. v:
   return out;
 }
 const day = t => new Date(t).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-const planText = v => { const bad = Object.entries(v.plan.sites).filter(([, s]) => s.state === "error"); return bad.length ? `${bad.map(([k]) => LABEL[k]).join(" and ")} refused it. Open it.` : new Date(v.plan.at) > new Date() ? `Goes out ${day(v.plan.at)}.` : "Going out now."; };
+const planText = v => { const bad = Object.entries(v.plan.sites).filter(([, s]) => s.state === "error"); return bad.length ? `${bad.map(([k]) => LABEL[k]).join(" and ")} refused it. Open it.` : new Date(v.plan.at) > new Date() ? `Goes out ${day(v.plan.at)}.` : Object.values(v.plan.sites).some(s => s.state === "new") ? "Its time passed. When the team is on, it goes out at the next free time." : "Going out now."; };
 const WORD = { new: "Waiting to be sent", sending: "Being sent", planned: "Planned", out: "Out", error: "Refused" };
 const LABEL = { youtube: "YouTube", tiktok: "TikTok" };
 const uploadActs = v => v.plan.at ? [el("dl", { className: "facts sites" }, el("div", {}, el("dt", {}, "When"), el("dd", {}, day(v.plan.at))), Object.entries(v.plan.sites).map(([k, s]) => el("div", {}, el("dt", {}, LABEL[k]), el("dd", {}, WORD[s.state] || s.state, s.why ? ". " + s.why : "", s.link && el("span", { className: "address" }, s.link))))),

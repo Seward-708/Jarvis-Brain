@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests the film maker in a temporary copy: a stand-in voice and a stand-in Claude, real drawing when a browser is here. No network."""
-import copy, json, math, os, re, shutil, subprocess, sys, tempfile
+import array, copy, json, math, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(tempfile.mkdtemp(prefix="filmtest_")); S = T/"studio/memes"
 shutil.copytree(Path(__file__).resolve().parent, S, ignore=shutil.ignore_patterns("work", "ready-to-post", "config.local.json", "results.csv", "__pycache__", ".hear", ".app-venv", ".film", ".ownvoice"))
@@ -408,6 +408,14 @@ for x in q["lines"]:
             return out
         s, duck, air, land, end = top([{"who": "me", "at": 1, "do": "jump"}], (.6, 1.05, 1.2, 1.42, 2.4)); ok("he ducks, flies, lands on bent knees and stands again", duck-s > .02 and s-air > .03 and land-s > .02 and abs(end-s) < .01, (s, duck, air, land, end))
         a, b, c = top([{"who": "me", "at": 1, "do": "flee"}], (.6, 3.0, 4.9), hold="spear"); ok("the spear stands there alone, and falls when he is gone", abs(a-b) < .02 and c > .75, (a, b, c))
+        # the goose is a real one: three free recordings, or the honk the owner chose
+        G_, about = film.KIT/"cartoon", (film.KIT/"cartoon/GOOSE.md").read_text(); real_kit = film.KIT; film.KIT = T/"kit"; (T/"kit/cartoon").mkdir(parents=True); [(T/f"kit/cartoon/{f}.wav").write_bytes(b"x") for f in ("goose1", "goose2")]; free = [Path(f).name for f in film.geese()]
+        (T/"kit/cartoon/honk.wav").write_bytes(b"x"); own = [Path(f).name for f in film.geese()]; film.KIT = real_kit; ok("the goose is a recording: the owner's own honk first, else the free ones", (free, own) == (["goose1.wav", "goose2.wav"], ["honk.wav"]), (free, own))
+        kit_ = sorted(G_.glob("goose*.wav")); ok("the free recordings are there, small, and it is written where they are from and that everybody may use them", len(kit_) == 3 and all(f.stat().st_size < 100000 for f in kit_) and "freesound.org/s/389607" in about and "publicdomain/zero/1.0" in about, kit_)
+        (T/"g.json").write_text(json.dumps({"dur": 6, "cartoon": True, "seed": 5, "lines": [], "cues": [[1.0, "honk", .6], [3.0, "honk", .6], [5.0, "honk", .35]], "moods": [[0, "bright"]], "hush": [[0, 6]], "honk": [str(f) for f in kit_]})); r = subprocess.run([str(film.py()), str(film.KIT/"sound.py"), str(T/"g.json"), str(T/"g.wav")], capture_output=True, text=True)
+        x = array.array("h", subprocess.run(["ffmpeg", "-v", "error", "-i", str(T/"g.wav"), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], capture_output=True).stdout); loud = lambda a, b: (sum(v*v for v in x[int(a*8000):int(b*8000)])/max(1, int((b-a)*8000)))**.5
+        ok("the loud part of a honk comes when the beak opens, a quiet start before it", r.returncode == 0 and all(loud(t+.05, t+.2) > 2*loud(t-.22, t-.05) > 2*loud(t-.9, t-.5) for t in (1, 3, 5)), (r.stderr[-300:], [[round(loud(t+a, t+b)) for a, b in ((-.9, -.5), (-.22, -.05), (.05, .2))] for t in (1, 3, 5)]))
+        ok("the second honk is not the first one again", sum(abs(x[8000+k]-x[24000+k]) for k in range(1600)) > .5*sum(abs(x[8000+k]) for k in range(1600)))
         (meme.QUEUE/"bolt.json").write_text(json.dumps(F)); film.make("bolt", quiet); d = meme.WORK/"bolt"
         ok("makes film, short, thumbnail, texts and subtitles", all((d/f).stat().st_size > 60 for f in ("final.mp4", "short.mp4", "thumbnail.jpg", "description.txt", "subtitles.srt")) and meme.technical("bolt") == [], meme.technical("bolt"))
         t = meme.probe(d/"short.mp4"); ok("the short is upright", (t["w"], t["h"]) == (1080, 1920), t)
@@ -415,6 +423,18 @@ for x in q["lines"]:
         ok("a wrong name in the yes is refused", fails(meme.approve, "bolt", "approve other"))
         meme.approve("bolt", "approve bolt"); meme.pack("bolt"); names = {f.name for f in (meme.READY/"bolt").iterdir()}
         ok("after the yes everything for the upload is in one folder", {"bolt.mp4", "bolt-short.mp4", "thumbnail.jpg", "subtitles.srt", "text-to-paste.txt"} <= names, names)
+        # a video of one minute is drawn upright only. The owner must be able to say yes to it, and to an older one that is still wide
+        tall, wide = T/"tall.mp4", T/"wide.mp4"; shutil.copy(d/"short.mp4", tall); shutil.copy(d/"final.mp4", wide)
+        real = {k: getattr(film, k) for k in ("render", "pictures", "heard", "faults", "stills")}; drawn = []
+        def stand_in(i, p, size, out, say=print): drawn.append(size); shutil.copy(tall if size == film.TALL else wide, out); return {"voice_over_bed": 20, "pieces": set()}
+        film.render, film.pictures, film.heard, film.faults = stand_in, lambda *a: None, lambda *a: [], lambda *a: []; film.stills = lambda i, todo, *a, **k: [shutil.copy(d/"thumbnail.jpg", o) for _, _, o in todo] and []
+        try:
+            Q = {**F, "quick": True}; (meme.QUEUE/"minute.json").write_text(json.dumps(Q)); shutil.copytree(d, meme.WORK/"minute", ignore=shutil.ignore_patterns("approval.json", "final.mp4", "short.mp4", "print.json")); film.make("minute", quiet)
+            z = meme.probe(meme.WORK/"minute/final.mp4"); a = (drawn == [film.TALL], (z["w"], z["h"]), meme.technical("minute")); meme.approve("minute", "approve minute"); meme.pack("minute")
+            ok("a one minute video is drawn upright once, and the owner can say yes to it", a == (True, (1080, 1920), []) and meme.approved("minute") and {"minute.mp4", "minute-short.mp4"} <= {f.name for f in (meme.READY/"minute").iterdir()}, a)
+            shutil.copy(wide, meme.WORK/"minute/final.mp4"); n = meme.WORK/"minute/pick.json"; n.write_text(json.dumps({**json.loads(n.read_text()), "sizes": {f: (meme.WORK/"minute"/f).stat().st_size for f in ("final.mp4", "short.mp4")}})); ok("a one minute video from before the update, still wide, can get its yes too", meme.technical("minute") == [], meme.technical("minute"))
+            shutil.copy(tall, meme.WORK/"bolt/final.mp4"); x = meme.technical("bolt"); shutil.copy(wide, meme.WORK/"bolt/final.mp4"); ok("a long film that came out upright is still refused", any("wrong size 1080x1920" in y for y in x) and meme.technical("bolt") == [], x)
+        finally: [setattr(film, k, v) for k, v in real.items()]
         m = meme.load("bolt"); m["chapters"][0]["shots"][0]["say"] = "One big bolt was loose"; (meme.QUEUE/"bolt.json").write_text(json.dumps(m))
         ok("a changed script needs a new film and a new yes", not film.fresh("bolt") and not meme.approved("bolt"))
 finally:

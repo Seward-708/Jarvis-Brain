@@ -317,6 +317,10 @@ def send(i, say):
         p["sites"].pop("youtube")
         if not p["sites"]: (meme.WORK/i/"publish.json").unlink(missing_ok=True); return
         save(i, p)
+    for site in [k for k, s in p["sites"].items() if s["state"] == "new" and k in meme.posted(i)]:      # the owner has uploaded it there himself
+        p["sites"].pop(site)
+        if not p["sites"]: (meme.WORK/i/"publish.json").unlink(missing_ok=True); return
+        save(i, p)
     if not any(s["state"] in ("new", "sending") or s["state"] == "planned" and when(at_buffer(s, p)) > now() for s in p["sites"].values()):
         return
     if meme.fingerprint(i) != p["print"] or not meme.approved(i): return gone(i, p, say)
@@ -349,6 +353,7 @@ def send(i, say):
                 asset = p.setdefault("assets", {}).get(org) or upload(i, org)
                 if org not in p["assets"]: p["assets"][org] = asset; p["sent_up"] = time.time()
                 if not meme.approved(i) or meme.fingerprint(i) != p["print"]: return gone(i, p, say)      # the upload took minutes, or the other place did: the yes must still count at this very moment
+                if site in meme.posted(i): save(i, p); continue      # marked as uploaded by hand in these minutes: the next round takes this place out of the plan
                 if when(p["at"]) < now()+datetime.timedelta(minutes=1):       # the upload was slow, or the other place already has it
                     s["at"] = next_time() if when(p["at"]) < now()-datetime.timedelta(hours=1) else (now()+datetime.timedelta(minutes=3)).isoformat()      # after a long wait it never goes out at some odd hour
                 s.update(state="sending", tried=time.time()); save(i, p)      # written before the request: a crash can never lead to a second post
@@ -462,6 +467,27 @@ def stop_one(i, p, site, s, orgs, left):
                 raise ValueError(f"Buffer did not stop it: {r.get('message')}")
         s.update(state="stopped", post=None); s.pop("why", None)
         save(i, p)
+
+
+def by_hand(i, site):
+    """The owner uploaded it there himself. This place leaves the plan, and what Buffer has for it is deleted there; the other places go on."""
+    for k in range(20):
+        try: hold = alone(False); hold.__enter__(); break
+        except BlockingIOError:
+            if k == 19: raise ValueError("The team is uploading a video right now. Mark it again in a few minutes.") from None
+            time.sleep(.5)
+    try:
+        if meme.torn(meme.WORK/i/"publish.json"): raise ValueError(meme.lost(i))
+        p = plan(i); s = p.get("sites", {}).get(site)
+        if not s or s["state"] == "out": return
+        left = []
+        try: stop_one(i, p, site, s, {a["id"]: a["org"] for a in brain.read(ACCOUNTS, [])}, left)
+        except (ValueError, OSError, KeyError, TypeError) as e: raise ValueError(f"It is still planned on {LABEL[site]}, and I could not take it back. {e if isinstance(e, ValueError) else ''} Delete it in Buffer, or it goes out there a second time. Then mark it again.".replace("  ", " ")) from e
+        if left: return                                    # Buffer has just sent it: it is online there anyway
+        p["sites"].pop(site)
+        if p["sites"]: save(i, p)
+        else: (meme.WORK/i/"publish.json").unlink(missing_ok=True)
+    finally: hold.__exit__(None, None, None)
 
 
 def again(i):

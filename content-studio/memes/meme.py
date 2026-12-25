@@ -382,7 +382,8 @@ def damaged(i):
 
 
 def bad_film(i, p):
-    bad = [] if (p["w"], p["h"]) == (1920, 1080) else [f"wrong size {p['w']}x{p['h']}"]
+    good = [(1920, 1080)]+[(1080, 1920)]*(load(i).get("quick") is True)      # a video of one minute is only seen upright. The ones from before are wide, with their short beside them
+    bad = [] if (p["w"], p["h"]) in good else [f"wrong size {p['w']}x{p['h']}"]
     if not p["audio"]:
         bad.append("no sound track")
     need = ["plan.json"]+(["short.mp4"] if load(i).get("short") else [])+(["thumbnail.jpg"] if load(i).get("thumb") else [])
@@ -512,6 +513,19 @@ def places(i):
     m = read(QUEUE/f"{i}.json")
     if m.get("kind") != "film" or m.get("quick") is True: return SITES
     return SITES if read(channel_dir(CHANNEL)/"channel.json").get("format") == "short" else ("film", *SITES)
+
+
+def by_hand(i, site):
+    """The owner uploaded it there and says so. The program must not send it there a second time, so what it still has planned for this place is taken back first."""
+    ids([i])
+    if not (READY/i).exists(): die(f"{i} is not approved and packed")
+    import publisher, youtube
+    publisher.use(CHANNEL)                    # started as a program, this file is there twice: the other one gets the same channel
+    try:
+        if site != "tiktok" and youtube.plan(youtube.short(i) if site == "youtube" else i).get("state") in ("new", "sending", "up"): raise ValueError("The app uploads it to YouTube by itself. Press Stop the upload first, then mark it as online.")
+        publisher.by_hand(i, site)
+    except ValueError as e: die(str(e))
+    mark_posted(i, site)
 
 
 def mark_posted(i, site):
@@ -656,7 +670,7 @@ def main():
     elif o.cmd == "report": report(o.id)
     elif o.cmd == "approve": approve(o.id, o.words)
     elif o.cmd == "pack": pack(o.id)
-    elif o.cmd == "posted": mark_posted(o.id, o.site)
+    elif o.cmd == "posted": by_hand(o.id, o.site)
     elif o.cmd == "log": log(o.id, o.site, o.views, o.watched)
     elif o.cmd == "results": results()
     elif o.cmd == "status":
