@@ -40,6 +40,7 @@ Researcher, Writer, Judge, Maker, Checker, **your yes to the finished video**, U
 - "Only at night" is a choice in Settings. The same without the app: `company.py on`, `off`, `status`.
 - Two channels are worked on at the same time: one film is written and checked while the Mac draws the other. The Mac draws one at a time.
 - When the Claude plan is used up, or there is no internet, everything waits and goes on by itself as soon as it works again. No video and no question is lost.
+- The team always works at the effort "high", whatever you have set for your own chats, and never with "ultracode". `"effort": "medium"` in `config.local.json` makes it lighter.
 - It replaces the night job below.
 
 ## Uploads

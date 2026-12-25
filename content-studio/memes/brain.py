@@ -118,7 +118,7 @@ def refused(out, err):
 
 def answers():
     """Does Claude answer at all? A tiny question. It is asked only after a large one got no answer in time."""
-    try: r = subprocess.run([shutil.which(meme.path({"reviewer": "claude", **meme.config()}["reviewer"])), "-p", 'Answer with only this: {"ok": true}', "--no-session-persistence", "--strict-mcp-config", "--tools", ""], cwd=meme.WORK, capture_output=True, text=True, timeout=90, stdin=subprocess.DEVNULL)
+    try: r = subprocess.run([shutil.which(meme.path({"reviewer": "claude", **meme.config()}["reviewer"])), "-p", 'Answer with only this: {"ok": true}', "--no-session-persistence", "--strict-mcp-config", "--tools", ""], cwd=meme.WORK, capture_output=True, text=True, timeout=90, stdin=subprocess.DEVNULL, env=calm())
     except (OSError, TypeError, subprocess.SubprocessError): return False
     return not r.returncode and bool(r.stdout.strip()) and not REFUSAL.match(r.stdout)
 
@@ -172,6 +172,11 @@ def ask(prompt, tools="", timeout=600, cwd=None, many=False):
     raise RuntimeError("Claude gave no usable answer")
 
 
+def calm():
+    """The team always thinks at "high" ("effort" in config.local.json: "medium" or "high"), never more and never with a crowd of helpers, whatever the owner has set for their own chats: the Claude plan has to last for every channel."""
+    e = meme.config().get("effort"); return {**os.environ, "CLAUDE_CODE_EFFORT_LEVEL": e if e in ("medium", "high") else "high", "CLAUDE_CODE_DISABLE_WORKFLOWS": "1"}
+
+
 def once(prompt, tools, timeout, cwd):
     name = {"reviewer": "claude", **meme.config()}["reviewer"]
     exe = shutil.which(meme.path(name)) if name else None
@@ -181,7 +186,7 @@ def once(prompt, tools, timeout, cwd):
     began, long = time.time(), len(prompt.encode()) > 100000                       # Linux takes at most 128 KB in one argument, so a very long question goes in like typed text
     try:
         r = subprocess.run([exe, "-p", *([] if long else [prompt]), "--no-session-persistence", "--strict-mcp-config", *(["--allowedTools", tools] if tools else []), "--tools", tools],
-                           cwd=cwd or meme.WORK, capture_output=True, text=True, timeout=timeout, **({"input": prompt} if long else {"stdin": subprocess.DEVNULL}))
+                           cwd=cwd or meme.WORK, capture_output=True, text=True, timeout=timeout, env=calm(), **({"input": prompt} if long else {"stdin": subprocess.DEVNULL}))
     except subprocess.TimeoutExpired: raise silent(late(prompt, "Claude took too long to answer", began)) from None
     if r.returncode in (-1, -2, -15, 129, 130, 143): raise silent(Away("Claude was stopped in the middle of its answer"))      # the Mac shuts down, or somebody ended it: that says nothing about the question
     if r.returncode < 0 or r.returncode == 137: raise silent(late(prompt, "Claude was stopped in the middle of its answer", began))      # no memory left

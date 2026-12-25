@@ -13,7 +13,7 @@ def tool(name, body):
 tool("ltx", '''a=sys.argv; g=lambda k:a[a.index(k)+1]
 if os.path.exists(T+"/broken"): sys.exit(1)
 subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i","testsrc2=s=704x1280:r=24:d=3","-f","lavfi","-i","sine=d=3","-shortest","-pix_fmt","yuv420p","-preset","ultrafast",g("-o")],check=True)''')
-tool("claude", '''open(T+"/claude.json","a").write(json.dumps(sys.argv)+"\\n")
+tool("claude", '''open(T+"/claude.json","a").write(json.dumps(sys.argv)+"\\n"); open(T+"/level","a").write(os.environ.get("CLAUDE_CODE_EFFORT_LEVEL","")+" "+os.environ.get("CLAUDE_CODE_DISABLE_WORKFLOWS","")+"\\n")
 p=sys.argv[2]
 if os.path.exists(T+"/claude_fails"): sys.exit("usage limit reached")
 if "It shows 12 moments" in p:
@@ -45,6 +45,7 @@ h = (S/"work/morning.html").read_text(); ok("morning page shows the video", "<vi
 calls = [json.loads(x) for x in (T/"claude.json").read_text().splitlines()]
 look = [a for a in calls if "It shows 12" in a[2]]; think = [a for a in calls if "8 COMPLETE" in a[2]]
 ok("the checker can only read, the writer has no tools", look and all(a[-1] == "Read" for a in look) and think and all(a[-1] == "" for a in think) and not any("--dangerously-skip-permissions" in a for a in calls))
+ok("the team thinks at high, never with a crowd of helpers, whatever the owner has set for their own chats", set((T/"level").read_text().splitlines()) == {"high 1"}, (T/"level").read_text()[:200])
 ok("nothing approved or packed", n("work/*/approval.json") == 0 and not (S/"ready-to-post").exists())
 I = S/"work/ideas.json"; x = json.loads(I.read_text()); ok("no stories left: five full ones are proposed", len(x) == 5 and all(len(i["scenes"]) == 4 and i["judge"]["average"] == 8 for i in x))
 k = len(think); go("run"); ok("does not write more while the owner has not answered", sum("8 COMPLETE" in l for l in (T/"claude.json").read_text().splitlines()) == k)
