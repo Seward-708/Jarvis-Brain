@@ -212,6 +212,7 @@ def check(m, facts=None):
 
 def check_(m, facts):
     bad = [f"no {k}" for k in ("caption", "title", "description", "logline") if not isinstance(m.get(k), str) or len(m[k].strip()) < 3]
+    if m.get("look") and m["look"] not in LOOKS: bad.append(f"look must be one of: {', '.join(LOOKS)}")
     if "chapters" not in m: return bad                    # an idea that the owner chose; the script comes later
     if len(str(m.get("title"))) > 100: bad.append("the title is longer than 100 letters")
     ch = m.get("chapters")
