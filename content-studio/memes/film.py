@@ -55,7 +55,7 @@ STAGE = {"place": "wall hills camp sea shore ice farm forest room palace city ve
 for k, v in {"place": "field", "who": "emu", "wear": "digger farmer", "arm": "aim", "hold": "rifle fork", "do": "ride",               # Australia in 1932, and other stories from 1900 to 1945
              "what": "wheat bush post fence gun truck train newspaper suitcase medal feather pond puff bang"}.items(): STAGE[k] += v.split()
 for k, v in {"what": "walnut ball nuts apple opensack wagon gate pistol", "hold": "sword pistol", "do": "dive", "prop_do": "roll"}.items(): STAGE[k] += v.split()      # a farmer's cart at the gate of an old city
-for k, v in {"place": "page cricket paris", "wear": "bare blind north morion pensioner peg waiter shaved bald thief robber", "what": "helmet woodleg stache tray cafe wicket bat splash frame", "hold": "bat", "do": "peek", "prop_do": "fly turn gone"}.items(): STAGE[k] += v.split()      # who looks in from a side of the picture, and an empty page on which a place unfolds
+for k, v in {"place": "page cricket paris", "wear": "bare blind north morion pensioner peg nopeg onearm waiter shaved bald thief robber", "what": "helmet planks woodleg stache tray cafe wicket bat splash frame", "hold": "bat", "do": "peek", "prop_do": "fly turn gone"}.items(): STAGE[k] += v.split()      # who looks in from a side of the picture, and an empty page on which a place unfolds
 ONE = {"sky": SKIES, "look": LOOKS, "ground": GROUNDS, "far": FAR}      # a scene has one of these words
 PEEKS = ("left", "top", "right", "bottom")      # from where somebody can look in
 STAGE_LOOKS = ("bright", "painted", "paper")      # stronger pictures of the same stage. Without a look every film stays as it was
@@ -475,6 +475,7 @@ def check_stage(q, look=""):
             if "on" in c and (ids.get(c["on"]) != "props" and not (c.get("what") in ("bang", "puff") and c["on"] in ids) and c["on"] not in [p.get("id") for p in q.get("props") or [] if kind == "cast"] or c["on"] == c.get("id")): bad.append(f"{c.get('id')}: on needs the id of a thing that comes before it in props, such as the truck, the train or a table")
             if c.get("driver") and (c["driver"] not in STAGE["wear"] or c.get("what") != "truck"): bad.append(f"{c.get('id')}: only a truck has a driver, and he wears one of: {', '.join(STAGE['wear'])}")
             if c.get("carry") and c["carry"] not in STAGE["what"]: bad.append(f"{c['id']} cannot carry {c['carry']}")
+            if c.get("wear") == "onearm" and c.get("hold") and c.get("carry"): bad.append(f"{c['id']} has one arm: give him hold or carry, not both")
     for a in q.get("acts") or []:
         if a.get("who") not in ids or "at" not in a: bad.append(f"an act needs a known who and at: {json.dumps(a)[:90]}"); continue
         if not set(a) & {"do", "face", "arm", "look", "hold", "carry", "wear", "sketch"}: bad.append(f"an act changes something: {json.dumps(a)[:90]}")

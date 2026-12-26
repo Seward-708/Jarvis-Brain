@@ -1,0 +1,1630 @@
+{
+ "kind": "film",
+ "quick": true,
+ "caption": "His own wooden leg got him out",
+ "title": "His Own Wooden Leg Got Him Out",
+ "look": "paper",
+ "thumb": {
+  "shot": 1,
+  "words": "His own leg?!",
+  "tone": "wrong"
+ },
+ "description": "In 1796, Greenwich pensioners with one leg played cricket in London against men with one arm. The scores come from books of the 19th century. The story of the thrown wooden leg was told in The Strand Magazine in 1903, more than a hundred years after the match, so the film says \"they say\". The team with one leg won by 103 runs. Bertram Bold is made up. The rest is true.",
+ "logline": "Old sailors with one leg play cricket against men with one arm, and one of them loses his leg.",
+ "question": "How can a man be out because of his own leg?",
+ "cause": "The other team threw his wooden leg at the sticks, and it counted.",
+ "turn": "The team with one leg still won.",
+ "sources": [],
+ "pictures": {},
+ "chapters": [
+  {
+   "title": "His own leg",
+   "mood": "bright",
+   "shots": [
+    {
+     "say": "This man is racing his own leg. And the leg is winning.",
+     "src": [
+      1
+     ],
+     "wait": 0,
+     "pause": 0.25,
+     "heads": [
+      {
+       "text": "His own leg?!",
+       "at": 0,
+       "until": 2.3,
+       "big": true
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": 0.52,
+        "y": -0.03,
+        "size": 1.12,
+        "face": "scream",
+        "arm": "up",
+        "look": "right"
+       },
+       {
+        "id": "p",
+        "who": "man",
+        "wear": "nopeg",
+        "beard": false,
+        "x": 0.1,
+        "y": 0.09,
+        "size": 0.75,
+        "face": "angry",
+        "hold": "bat",
+        "look": "right"
+       }
+      ],
+      "props": [
+       {
+        "id": "leg",
+        "what": "woodleg",
+        "x": 0.0,
+        "y": 0.06,
+        "size": 1.7,
+        "near": true
+       },
+       {
+        "id": "k",
+        "what": "wicket",
+        "x": 0.93,
+        "size": 1.3,
+        "y": 0.04
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": -0.5,
+        "do": "run",
+        "to": 0.66,
+        "for": 3.6
+       },
+       {
+        "who": "p",
+        "at": -0.5,
+        "do": "run",
+        "to": 0.3,
+        "for": 3.2
+       },
+       {
+        "who": "leg",
+        "at": -0.5,
+        "do": "fly",
+        "to": 0.36,
+        "y": 0.06,
+        "up": 0.04,
+        "spin": 900,
+        "for": 3.2
+       },
+       {
+        "who": "leg",
+        "at": "winning -0.60",
+        "do": "fly",
+        "to": 1.3,
+        "y": 0.06,
+        "up": 0.05,
+        "spin": 520,
+        "for": 1.3
+       },
+       {
+        "who": "me",
+        "at": "winning -0.55",
+        "do": "run",
+        "to": 1.05,
+        "for": 1.2
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "turn": -4
+       }
+      ]
+     }
+    },
+    {
+     "say": "In London in 1796, men with one leg played cricket against men with one arm. I had two of everything. I was the worst.",
+     "src": [
+      1
+     ],
+     "wait": 0.2,
+     "pause": 0.65,
+     "heads": [
+      {
+       "text": "London, 1796",
+       "at": 0.2,
+       "until": "one arm"
+      },
+      {
+       "text": "Catches: none",
+       "stamp": true,
+       "at": "worst",
+       "until": "worst +1.0",
+       "x": 0.5,
+       "y": 0.13
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": -0.45,
+        "size": 1.2,
+        "face": "proud",
+        "arm": "rest"
+       },
+       {
+        "id": "p",
+        "who": "man",
+        "wear": "peg",
+        "beard": false,
+        "x": -0.3,
+        "size": 1.1,
+        "face": "happy",
+        "arm": "up",
+        "hold": "bat",
+        "look": "right"
+       },
+       {
+        "id": "o",
+        "who": "man",
+        "wear": "onearm",
+        "x": 1.3,
+        "size": 1.1,
+        "face": "angry",
+        "look": "left",
+        "carry": "ball"
+       },
+       {
+        "id": "p2",
+        "who": "man",
+        "wear": "peg",
+        "beard": true,
+        "x": -0.3,
+        "y": 0.1,
+        "size": 0.68,
+        "face": "happy",
+        "arm": "up",
+        "look": "right"
+       },
+       {
+        "id": "o2",
+        "who": "man",
+        "wear": "onearm",
+        "beard": false,
+        "x": 1.3,
+        "y": 0.1,
+        "size": 0.68,
+        "face": "proud",
+        "arm": "up",
+        "look": "left"
+       }
+      ],
+      "props": [
+       {
+        "id": "b",
+        "what": "ball",
+        "x": 0.73,
+        "y": 0.33,
+        "size": 1.5,
+        "near": true,
+        "from": "one arm +0.35",
+        "until": "two of +0.30"
+       },
+       {
+        "id": "b2",
+        "what": "ball",
+        "x": 0.5,
+        "y": 1.2,
+        "size": 1.7,
+        "near": true,
+        "from": "everything -0.05"
+       },
+       {
+        "id": "b0",
+        "what": "ball",
+        "x": 1.15,
+        "y": 0.5,
+        "size": 1.5,
+        "near": true,
+        "from": "played -0.05",
+        "until": "against +0.55"
+       }
+      ],
+      "acts": [
+       {
+        "who": "p2",
+        "at": "in 1796",
+        "do": "walk",
+        "to": 0.42,
+        "for": 0.9
+       },
+       {
+        "who": "o2",
+        "at": "against -0.10",
+        "do": "walk",
+        "to": 0.55,
+        "for": 0.9
+       },
+       {
+        "who": "p",
+        "at": "In London",
+        "do": "walk",
+        "to": 0.22,
+        "for": 0.9
+       },
+       {
+        "who": "b0",
+        "at": "played",
+        "do": "fly",
+        "to": 0.42,
+        "y": 0.4,
+        "up": 0.04,
+        "spin": -500,
+        "for": 0.5
+       },
+       {
+        "who": "p",
+        "at": "played +0.38",
+        "arm": "point"
+       },
+       {
+        "who": "b0",
+        "at": "played +0.50",
+        "do": "fly",
+        "to": 1.3,
+        "y": 0.85,
+        "up": 0.12,
+        "spin": 900,
+        "for": 0.75
+       },
+       {
+        "who": "p",
+        "at": "against",
+        "arm": "up"
+       },
+       {
+        "who": "o",
+        "at": "against -0.30",
+        "do": "walk",
+        "to": 0.73,
+        "for": 0.9
+       },
+       {
+        "who": "o",
+        "at": "one arm -0.05",
+        "arm": "up"
+       },
+       {
+        "who": "o",
+        "at": "one arm +0.33",
+        "carry": "",
+        "arm": "point"
+       },
+       {
+        "who": "b",
+        "at": "one arm +0.35",
+        "do": "fly",
+        "to": 0.3,
+        "y": 0.36,
+        "up": 0.1,
+        "spin": 400,
+        "for": 0.55
+       },
+       {
+        "who": "p",
+        "at": "one arm +0.75",
+        "arm": "point"
+       },
+       {
+        "who": "b",
+        "at": "one arm +0.92",
+        "do": "fly",
+        "to": 0.62,
+        "y": 1.3,
+        "spin": 500,
+        "for": 0.5
+       },
+       {
+        "who": "p",
+        "at": "I had -0.45",
+        "do": "walk",
+        "to": -0.3,
+        "for": 0.6
+       },
+       {
+        "who": "o",
+        "at": "I had -0.45",
+        "do": "walk",
+        "to": 1.3,
+        "for": 0.6
+       },
+       {
+        "who": "p2",
+        "at": "I had -0.45",
+        "do": "walk",
+        "to": -0.3,
+        "for": 0.7
+       },
+       {
+        "who": "o2",
+        "at": "I had -0.45",
+        "do": "walk",
+        "to": 1.3,
+        "for": 0.7
+       },
+       {
+        "who": "me",
+        "at": "I had -0.40",
+        "do": "walk",
+        "to": 0.5,
+        "for": 0.75
+       },
+       {
+        "who": "me",
+        "at": "two of",
+        "face": "proud",
+        "arm": "out",
+        "look": "right"
+       },
+       {
+        "who": "b2",
+        "at": "everything",
+        "do": "fly",
+        "to": 0.5,
+        "y": 0.02,
+        "fall": true,
+        "spin": 90,
+        "for": 0.5
+       },
+       {
+        "who": "me",
+        "at": "everything +0.48",
+        "do": "jump",
+        "face": "shocked",
+        "arm": "up"
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "turn": 4
+       }
+      ]
+     }
+    },
+    {
+     "say": "The one-legged men were old navy sailors. People called them the Greenwich geese. Geese! I ran for the gate.",
+     "src": [
+      1
+     ],
+     "wait": 0.2,
+     "pause": 1.6,
+     "heads": [
+      {
+       "text": "The Greenwich geese",
+       "at": "Greenwich",
+       "until": "Geese! I -0.10"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": 1.5,
+        "size": 1.45,
+        "face": "calm"
+       },
+       {
+        "id": "p",
+        "who": "man",
+        "wear": "peg",
+        "beard": true,
+        "x": 0.5,
+        "size": 1.32,
+        "face": "proud",
+        "arm": "rest",
+        "hold": "bat",
+        "look": "right"
+       }
+      ],
+      "props": [],
+      "acts": [
+       {
+        "who": "p",
+        "at": "old navy",
+        "arm": "salute",
+        "face": "happy"
+       },
+       {
+        "who": "p",
+        "at": "Greenwich",
+        "face": "sneaky",
+        "arm": "hip"
+       },
+       {
+        "who": "p",
+        "at": "Geese! I -0.30",
+        "do": "run",
+        "to": -0.5,
+        "for": 0.3
+       },
+       {
+        "who": "me",
+        "at": "Geese! I -0.15",
+        "do": "walk",
+        "to": 0.5,
+        "face": "shocked",
+        "for": 0.3
+       },
+       {
+        "who": "me",
+        "at": "Geese! I +0.35",
+        "do": "jump",
+        "face": "scream",
+        "arm": "up"
+       },
+       {
+        "who": "me",
+        "at": "ran",
+        "do": "flee",
+        "to": 1.35,
+        "face": "scream",
+        "arm": "up"
+       },
+       {
+        "who": "p",
+        "at": "ran +0.55",
+        "do": "walk",
+        "to": 0.4,
+        "face": "thinking",
+        "arm": "rest",
+        "for": 0.8
+       },
+       {
+        "who": "p",
+        "at": "gate +0.55",
+        "face": "shocked",
+        "arm": "point",
+        "look": "right"
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1
+       },
+       {
+        "x": 0.5,
+        "y": 0.375,
+        "w": 0.75,
+        "at": "Geese! I -0.05",
+        "for": 0.2
+       },
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "at": "ran -0.10",
+        "for": 0.3
+       }
+      ],
+      "bubbles": [
+       {
+        "who": "p",
+        "text": "Honk?",
+        "at": "gate +0.60"
+       }
+      ]
+     },
+     "hold": [
+      {
+       "before": "I ran",
+       "for": 0.7
+      }
+     ]
+    },
+    {
+     "say": "But such a big crowd wanted in that the gate broke. I was behind it.",
+     "src": [
+      1
+     ],
+     "wait": 0.55,
+     "pause": 1.3,
+     "heads": [],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": 0.2,
+        "y": 0.05,
+        "size": 1.3,
+        "face": "scared",
+        "arm": "up",
+        "look": "right"
+       },
+       {
+        "id": "c1",
+        "who": "man",
+        "wear": "clerk",
+        "color": "#a9382f",
+        "beard": false,
+        "n": 2,
+        "spread": 0.3,
+        "x": 1.35,
+        "y": 0.03,
+        "size": 1.05,
+        "face": "happy",
+        "arm": "up",
+        "look": "left"
+       },
+       {
+        "id": "c2",
+        "who": "man",
+        "wear": "pensioner",
+        "color": "#5b7a3a",
+        "beard": false,
+        "n": 2,
+        "spread": 0.3,
+        "x": 1.45,
+        "y": 0.0,
+        "size": 1.1,
+        "face": "happy",
+        "arm": "up",
+        "look": "left"
+       },
+       {
+        "id": "c3",
+        "who": "man",
+        "wear": "clerk",
+        "color": "#b9822c",
+        "beard": false,
+        "n": 2,
+        "spread": 0.3,
+        "x": 1.6,
+        "y": 0.015,
+        "size": 1.05,
+        "face": "happy",
+        "arm": "up",
+        "look": "left"
+       },
+       {
+        "id": "g",
+        "who": "goose",
+        "x": 1.3,
+        "y": 0.01,
+        "size": 1.15,
+        "look": "left"
+       }
+      ],
+      "props": [
+       {
+        "id": "gate",
+        "what": "planks",
+        "text": "CLOSED",
+        "x": 0.52,
+        "size": 2.0,
+        "front": true
+       },
+       {
+        "id": "d",
+        "what": "puff",
+        "x": 0.62,
+        "y": 0.0,
+        "size": 1.7,
+        "near": true,
+        "from": "broke +0.10",
+        "until": "broke +0.60"
+       },
+       {
+        "id": "f",
+        "what": "feather",
+        "x": 0.62,
+        "y": 1.1,
+        "size": 1.2,
+        "near": true,
+        "from": "behind"
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": 0.1,
+        "do": "run",
+        "to": 0.8,
+        "for": 0.7
+       },
+       {
+        "who": "gate",
+        "at": "big crowd",
+        "do": "shake"
+       },
+       {
+        "who": "me",
+        "at": "big crowd",
+        "face": "shocked",
+        "arm": "out"
+       },
+       {
+        "who": "gate",
+        "at": "wanted",
+        "do": "shake"
+       },
+       {
+        "who": "me",
+        "at": "wanted +0.10",
+        "face": "scream"
+       },
+       {
+        "who": "gate",
+        "at": "broke",
+        "do": "fall"
+       },
+       {
+        "who": "d",
+        "at": "broke +0.10",
+        "do": "pop"
+       },
+       {
+        "who": "me",
+        "at": "broke +0.05",
+        "do": "dive",
+        "to": 0.36,
+        "face": "scream",
+        "look": "left"
+       },
+       {
+        "who": "me",
+        "at": "behind it",
+        "face": "tired"
+       },
+       {
+        "who": "c1",
+        "at": "broke +0.10",
+        "do": "run",
+        "to": -0.7,
+        "for": 1.8
+       },
+       {
+        "who": "c2",
+        "at": "broke +0.28",
+        "do": "run",
+        "to": -0.7,
+        "for": 1.8
+       },
+       {
+        "who": "c3",
+        "at": "broke +0.45",
+        "do": "run",
+        "to": -0.7,
+        "for": 1.8
+       },
+       {
+        "who": "g",
+        "at": "broke +1.15",
+        "do": "walk",
+        "to": 0.66,
+        "for": 1.0
+       },
+       {
+        "who": "g",
+        "at": "behind it +0.45",
+        "do": "peck",
+        "for": 1.2
+       },
+       {
+        "who": "f",
+        "at": "behind",
+        "do": "fly",
+        "to": 0.3,
+        "y": 0.03,
+        "spin": 340,
+        "fall": true,
+        "for": 1.5
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "turn": -5
+       }
+      ]
+     },
+     "hold": [
+      {
+       "before": "I was",
+       "for": 0.9
+      }
+     ]
+    },
+    {
+     "say": "So I hid behind three sticks. Bad idea. If the ball hits the sticks before the runner gets there, he is out.",
+     "src": [
+      1
+     ],
+     "wait": 0.2,
+     "pause": 0.8,
+     "heads": [
+      {
+       "text": "Ball + sticks = out",
+       "at": "hits the",
+       "until": "out +0.9"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": 0.7,
+        "size": 1.2,
+        "face": "scared",
+        "arm": "cover",
+        "look": "left",
+        "y": 0.02
+       },
+       {
+        "id": "p",
+        "who": "man",
+        "wear": "peg",
+        "beard": false,
+        "x": -0.4,
+        "size": 1.0,
+        "y": 0.05,
+        "face": "happy",
+        "hold": "bat",
+        "look": "right"
+       }
+      ],
+      "props": [
+       {
+        "id": "k",
+        "what": "wicket",
+        "x": 0.7,
+        "size": 1.5,
+        "front": true
+       },
+       {
+        "id": "b",
+        "what": "ball",
+        "x": -0.1,
+        "y": 0.75,
+        "size": 1.6,
+        "near": true,
+        "from": "If the ball"
+       },
+       {
+        "id": "x",
+        "what": "bang",
+        "x": 0.65,
+        "y": 0.17,
+        "size": 1.3,
+        "near": true,
+        "from": "sticks before -0.02",
+        "until": "sticks before +0.25"
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": -0.3,
+        "do": "sneak",
+        "to": 0.7,
+        "for": 0.5
+       },
+       {
+        "who": "me",
+        "at": "three sticks",
+        "do": "shake",
+        "for": 1.0
+       },
+       {
+        "who": "me",
+        "at": "Bad idea",
+        "face": "sneaky"
+       },
+       {
+        "who": "p",
+        "at": "If the ball -0.10",
+        "do": "run",
+        "to": 0.27,
+        "for": 3.6
+       },
+       {
+        "who": "b",
+        "at": "If the ball",
+        "do": "fly",
+        "to": 0.66,
+        "y": 0.15,
+        "up": 0.1,
+        "spin": 700,
+        "for": 1.0
+       },
+       {
+        "who": "x",
+        "at": "sticks before",
+        "do": "pop"
+       },
+       {
+        "who": "k",
+        "at": "sticks before",
+        "do": "shake"
+       },
+       {
+        "who": "b",
+        "at": "sticks before +0.04",
+        "do": "fly",
+        "to": 0.48,
+        "y": -0.02,
+        "up": 0.07,
+        "spin": -420,
+        "fall": true,
+        "for": 0.6
+       },
+       {
+        "who": "me",
+        "at": "sticks before +0.05",
+        "do": "jump",
+        "face": "shocked",
+        "arm": "up"
+       },
+       {
+        "who": "p",
+        "at": "he is",
+        "do": "stand",
+        "face": "shocked",
+        "arm": "up"
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "turn": 6
+       }
+      ]
+     }
+    },
+    {
+     "say": "When they played again, they say, a running man lost his wooden leg.",
+     "src": [
+      2
+     ],
+     "wait": 0.2,
+     "pause": 1.35,
+     "heads": [
+      {
+       "text": "They say",
+       "at": "they say",
+       "until": "lost"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "dusk",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": 0.86,
+        "y": 0.1,
+        "size": 0.8,
+        "face": "calm",
+        "look": "left"
+       },
+       {
+        "id": "p",
+        "who": "man",
+        "wear": "peg",
+        "beard": false,
+        "x": -0.15,
+        "size": 1.35,
+        "face": "happy",
+        "hold": "bat",
+        "look": "right"
+       }
+      ],
+      "props": [
+       {
+        "id": "leg",
+        "what": "woodleg",
+        "x": 0.47,
+        "y": 0.05,
+        "size": 1.7,
+        "near": true,
+        "from": "lost"
+       }
+      ],
+      "acts": [
+       {
+        "who": "p",
+        "at": 0.0,
+        "do": "run",
+        "to": 0.52,
+        "for": 2.9
+       },
+       {
+        "who": "me",
+        "at": "running",
+        "face": "thinking"
+       },
+       {
+        "who": "p",
+        "at": "lost",
+        "wear": "nopeg"
+       },
+       {
+        "who": "leg",
+        "at": "lost",
+        "do": "fly",
+        "to": 0.36,
+        "y": -0.02,
+        "up": 0.3,
+        "spin": 400,
+        "fall": true,
+        "for": 1.1
+       },
+       {
+        "who": "p",
+        "at": "lost +0.05",
+        "do": "run",
+        "to": 1.4,
+        "for": 1.5
+       },
+       {
+        "who": "me",
+        "at": "leg +0.20",
+        "face": "shocked",
+        "arm": "point"
+       },
+       {
+        "who": "leg",
+        "at": "leg +0.55",
+        "do": "turn",
+        "to": 82,
+        "for": 0.35
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "turn": -6
+       }
+      ]
+     }
+    },
+    {
+     "say": "The other team picked it up. A leg is not a ball. They threw it anyway.",
+     "src": [
+      2
+     ],
+     "wait": 0.2,
+     "pause": 0.55,
+     "heads": [
+      {
+       "text": "Leg ≠ ball",
+       "at": "A leg",
+       "until": "threw"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "dusk",
+      "cast": [
+       {
+        "id": "o",
+        "who": "man",
+        "wear": "onearm",
+        "x": 1.3,
+        "size": 1.3,
+        "face": "sneaky",
+        "look": "left"
+       },
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": 0.2,
+        "y": 0.1,
+        "size": 0.8,
+        "face": "calm",
+        "look": "right"
+       }
+      ],
+      "props": [
+       {
+        "id": "leg",
+        "what": "woodleg",
+        "x": 0.42,
+        "y": -0.01,
+        "size": 1.7,
+        "until": "up +0.10"
+       },
+       {
+        "id": "b",
+        "what": "ball",
+        "x": 0.22,
+        "y": -0.02,
+        "size": 1.7
+       },
+       {
+        "id": "l2",
+        "what": "woodleg",
+        "x": 0.5,
+        "y": 0.4,
+        "size": 1.7,
+        "near": true,
+        "from": "threw +0.12"
+       }
+      ],
+      "acts": [
+       {
+        "who": "leg",
+        "at": -0.2,
+        "do": "turn",
+        "to": 82,
+        "for": 0.01
+       },
+       {
+        "who": "o",
+        "at": 0.0,
+        "do": "walk",
+        "to": 0.62,
+        "for": 1.1
+       },
+       {
+        "who": "o",
+        "at": "up +0.10",
+        "carry": "woodleg",
+        "face": "happy",
+        "arm": "carry"
+       },
+       {
+        "who": "o",
+        "at": "A leg",
+        "face": "thinking"
+       },
+       {
+        "who": "b",
+        "at": "ball -0.10",
+        "do": "shake"
+       },
+       {
+        "who": "me",
+        "at": "ball",
+        "arm": "shrug"
+       },
+       {
+        "who": "o",
+        "at": "They threw -0.10",
+        "arm": "up",
+        "face": "angry"
+       },
+       {
+        "who": "o",
+        "at": "threw +0.12",
+        "carry": "",
+        "arm": "point",
+        "face": "happy"
+       },
+       {
+        "who": "l2",
+        "at": "threw +0.12",
+        "do": "fly",
+        "to": -0.35,
+        "y": 0.45,
+        "up": 0.16,
+        "spin": 700,
+        "for": 0.85
+       },
+       {
+        "who": "me",
+        "at": "threw +0.10",
+        "do": "jump",
+        "face": "scream",
+        "arm": "up"
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "turn": 5
+       }
+      ]
+     }
+    },
+    {
+     "say": "At the sticks. At me. And it counted: he was out.",
+     "src": [
+      2
+     ],
+     "wait": 0.2,
+     "pause": 0.9,
+     "heads": [
+      {
+       "text": "Leg + sticks = ?",
+       "at": "And it",
+       "until": "out -0.06"
+      },
+      {
+       "text": "Out",
+       "stamp": true,
+       "at": "out",
+       "until": "out +1.0",
+       "x": 0.3,
+       "y": 0.15
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "dusk",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": 0.62,
+        "size": 1.28,
+        "face": "scared",
+        "arm": "cover",
+        "look": "left"
+       },
+       {
+        "id": "p",
+        "who": "man",
+        "wear": "nopeg",
+        "beard": false,
+        "x": -0.45,
+        "size": 1.0,
+        "y": 0.05,
+        "face": "happy",
+        "hold": "bat",
+        "look": "right"
+       }
+      ],
+      "props": [
+       {
+        "id": "k",
+        "what": "wicket",
+        "x": 0.62,
+        "size": 1.55,
+        "front": true
+       },
+       {
+        "id": "leg",
+        "what": "woodleg",
+        "x": -0.15,
+        "y": 0.8,
+        "size": 1.9,
+        "near": true
+       },
+       {
+        "id": "x",
+        "what": "bang",
+        "x": 0.56,
+        "y": 0.25,
+        "size": 1.9,
+        "near": true,
+        "from": "counted",
+        "until": "counted +0.25"
+       }
+      ],
+      "acts": [
+       {
+        "who": "leg",
+        "at": -0.2,
+        "do": "fly",
+        "to": 0.24,
+        "y": 0.62,
+        "up": 0.05,
+        "spin": 360,
+        "for": 1.9
+       },
+       {
+        "who": "me",
+        "at": "At me",
+        "face": "scream",
+        "arm": "up"
+       },
+       {
+        "who": "leg",
+        "at": "counted -0.45",
+        "do": "fly",
+        "to": 0.54,
+        "y": 0.16,
+        "spin": 300,
+        "for": 0.45
+       },
+       {
+        "who": "x",
+        "at": "counted",
+        "do": "pop"
+       },
+       {
+        "who": "k",
+        "at": "counted",
+        "do": "fall"
+       },
+       {
+        "who": "leg",
+        "at": "counted +0.02",
+        "do": "fly",
+        "to": 0.3,
+        "y": -0.03,
+        "up": 0.08,
+        "spin": 280,
+        "fall": true,
+        "for": 0.7
+       },
+       {
+        "who": "me",
+        "at": "counted +0.03",
+        "do": "jump",
+        "face": "shocked",
+        "arm": "up"
+       },
+       {
+        "who": "p",
+        "at": "counted +0.10",
+        "do": "run",
+        "to": 0.18,
+        "for": 0.8
+       },
+       {
+        "who": "p",
+        "at": "out",
+        "do": "stand",
+        "face": "shocked",
+        "arm": "up"
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1
+       },
+       {
+        "x": 0.62,
+        "y": 0.31,
+        "w": 0.54,
+        "at": "At me -0.10",
+        "for": 0.35
+       },
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "at": "And",
+        "for": 0.3
+       }
+      ]
+     },
+     "hold": [
+      {
+       "before": "And",
+       "for": 0.35
+      }
+     ]
+    },
+    {
+     "say": "His team still won, by 103 runs. Then the one-legged men even ran a race, a hundred yards for a prize. I came last.",
+     "src": [
+      1
+     ],
+     "wait": 0.2,
+     "pause": 1.45,
+     "heads": [
+      {
+       "text": "Won by 103 runs",
+       "at": "won",
+       "until": "Then"
+      },
+      {
+       "text": "Almost there",
+       "at": "last +0.60"
+      }
+     ],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "dusk",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": -0.5,
+        "size": 1.45,
+        "face": "tired",
+        "arm": "rest",
+        "look": "right"
+       },
+       {
+        "id": "q1",
+        "who": "man",
+        "wear": "peg",
+        "beard": true,
+        "x": 0.13,
+        "y": 0.05,
+        "size": 0.92,
+        "face": "happy",
+        "arm": "up",
+        "look": "right"
+       },
+       {
+        "id": "q3",
+        "who": "man",
+        "wear": "peg",
+        "beard": true,
+        "x": 0.89,
+        "y": 0.05,
+        "size": 0.92,
+        "face": "happy",
+        "arm": "up",
+        "look": "left"
+       },
+       {
+        "id": "p",
+        "who": "man",
+        "wear": "nopeg",
+        "beard": false,
+        "x": 0.47,
+        "size": 1.2,
+        "face": "proud",
+        "arm": "up",
+        "carry": "woodleg",
+        "look": "right"
+       }
+      ],
+      "props": [
+       {
+        "id": "f",
+        "what": "feather",
+        "x": -0.1,
+        "y": 0.35,
+        "size": 1.3,
+        "near": true,
+        "from": "I came"
+       }
+      ],
+      "acts": [
+       {
+        "who": "p",
+        "at": 0.1,
+        "do": "hop",
+        "for": 1.6
+       },
+       {
+        "who": "q1",
+        "at": 0.2,
+        "do": "hop",
+        "for": 1.6
+       },
+       {
+        "who": "q3",
+        "at": 0.35,
+        "do": "hop",
+        "for": 1.5
+       },
+       {
+        "who": "p",
+        "at": "103 runs",
+        "do": "jump",
+        "face": "happy"
+       },
+       {
+        "who": "p",
+        "at": "Then",
+        "wear": "peg",
+        "carry": "",
+        "arm": "hip",
+        "face": "proud"
+       },
+       {
+        "who": "p",
+        "at": "one-legged",
+        "do": "jump"
+       },
+       {
+        "who": "q3",
+        "at": "ran -0.10",
+        "do": "run",
+        "to": 1.5,
+        "for": 1.9
+       },
+       {
+        "who": "p",
+        "at": "ran",
+        "do": "run",
+        "to": 1.45,
+        "for": 2.3
+       },
+       {
+        "who": "q1",
+        "at": "ran +0.10",
+        "do": "run",
+        "to": 1.4,
+        "for": 2.8
+       },
+       {
+        "who": "me",
+        "at": "yards",
+        "do": "run",
+        "to": 0.12,
+        "face": "tired",
+        "for": 1.7
+       },
+       {
+        "who": "f",
+        "at": "I came",
+        "do": "fly",
+        "to": 1.2,
+        "y": 0.42,
+        "up": 0.1,
+        "spin": 300,
+        "for": 1.5
+       },
+       {
+        "who": "me",
+        "at": "last +0.35",
+        "do": "dive",
+        "to": 0.42,
+        "face": "tired"
+       }
+      ],
+      "camera": [
+       {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 1,
+        "turn": -3
+       }
+      ]
+     }
+    },
+    {
+     "say": "I am made up. The rest is true. And I have never run away from a goose.",
+     "src": [],
+     "wait": 0.2,
+     "pause": 0.35,
+     "heads": [],
+     "show": {
+      "type": "stage",
+      "place": "cricket",
+      "sky": "day",
+      "cast": [
+       {
+        "id": "me",
+        "who": "hero",
+        "wear": "pensioner",
+        "x": 0.42,
+        "size": 1.6,
+        "face": "proud",
+        "arm": "hip",
+        "hold": "bat",
+        "look": "right"
+       },
+       {
+        "id": "g",
+        "who": "goose",
+        "x": 1.4,
+        "y": -0.01,
+        "size": 1.45,
+        "look": "left"
+       }
+      ],
+      "props": [
+       {
+        "id": "k",
+        "what": "wicket",
+        "x": 0.9,
+        "size": 1.3,
+        "y": 0.035
+       }
+      ],
+      "acts": [
+       {
+        "who": "me",
+        "at": "made up",
+        "arm": "heart"
+       },
+       {
+        "who": "me",
+        "at": "rest",
+        "arm": "hip"
+       },
+       {
+        "who": "g",
+        "at": "never -0.20",
+        "do": "walk",
+        "to": 0.76,
+        "for": 1.0
+       },
+       {
+        "who": "me",
+        "at": "away",
+        "face": "proud",
+        "arm": "heart"
+       },
+       {
+        "who": "g",
+        "at": "goose +0.15",
+        "do": "honk"
+       },
+       {
+        "who": "me",
+        "at": "goose +0.30",
+        "do": "flee",
+        "face": "scream",
+        "arm": "up"
+       },
+       {
+        "who": "g",
+        "at": "goose +1.00",
+        "do": "run",
+        "to": -0.5,
+        "for": 2.0
+       }
+      ]
+     },
+     "stay": true
+    }
+   ]
+  }
+ ],
+ "short": {
+  "shots": [
+   1,
+   10
+  ],
+  "title": "His Own Wooden Leg Got Him Out",
+  "description": "In 1796, Greenwich pensioners with one leg played cricket in London against men with one arm. The scores come from books of the 19th century. The story of the thrown wooden leg was told in The Strand Magazine in 1903, more than a hundred years after the match, so the film says \"they say\". The team with one leg won by 103 runs. Bertram Bold is made up. The rest is true. #History #Cricket #Shorts"
+ }
+}
