@@ -17,6 +17,11 @@ Never: victims as decoration, conspiracy, guesses told as facts, private people,
 
 **Our sign.** The channel shows small mistakes, so the picture itself breaks: at "slip" its right half drops a little, with a sound. Use it exactly once in a film, in the first chapter, on the words that name the mistake. A later shot can have "mend": CUE instead: it is broken again from its beginning, and at that word it clicks back into place. Only on the words that say that all is well again. "stay": true in the last shot: its end does not go dark, so a video of one minute runs into its own beginning, or a title stands until the end. The opening after the first chapter and the closing are added by the program; never write them. Give "next" as the title of the next film, at most 70 letters.
 
+**The cover and the title come first.** They decide if anybody watches, so they are made before the script, at least two of each, and the film is built around the best pair.
+- The cover of a short is its first picture ("big" words, "at": -1). It must be understood in one second on a phone: one large thing that everybody knows, somebody who looks at the viewer when people are in the story, and two or three big words. Nothing that matters in the lowest quarter.
+- The title does not repeat the cover, it adds to it: the cover says STOLEN ROCKET, the title "The CIA Stole a Moon Rocket for One Night". At most 60 letters, a name or thing people know near the front, the strange fact in plain words.
+- Both promise only what the film shows and the sources say. A short answers its question itself and stops there. It is no advertisement for the long film.
+
 # How the pictures are written
 
 The film is one JSON object:

@@ -1,0 +1,9410 @@
+{
+ "kind": "film",
+ "quick": true,
+ "look": "bright",
+ "caption": "How do you steal a Moon rocket for one night?",
+ "title": "The CIA Stole a Moon Rocket for One Night",
+ "description": "A Soviet exhibition showed a real upper stage of a Moon rocket abroad, without its engine. Between the last truck of the day and the next morning, a CIA team borrowed it: a new driver, a yard with a high fence, shoes off, and one small wire with a Soviet seal that had to be cut and copied. The CIA told the story itself in an article that was released in 1995. The shape, the colors and the sizes in the drawings are simplified, and the crate is drawn open so that you can look inside.",
+ "logline": "CIA agents borrow a Soviet Moon rocket stage for one night and bring it back with a copied seal.",
+ "question": "How do you steal a Moon rocket and bring it back unnoticed?",
+ "cause": "One small wire with a seal had to be cut and copied in a night.",
+ "turn": "The seal they had to break was replaced by a copy.",
+ "belief": "The rocket on show was only a model.",
+ "sources": [
+  {
+   "title": "The Kidnapping of the Lunik, CIA",
+   "url": "https://www.cia.gov/resources/csi/static/Kidnapping-of-the-Lunik.pdf"
+  }
+ ],
+ "next": "The ring that came back from space",
+ "thumb": {
+  "shot": 1,
+  "words": "Stolen rocket",
+  "tone": "wrong"
+ },
+ "short": {
+  "shots": [
+   1,
+   9
+  ],
+  "title": "The CIA Stole a Moon Rocket for One Night",
+  "description": "A Soviet exhibition showed a real upper stage of a Moon rocket abroad, without its engine. Between the last truck of the day and the next morning, a CIA team borrowed it: a new driver, a yard with a high fence, shoes off, and one small wire with a Soviet seal that had to be cut and copied. The CIA told the story itself in an article that was released in 1995. The shape, the colors and the sizes in the drawings are simplified, and the crate is drawn open so that you can look inside."
+ },
+ "chapters": [
+  {
+   "title": "One night",
+   "mood": "tense",
+   "shots": [
+    {
+     "say": "This Moon rocket is stolen. By breakfast, it has to be back.",
+     "src": [
+      1
+     ],
+     "pause": 0.35,
+     "show": {
+      "type": "scene",
+      "sky": "night",
+      "floor": 0,
+      "ground": "concrete",
+      "clouds": 0,
+      "light": [
+       1.0,
+       0.8,
+       0.7
+      ],
+      "drift": 0,
+      "lamps": [
+       {
+        "at": 0,
+        "for": 0.01,
+        "to": 1.5
+       }
+      ],
+      "parts": [
+       {
+        "id": "bed",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         3.0,
+         0.25,
+         7.2
+        ],
+        "pos": [
+         0,
+         0.95,
+         -0.3
+        ]
+       },
+       {
+        "id": "wh0a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         2.4
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh0b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         2.4
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh1a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         -1.8
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh1b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         -1.8
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh2a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         -3.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh2b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         -3.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "crate",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.35,
+         3.1,
+         6.1
+        ],
+        "wall": 0.07,
+        "open": [
+         "top",
+         "front",
+         "right"
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         2.6500000000000004,
+         0
+        ]
+       },
+       {
+        "id": "post0a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         -2.955
+        ]
+       },
+       {
+        "id": "post0b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         -2.955
+        ]
+       },
+       {
+        "id": "post1a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         0.0
+        ]
+       },
+       {
+        "id": "post2a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         2.955
+        ]
+       },
+       {
+        "id": "post2b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         2.955
+        ]
+       },
+       {
+        "id": "rail0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         1.2200000000000002,
+         3.09
+        ]
+       },
+       {
+        "id": "rail1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         4.1,
+         3.09
+        ]
+       },
+       {
+        "id": "railr",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.08,
+         0.16,
+         6.1
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         4.1,
+         0
+        ]
+       },
+       {
+        "id": "stage",
+        "shape": "group",
+        "pos": [
+         0,
+         2.62,
+         -0.45
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "scale": 1
+       },
+       {
+        "id": "ax",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ],
+        "in": "stage"
+       },
+       {
+        "id": "body",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 1.2,
+        "h": 2.6,
+        "pos": [
+         0,
+         -1.1,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "cone",
+        "shape": "lathe",
+        "mat": "white",
+        "profile": [
+         [
+          0,
+          0.2
+         ],
+         [
+          1.2,
+          0.2
+         ],
+         [
+          1.2,
+          0.3
+         ],
+         [
+          0.33,
+          2.6
+         ],
+         [
+          0.2,
+          2.86
+         ],
+         [
+          0.07,
+          3.0
+         ],
+         [
+          0,
+          3.02
+         ]
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "band0",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 1.225,
+        "h": 0.1,
+        "pos": [
+         0,
+         0.2,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "band1",
+        "shape": "cyl",
+        "mat": "steel",
+        "r": 1.225,
+        "h": 0.1,
+        "pos": [
+         0,
+         -1.0,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "band2",
+        "shape": "cyl",
+        "mat": "steel",
+        "r": 1.225,
+        "h": 0.1,
+        "pos": [
+         0,
+         -2.32,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "tip",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.52,
+        "r2": 0.36,
+        "h": 0.42,
+        "pos": [
+         0,
+         2.33,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "w0",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         90,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "wr0",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.31,
+        "h": 0.06,
+        "pos": [
+         0.82,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w0"
+       },
+       {
+        "id": "wg0",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.24,
+        "h": 0.09,
+        "pos": [
+         0.83,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w0"
+       },
+       {
+        "id": "w1",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         28,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "wr1",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.31,
+        "h": 0.06,
+        "pos": [
+         0.82,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w1"
+       },
+       {
+        "id": "wg1",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.24,
+        "h": 0.09,
+        "pos": [
+         0.83,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w1"
+       },
+       {
+        "id": "w2",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         152,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "wr2",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.31,
+        "h": 0.06,
+        "pos": [
+         0.82,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w2"
+       },
+       {
+        "id": "wg2",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.24,
+        "h": 0.09,
+        "pos": [
+         0.83,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w2"
+       },
+       {
+        "id": "fence",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.45571428571428574,
+         3.05,
+         0.06
+        ],
+        "round": 0,
+        "pos": [
+         -17.0,
+         1.525,
+         -8
+        ],
+        "copies": {
+         "n": 70,
+         "step": [
+          0.4857142857142857,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "bulb",
+        "shape": "ball",
+        "mat": "light",
+        "r": 0.14,
+        "pos": [
+         0.6,
+         4.75,
+         2.6
+        ]
+       },
+       {
+        "id": "cord",
+        "shape": "tube",
+        "mat": "black",
+        "r": 0.025,
+        "pts": [
+         [
+          0.6,
+          4.85,
+          2.6
+         ],
+         [
+          0.2,
+          5.3,
+          2.4
+         ],
+         [
+          -1.7,
+          4.3,
+          2.0
+         ]
+        ],
+        "smooth": true
+       },
+       {
+        "id": "m1",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "suit",
+        "pos": [
+         2.6,
+         0,
+         5.2
+        ],
+        "turn": [
+         0,
+         35,
+         0
+        ],
+        "right": [
+         2.55,
+         1.2,
+         5.8
+        ],
+        "look": [
+         6.4,
+         2.3,
+         9.6
+        ]
+       },
+       {
+        "id": "t1",
+        "shape": "ball",
+        "mat": "light",
+        "r": 0.07,
+        "pos": [
+         2.55,
+         1.26,
+         5.85
+        ]
+       },
+       {
+        "id": "m2",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "suit",
+        "pos": [
+         3.3,
+         0,
+         2.6
+        ],
+        "turn": [
+         0,
+         -120,
+         0
+        ],
+        "look": [
+         0,
+         2.8,
+         2.4
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "m1",
+        "at": "By breakfast",
+        "for": 0.5,
+        "look": [
+         -6,
+         1.6,
+         9
+        ]
+       },
+       {
+        "part": "m1",
+        "at": "back",
+        "for": 0.5,
+        "look": [
+         1.2,
+         2.8,
+         2.6
+        ]
+       },
+       {
+        "part": "m2",
+        "at": 0.2,
+        "for": 1.6,
+        "pos": [
+         3.2,
+         0,
+         1.1
+        ]
+       },
+       {
+        "part": "bulb",
+        "at": 0,
+        "swing": {
+         "by": [
+          0.12,
+          0,
+          0.1
+         ],
+         "every": 2.6
+        }
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         6.4,
+         2.3,
+         9.6
+        ],
+        "look": [
+         1.0,
+         3.0,
+         1.6
+        ],
+        "lens": 46
+       },
+       {
+        "at": 0,
+        "for": 4,
+        "eye": [
+         5.5,
+         2.2,
+         8.5
+        ],
+        "look": [
+         1.0,
+         2.9,
+         1.6
+        ]
+       }
+      ]
+     },
+     "heads": [
+      {
+       "text": "Stolen rocket",
+       "big": true,
+       "loud": "stolen",
+       "at": -1,
+       "until": 2.6
+      }
+     ]
+    },
+    {
+     "say": "It's a real upper stage from the Soviet Moon program, on show abroad without its engine.",
+     "src": [
+      1
+     ],
+     "pause": 0.75,
+     "show": {
+      "type": "scene",
+      "floor": 0,
+      "wall": 0.3,
+      "drift": 0,
+      "parts": [
+       {
+        "id": "sstage",
+        "shape": "group",
+        "pos": [
+         0,
+         2.35,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "scale": 1
+       },
+       {
+        "id": "sax",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ],
+        "in": "sstage"
+       },
+       {
+        "id": "sbody",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 1.2,
+        "h": 2.6,
+        "pos": [
+         0,
+         -1.1,
+         0
+        ],
+        "in": "sax"
+       },
+       {
+        "id": "scone",
+        "shape": "lathe",
+        "mat": "white",
+        "profile": [
+         [
+          0,
+          0.2
+         ],
+         [
+          1.2,
+          0.2
+         ],
+         [
+          1.2,
+          0.3
+         ],
+         [
+          0.33,
+          2.6
+         ],
+         [
+          0.2,
+          2.86
+         ],
+         [
+          0.07,
+          3.0
+         ],
+         [
+          0,
+          3.02
+         ]
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "sax"
+       },
+       {
+        "id": "sband0",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 1.225,
+        "h": 0.1,
+        "pos": [
+         0,
+         0.2,
+         0
+        ],
+        "in": "sax"
+       },
+       {
+        "id": "sband1",
+        "shape": "cyl",
+        "mat": "steel",
+        "r": 1.225,
+        "h": 0.1,
+        "pos": [
+         0,
+         -1.0,
+         0
+        ],
+        "in": "sax"
+       },
+       {
+        "id": "sband2",
+        "shape": "cyl",
+        "mat": "steel",
+        "r": 1.225,
+        "h": 0.1,
+        "pos": [
+         0,
+         -2.32,
+         0
+        ],
+        "in": "sax"
+       },
+       {
+        "id": "stip",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.52,
+        "r2": 0.36,
+        "h": 0.42,
+        "pos": [
+         0,
+         2.33,
+         0
+        ],
+        "in": "sax"
+       },
+       {
+        "id": "sw0",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         90,
+         0
+        ],
+        "in": "sax"
+       },
+       {
+        "id": "swr0",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.31,
+        "h": 0.06,
+        "pos": [
+         0.82,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "sw0"
+       },
+       {
+        "id": "swg0",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.24,
+        "h": 0.09,
+        "pos": [
+         0.83,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "sw0"
+       },
+       {
+        "id": "sw1",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         28,
+         0
+        ],
+        "in": "sax"
+       },
+       {
+        "id": "swr1",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.31,
+        "h": 0.06,
+        "pos": [
+         0.82,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "sw1"
+       },
+       {
+        "id": "swg1",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.24,
+        "h": 0.09,
+        "pos": [
+         0.83,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "sw1"
+       },
+       {
+        "id": "sw2",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         152,
+         0
+        ],
+        "in": "sax"
+       },
+       {
+        "id": "swr2",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.31,
+        "h": 0.06,
+        "pos": [
+         0.82,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "sw2"
+       },
+       {
+        "id": "swg2",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.24,
+        "h": 0.09,
+        "pos": [
+         0.83,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "sw2"
+       },
+       {
+        "id": "ped",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.6,
+         0.5,
+         4.2
+        ],
+        "pos": [
+         0,
+         0.25,
+         -0.4
+        ],
+        "round": 0.04
+       },
+       {
+        "id": "cr1",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         1.9,
+         0.7,
+         0.16
+        ],
+        "pos": [
+         0,
+         0.85,
+         0.6
+        ],
+        "round": 0
+       },
+       {
+        "id": "cr2",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         1.9,
+         0.7,
+         0.16
+        ],
+        "pos": [
+         0,
+         0.85,
+         -1.8
+        ],
+        "round": 0
+       },
+       {
+        "id": "hole",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.62,
+        "h": 0.06,
+        "pos": [
+         0,
+         2.35,
+         -2.44
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "v1",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "shirt",
+        "pos": [
+         2.3,
+         0,
+         2.2
+        ],
+        "turn": [
+         0,
+         -140,
+         0
+        ],
+        "hair": "short",
+        "look": [
+         0,
+         2.4,
+         1.4
+        ]
+       },
+       {
+        "id": "v2",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "suit",
+        "pos": [
+         2.7,
+         0,
+         -0.2
+        ],
+        "turn": [
+         0,
+         -90,
+         0
+        ],
+        "look": [
+         0,
+         2.4,
+         0
+        ]
+       },
+       {
+        "id": "v3",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "shirt",
+        "pos": [
+         1.95,
+         0,
+         -3.1
+        ],
+        "turn": [
+         0,
+         -35,
+         0
+        ],
+        "hair": "bob",
+        "look": [
+         0,
+         2.35,
+         -2.4
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "v1",
+        "at": 0,
+        "for": 2,
+        "pos": [
+         2.0,
+         0,
+         2.9
+        ]
+       },
+       {
+        "part": "v3",
+        "at": "without",
+        "for": 0.6,
+        "right": [
+         1.35,
+         1.6,
+         -2.75
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         6.6,
+         2.6,
+         8.2
+        ],
+        "look": [
+         0.3,
+         2.0,
+         0.3
+        ],
+        "lens": 44
+       },
+       {
+        "at": 0,
+        "for": 3.4,
+        "eye": [
+         7.6,
+         2.5,
+         5.4
+        ],
+        "look": [
+         0.3,
+         2.0,
+         0.1
+        ]
+       },
+       {
+        "at": "without -0.6",
+        "for": 1.0,
+        "eye": [
+         5.6,
+         2.7,
+         -8.2
+        ],
+        "look": [
+         0.4,
+         2.0,
+         -1.6
+        ]
+       }
+      ],
+      "labels": [
+       {
+        "on": {
+         "part": "hole",
+         "off": [
+          0,
+          0.5,
+          0
+         ]
+        },
+        "text": "engine removed",
+        "at": "engine",
+        "dx": 40,
+        "dy": -190,
+        "tone": "wrong"
+       }
+      ]
+     }
+    },
+    {
+     "say": "The last truck leaves the show with no Soviet guard. The CIA stops it, covers it, and changes the driver.",
+     "src": [
+      1
+     ],
+     "pause": 0.5,
+     "show": {
+      "type": "scene",
+      "sky": "dusk",
+      "far": "hills",
+      "floor": 0,
+      "ground": "sand",
+      "clouds": 0.4,
+      "light": [
+       0.7,
+       0.5,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "tr",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         -13
+        ],
+        "turn": [
+         0,
+         180,
+         0
+        ]
+       },
+       {
+        "id": "bed",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         3.0,
+         0.25,
+         7.2
+        ],
+        "pos": [
+         0,
+         0.95,
+         -0.3
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "wh0a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         2.4
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "wh0b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         2.4
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "wh1a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         -1.8
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "wh1b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         -1.8
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "wh2a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         -3.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "wh2b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         -3.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "crate",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.35,
+         3.1,
+         6.1
+        ],
+        "wall": 0.07,
+        "open": [
+         "top"
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         2.6500000000000004,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "post0a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         -2.955
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "post0b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         -2.955
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "post1a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         0.0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "post1b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         0.0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "post2a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         2.955
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "post2b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         2.955
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rail0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         1.2200000000000002,
+         3.09
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rail1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         4.1,
+         3.09
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.9
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.485
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa2",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.07
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa3",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -1.655
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa4",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -1.24
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa5",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -0.8250000000000002
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa6",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -0.41000000000000014
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa7",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.004999999999999893
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa8",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.41999999999999993
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa9",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.835
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa10",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         1.2499999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa11",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         1.6649999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa12",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.0799999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa13",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.4949999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfa14",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.9099999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.9
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.485
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb2",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.07
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb3",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -1.655
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb4",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -1.24
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb5",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -0.8250000000000002
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb6",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -0.41000000000000014
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb7",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.004999999999999893
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb8",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.41999999999999993
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb9",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.835
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb10",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         1.2499999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb11",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         1.6649999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb12",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.0799999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb13",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.4949999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "rfb14",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.9099999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb0a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.42,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.22,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb0b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.42,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.22,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb1a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.06,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.319999999999999,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb1b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.06,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.319999999999999,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb2a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.7,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.42,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb2b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.7,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.42,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb3a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.34,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.52,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb3b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.34,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.52,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb4a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.62,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb4b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.62,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb5a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.62,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.72,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb5b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.62,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.72,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb6a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.26,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.82,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb6b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.26,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.82,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb7a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.9000000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.92,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb7b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.9000000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.92,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb8a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.5400000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         5.02,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "gb8b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.5400000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         5.02,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "cab",
+        "shape": "box",
+        "mat": "orange",
+        "size": [
+         2.6,
+         2.1,
+         1.9
+        ],
+        "pos": [
+         0,
+         1.75,
+         -5.1
+        ],
+        "round": 0.12,
+        "in": "tr"
+       },
+       {
+        "id": "wind",
+        "shape": "box",
+        "mat": "glass",
+        "size": [
+         2.2,
+         0.8,
+         0.06
+        ],
+        "pos": [
+         0,
+         2.2,
+         -6.06
+        ],
+        "round": 0.05,
+        "in": "tr"
+       },
+       {
+        "id": "sideL",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.05,
+         0.7,
+         0.9
+        ],
+        "pos": [
+         -1.31,
+         2.2,
+         -5.1
+        ],
+        "round": 0.05,
+        "in": "tr"
+       },
+       {
+        "id": "sideR",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.05,
+         0.7,
+         0.9
+        ],
+        "pos": [
+         1.31,
+         2.2,
+         -5.1
+        ],
+        "round": 0.05,
+        "in": "tr"
+       },
+       {
+        "id": "whc1",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.2,
+         0.5,
+         -5.2
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "whc2",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.2,
+         0.5,
+         -5.2
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "tr"
+       },
+       {
+        "id": "neck",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         1.2,
+         0.25,
+         1.2
+        ],
+        "pos": [
+         0,
+         0.95,
+         -4.2
+        ],
+        "round": 0,
+        "in": "tr"
+       },
+       {
+        "id": "road",
+        "shape": "box",
+        "mat": "concrete",
+        "size": [
+         7,
+         0.02,
+         90
+        ],
+        "pos": [
+         0,
+         0.012,
+         -10
+        ],
+        "round": 0
+       },
+       {
+        "id": "canvas",
+        "shape": "bag",
+        "mat": "linen",
+        "size": [
+         3.9,
+         3.4,
+         6.7
+        ],
+        "pos": [
+         0,
+         22,
+         0
+        ],
+        "round": 0.12
+       },
+       {
+        "id": "d1",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "worker",
+        "pos": [
+         2.9,
+         0,
+         5.4
+        ],
+        "turn": [
+         0,
+         150,
+         0
+        ]
+       },
+       {
+        "id": "d2",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "suit",
+        "pos": [
+         4.6,
+         0,
+         6.6
+        ],
+        "turn": [
+         0,
+         -90,
+         0
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "tr",
+        "at": 0,
+        "for": 2.9,
+        "pos": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "part": "canvas",
+        "at": "stops +0.15",
+        "for": 0.8,
+        "pos": [
+         0,
+         3.45,
+         0
+        ]
+       },
+       {
+        "part": "d1",
+        "at": "changes",
+        "for": 1.5,
+        "pos": [
+         5.6,
+         0,
+         3.4
+        ]
+       },
+       {
+        "part": "d2",
+        "at": "changes",
+        "for": 1.4,
+        "pos": [
+         2.1,
+         0,
+         6.6
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         8.5,
+         3.2,
+         15.5
+        ],
+        "look": [
+         0,
+         2.4,
+         -4
+        ],
+        "lens": 42
+       },
+       {
+        "at": 0,
+        "for": 2.9,
+        "eye": [
+         8.6,
+         3.4,
+         14.2
+        ],
+        "look": [
+         0.6,
+         2.6,
+         1
+        ]
+       },
+       {
+        "at": "changes -0.3",
+        "for": 1.0,
+        "eye": [
+         8.0,
+         2.4,
+         12.6
+        ],
+        "look": [
+         2.2,
+         1.9,
+         4
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "Behind a high fence, they open the roof. Suddenly, all the street lights go on. A trap? No. Just the usual time.",
+     "src": [
+      1
+     ],
+     "pause": 0.5,
+     "show": {
+      "type": "scene",
+      "sky": "night",
+      "floor": 0,
+      "ground": "concrete",
+      "clouds": 0,
+      "light": [
+       1.0,
+       0.8,
+       0.7
+      ],
+      "drift": 0,
+      "lamps": [
+       {
+        "at": 0,
+        "for": 0.01,
+        "to": 0.45
+       },
+       {
+        "at": "street",
+        "for": 0.12,
+        "to": 1.5
+       }
+      ],
+      "parts": [
+       {
+        "id": "bed",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         3.0,
+         0.25,
+         7.2
+        ],
+        "pos": [
+         0,
+         0.95,
+         -0.3
+        ]
+       },
+       {
+        "id": "wh0a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         2.4
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh0b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         2.4
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh1a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         -1.8
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh1b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         -1.8
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh2a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         -3.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh2b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         -3.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "crate",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.35,
+         3.1,
+         6.1
+        ],
+        "wall": 0.07,
+        "open": [
+         "top"
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         2.6500000000000004,
+         0
+        ]
+       },
+       {
+        "id": "post0a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         -2.955
+        ]
+       },
+       {
+        "id": "post0b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         -2.955
+        ]
+       },
+       {
+        "id": "post1a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         0.0
+        ]
+       },
+       {
+        "id": "post1b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         0.0
+        ]
+       },
+       {
+        "id": "post2a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         2.955
+        ]
+       },
+       {
+        "id": "post2b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         2.955
+        ]
+       },
+       {
+        "id": "rail0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         1.2200000000000002,
+         3.09
+        ]
+       },
+       {
+        "id": "rail1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         4.1,
+         3.09
+        ]
+       },
+       {
+        "id": "rfa0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.9
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.485
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa2",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.07
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa3",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -1.655
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa4",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -1.24
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa5",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -0.8250000000000002
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa6",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -0.41000000000000014
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa7",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.004999999999999893
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa8",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.41999999999999993
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa9",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.835
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa10",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         1.2499999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa11",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         1.6649999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa12",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.0799999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa13",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.4949999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa14",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.9099999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfb0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.9
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.485
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb2",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.07
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb3",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -1.655
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb4",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -1.24
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb5",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -0.8250000000000002
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb6",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -0.41000000000000014
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb7",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.004999999999999893
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb8",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.41999999999999993
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb9",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.835
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb13",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.4949999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb14",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.9099999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "gb0a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.42,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.22,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb0b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.42,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.22,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb1a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.06,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.319999999999999,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb1b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.06,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.319999999999999,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb2a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.7,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.42,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb2b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.7,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.42,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb3a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.34,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.52,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb3b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.34,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.52,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb4a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.62,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb4b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.62,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb5a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.62,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.72,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb5b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.62,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.72,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb6a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.26,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.82,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb6b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.26,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.82,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb7a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.9000000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.92,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb7b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.9000000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.92,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb8a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.5400000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         5.02,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb8b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.5400000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         5.02,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "fence",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.43875,
+         3.05,
+         0.06
+        ],
+        "round": 0,
+        "pos": [
+         -15.0,
+         1.525,
+         -6.5
+        ],
+        "copies": {
+         "n": 64,
+         "step": [
+          0.46875,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "s1p",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.07,
+        "h": 6.6,
+        "pos": [
+         -4.4,
+         3.3,
+         -4.6
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "s1a",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.05,
+        "h": 1.1,
+        "pos": [
+         -4.048000000000001,
+         6.55,
+         -4.6
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "s1l",
+        "shape": "ball",
+        "mat": "light",
+        "r": 0.42,
+        "pos": [
+         -3.7840000000000003,
+         6.4,
+         -4.6
+        ],
+        "fade": 0
+       },
+       {
+        "id": "s2p",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.07,
+        "h": 6.6,
+        "pos": [
+         5.0,
+         3.3,
+         -4.8
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "s2a",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.05,
+        "h": 1.1,
+        "pos": [
+         4.6000000000000005,
+         6.55,
+         -4.8
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "s2l",
+        "shape": "ball",
+        "mat": "light",
+        "r": 0.42,
+        "pos": [
+         4.3,
+         6.4,
+         -4.8
+        ],
+        "fade": 0
+       },
+       {
+        "id": "s3p",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.07,
+        "h": 6.6,
+        "pos": [
+         -1.2,
+         3.3,
+         -7.6
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "s3a",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.05,
+        "h": 1.1,
+        "pos": [
+         -1.104,
+         6.55,
+         -7.6
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "s3l",
+        "shape": "ball",
+        "mat": "light",
+        "r": 0.42,
+        "pos": [
+         -1.032,
+         6.4,
+         -7.6
+        ],
+        "fade": 0
+       },
+       {
+        "id": "s4p",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.07,
+        "h": 6.6,
+        "pos": [
+         9.5,
+         3.3,
+         -7.4
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "s4a",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.05,
+        "h": 1.1,
+        "pos": [
+         8.74,
+         6.55,
+         -7.4
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "s4l",
+        "shape": "ball",
+        "mat": "light",
+        "r": 0.42,
+        "pos": [
+         8.17,
+         6.4,
+         -7.4
+        ],
+        "fade": 0
+       },
+       {
+        "id": "laa",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.07,
+         4.0,
+         0.07
+        ],
+        "pos": [
+         2.12,
+         2.0,
+         1.52
+        ],
+        "round": 0
+       },
+       {
+        "id": "lab",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.07,
+         4.0,
+         0.07
+        ],
+        "pos": [
+         2.12,
+         2.0,
+         2.08
+        ],
+        "round": 0
+       },
+       {
+        "id": "lar",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.05,
+         0.05,
+         0.56
+        ],
+        "pos": [
+         2.12,
+         0.3,
+         1.8
+        ],
+        "round": 0,
+        "copies": {
+         "n": 11,
+         "step": [
+          0,
+          0.34,
+          0
+         ]
+        }
+       },
+       {
+        "id": "m1",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "suit",
+        "pos": [
+         2.25,
+         3.42,
+         1.8
+        ],
+        "turn": [
+         0,
+         -90,
+         0
+        ],
+        "right": [
+         1.75,
+         4.75,
+         1.9
+        ],
+        "look": [
+         1,
+         4.5,
+         1.7
+        ]
+       },
+       {
+        "id": "pl",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         1.15,
+         4.95,
+         1.65
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -10
+        ]
+       },
+       {
+        "id": "lba",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.07,
+         4.0,
+         0.07
+        ],
+        "pos": [
+         -2.12,
+         2.0,
+         -0.08000000000000002
+        ],
+        "round": 0
+       },
+       {
+        "id": "lbb",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.07,
+         4.0,
+         0.07
+        ],
+        "pos": [
+         -2.12,
+         2.0,
+         0.48000000000000004
+        ],
+        "round": 0
+       },
+       {
+        "id": "lbr",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.05,
+         0.05,
+         0.56
+        ],
+        "pos": [
+         -2.12,
+         0.3,
+         0.2
+        ],
+        "round": 0,
+        "copies": {
+         "n": 11,
+         "step": [
+          0,
+          0.34,
+          0
+         ]
+        }
+       },
+       {
+        "id": "m2",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "suit",
+        "pos": [
+         -2.25,
+         3.42,
+         0.2
+        ],
+        "turn": [
+         0,
+         90,
+         0
+        ],
+        "right": [
+         -1.55,
+         4.75,
+         0.4
+        ],
+        "look": [
+         -0.5,
+         4.6,
+         0.8
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "pl",
+        "at": 0.2,
+        "for": 2.4,
+        "by": [
+         0.25,
+         0.55,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         22
+        ]
+       },
+       {
+        "part": "m1",
+        "at": 0.2,
+        "for": 2.4,
+        "right": [
+         1.85,
+         5.1,
+         1.85
+        ]
+       },
+       {
+        "part": "s1l",
+        "at": "street",
+        "for": 0.12,
+        "fade": 1
+       },
+       {
+        "part": "s2l",
+        "at": "street",
+        "for": 0.12,
+        "fade": 1
+       },
+       {
+        "part": "s3l",
+        "at": "street",
+        "for": 0.12,
+        "fade": 1
+       },
+       {
+        "part": "s4l",
+        "at": "street",
+        "for": 0.12,
+        "fade": 1
+       },
+       {
+        "part": "m1",
+        "at": "street +0.3",
+        "for": 0.3,
+        "look": [
+         7,
+         6.4,
+         3
+        ]
+       },
+       {
+        "part": "m1",
+        "at": "A trap",
+        "for": 0.4,
+        "look": [
+         7,
+         2,
+         9
+        ]
+       },
+       {
+        "part": "m1",
+        "at": "Just",
+        "for": 0.5,
+        "look": [
+         -4.8,
+         6.4,
+         -7
+        ]
+       },
+       {
+        "part": "m2",
+        "at": "street +0.3",
+        "for": 0.3,
+        "look": [
+         -7,
+         6.4,
+         3
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         7.4,
+         5.6,
+         10.2
+        ],
+        "look": [
+         0.3,
+         4.0,
+         0.6
+        ],
+        "lens": 44
+       },
+       {
+        "at": 0,
+        "for": 3.4,
+        "eye": [
+         6.6,
+         5.9,
+         8.8
+        ],
+        "look": [
+         0.4,
+         4.2,
+         0.8
+        ]
+       },
+       {
+        "at": "street -0.1",
+        "for": 0.25,
+        "eye": [
+         6.8,
+         4.2,
+         11.8
+        ],
+        "look": [
+         0.4,
+         4.9,
+         -1
+        ]
+       },
+       {
+        "at": "A trap",
+        "for": 0.7,
+        "eye": [
+         5.4,
+         5.6,
+         6.6
+        ],
+        "look": [
+         1.6,
+         4.8,
+         1.4
+        ]
+       },
+       {
+        "at": "Just",
+        "for": 0.8,
+        "eye": [
+         6.4,
+         4.8,
+         9.0
+        ],
+        "look": [
+         -0.6,
+         5.3,
+         -3
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "They take off their shoes, and climb in through a window.",
+     "src": [
+      1
+     ],
+     "pause": 0.6,
+     "show": {
+      "type": "scene",
+      "sky": "night",
+      "floor": 0,
+      "ground": "concrete",
+      "clouds": 0,
+      "light": [
+       1.0,
+       0.8,
+       0.7
+      ],
+      "drift": 0,
+      "lamps": [
+       {
+        "at": 0,
+        "for": 0.01,
+        "to": 1.3
+       }
+      ],
+      "parts": [
+       {
+        "id": "stage",
+        "shape": "group",
+        "pos": [
+         0,
+         1.55,
+         -1
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "scale": 1
+       },
+       {
+        "id": "ax",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ],
+        "in": "stage"
+       },
+       {
+        "id": "body",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 1.2,
+        "h": 2.6,
+        "pos": [
+         0,
+         -1.1,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "cone",
+        "shape": "lathe",
+        "mat": "white",
+        "profile": [
+         [
+          0,
+          0.2
+         ],
+         [
+          1.2,
+          0.2
+         ],
+         [
+          1.2,
+          0.3
+         ],
+         [
+          0.33,
+          2.6
+         ],
+         [
+          0.2,
+          2.86
+         ],
+         [
+          0.07,
+          3.0
+         ],
+         [
+          0,
+          3.02
+         ]
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "band0",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 1.225,
+        "h": 0.1,
+        "pos": [
+         0,
+         0.2,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "band1",
+        "shape": "cyl",
+        "mat": "steel",
+        "r": 1.225,
+        "h": 0.1,
+        "pos": [
+         0,
+         -1.0,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "band2",
+        "shape": "cyl",
+        "mat": "steel",
+        "r": 1.225,
+        "h": 0.1,
+        "pos": [
+         0,
+         -2.32,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "tip",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.52,
+        "r2": 0.36,
+        "h": 0.42,
+        "pos": [
+         0,
+         2.33,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "w0",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         90,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "wr0",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.31,
+        "h": 0.06,
+        "pos": [
+         0.82,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w0"
+       },
+       {
+        "id": "wg0",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.24,
+        "h": 0.09,
+        "pos": [
+         0.83,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w0"
+       },
+       {
+        "id": "w1",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         28,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "wr1",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.31,
+        "h": 0.06,
+        "pos": [
+         0.82,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w1"
+       },
+       {
+        "id": "wg1",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.24,
+        "h": 0.09,
+        "pos": [
+         0.83,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w1"
+       },
+       {
+        "id": "w2",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         152,
+         0
+        ],
+        "in": "ax"
+       },
+       {
+        "id": "wr2",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.31,
+        "h": 0.06,
+        "pos": [
+         0.82,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w2"
+       },
+       {
+        "id": "wg2",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.24,
+        "h": 0.09,
+        "pos": [
+         0.83,
+         1.25,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -69
+        ],
+        "in": "w2"
+       },
+       {
+        "id": "fl",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         5,
+         0.06,
+         8
+        ],
+        "pos": [
+         0,
+         -0.0,
+         0
+        ],
+        "round": 0
+       },
+       {
+        "id": "wl",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.08,
+         4,
+         8
+        ],
+        "pos": [
+         -1.9,
+         2,
+         0
+        ],
+        "round": 0
+       },
+       {
+        "id": "aa",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.13,
+         0.1,
+         0.32
+        ],
+        "pos": [
+         1.55,
+         0.45,
+         1.5
+        ],
+        "round": 0.05,
+        "turn": [
+         0,
+         12,
+         0
+        ],
+        "fade": 0
+       },
+       {
+        "id": "ab",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.12,
+         0.13,
+         0.15
+        ],
+        "pos": [
+         1.53,
+         0.51,
+         1.42
+        ],
+        "round": 0.05,
+        "turn": [
+         0,
+         12,
+         0
+        ],
+        "fade": 0
+       },
+       {
+        "id": "ba",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.13,
+         0.1,
+         0.32
+        ],
+        "pos": [
+         1.8,
+         0.45,
+         1.45
+        ],
+        "round": 0.05,
+        "turn": [
+         0,
+         20,
+         0
+        ],
+        "fade": 0
+       },
+       {
+        "id": "bb",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.12,
+         0.13,
+         0.15
+        ],
+        "pos": [
+         1.78,
+         0.51,
+         1.3699999999999999
+        ],
+        "round": 0.05,
+        "turn": [
+         0,
+         20,
+         0
+        ],
+        "fade": 0
+       },
+       {
+        "id": "ca",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.13,
+         0.1,
+         0.32
+        ],
+        "pos": [
+         2.15,
+         0.45,
+         1.0
+        ],
+        "round": 0.05,
+        "turn": [
+         0,
+         -10,
+         0
+        ],
+        "fade": 0
+       },
+       {
+        "id": "cb",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.12,
+         0.13,
+         0.15
+        ],
+        "pos": [
+         2.13,
+         0.51,
+         0.92
+        ],
+        "round": 0.05,
+        "turn": [
+         0,
+         -10,
+         0
+        ],
+        "fade": 0
+       },
+       {
+        "id": "da",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.13,
+         0.1,
+         0.32
+        ],
+        "pos": [
+         2.4,
+         0.45,
+         1.05
+        ],
+        "round": 0.05,
+        "turn": [
+         0,
+         -4,
+         0
+        ],
+        "fade": 0
+       },
+       {
+        "id": "db",
+        "shape": "box",
+        "mat": "black",
+        "size": [
+         0.12,
+         0.13,
+         0.15
+        ],
+        "pos": [
+         2.38,
+         0.51,
+         0.9700000000000001
+        ],
+        "round": 0.05,
+        "turn": [
+         0,
+         -4,
+         0
+        ],
+        "fade": 0
+       },
+       {
+        "id": "in1",
+        "shape": "ball",
+        "mat": "light",
+        "r": 0.2,
+        "pos": [
+         0.72,
+         2.02,
+         0.27
+        ],
+        "fade": 0
+       },
+       {
+        "id": "m1",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "suit",
+        "pos": [
+         1.9,
+         0.03,
+         0.35
+        ],
+        "turn": [
+         0,
+         -90,
+         0
+        ],
+        "right": [
+         1.2,
+         1.5,
+         0.4
+        ],
+        "look": [
+         0.6,
+         2,
+         0.3
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "aa",
+        "at": "shoes -0.2",
+        "for": 0.22,
+        "by": [
+         0,
+         -0.4,
+         0
+        ],
+        "fade": 1
+       },
+       {
+        "part": "ab",
+        "at": "shoes -0.2",
+        "for": 0.22,
+        "by": [
+         0,
+         -0.4,
+         0
+        ],
+        "fade": 1
+       },
+       {
+        "part": "ba",
+        "at": "shoes -0.05",
+        "for": 0.22,
+        "by": [
+         0,
+         -0.4,
+         0
+        ],
+        "fade": 1
+       },
+       {
+        "part": "bb",
+        "at": "shoes -0.05",
+        "for": 0.22,
+        "by": [
+         0,
+         -0.4,
+         0
+        ],
+        "fade": 1
+       },
+       {
+        "part": "ca",
+        "at": "shoes +0.15",
+        "for": 0.22,
+        "by": [
+         0,
+         -0.4,
+         0
+        ],
+        "fade": 1
+       },
+       {
+        "part": "cb",
+        "at": "shoes +0.15",
+        "for": 0.22,
+        "by": [
+         0,
+         -0.4,
+         0
+        ],
+        "fade": 1
+       },
+       {
+        "part": "da",
+        "at": "shoes +0.3",
+        "for": 0.22,
+        "by": [
+         0,
+         -0.4,
+         0
+        ],
+        "fade": 1
+       },
+       {
+        "part": "db",
+        "at": "shoes +0.3",
+        "for": 0.22,
+        "by": [
+         0,
+         -0.4,
+         0
+        ],
+        "fade": 1
+       },
+       {
+        "part": "m1",
+        "at": "climb",
+        "for": 1.0,
+        "by": [
+         -0.9,
+         0.7,
+         0
+        ],
+        "walk": false
+       },
+       {
+        "part": "m1",
+        "at": "window",
+        "for": 0.1,
+        "fade": 0
+       },
+       {
+        "part": "wg1",
+        "at": "window",
+        "for": 0.3,
+        "fade": 0
+       },
+       {
+        "part": "in1",
+        "at": "window",
+        "for": 0.3,
+        "fade": 1
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         5.6,
+         2.4,
+         5.8
+        ],
+        "look": [
+         0.6,
+         1.5,
+         0.4
+        ],
+        "lens": 44
+       },
+       {
+        "at": 0,
+        "for": 4,
+        "eye": [
+         4.4,
+         1.9,
+         4.2
+        ],
+        "look": [
+         0.9,
+         1.3,
+         0.5
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "But one thin wire is in the way, with a Soviet seal. One cut, and Moscow will know. They cut it.",
+     "src": [
+      1
+     ],
+     "pause": 0.9,
+     "show": {
+      "type": "scene",
+      "wall": 1.2,
+      "drift": 0,
+      "parts": [
+       {
+        "id": "plate",
+        "shape": "cyl",
+        "mat": "steel",
+        "r": 9,
+        "h": 0.2,
+        "pos": [
+         0,
+         0.9,
+         -1.0
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "rod",
+        "shape": "cyl",
+        "mat": "brass",
+        "r": 0.26,
+        "h": 1.2,
+        "pos": [
+         0,
+         0.9,
+         -0.4
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "hub",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 0.5,
+        "h": 0.45,
+        "pos": [
+         0,
+         0.9,
+         -0.1
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "ar1",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 0.2,
+        "h": 2.0,
+        "pos": [
+         0,
+         0.9,
+         -0.1
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "ar2",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 0.2,
+        "h": 2.0,
+        "pos": [
+         0,
+         0.9,
+         -0.1
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "sk0",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.13,
+        "h": 0.03,
+        "pos": [
+         1.0,
+         0.9,
+         -0.1
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "sk1",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.13,
+        "h": 0.03,
+        "pos": [
+         -1.0,
+         0.9,
+         -0.1
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "sk2",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.13,
+        "h": 0.03,
+        "pos": [
+         0,
+         1.9,
+         -0.1
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "se",
+        "shape": "group",
+        "pos": [
+         0,
+         -0.75,
+         0.4
+        ],
+        "scale": 1
+       },
+       {
+        "id": "sed",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.42,
+        "h": 0.14,
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ],
+        "in": "se"
+       },
+       {
+        "id": "ser",
+        "shape": "ring",
+        "mat": "brass",
+        "r": 0.33,
+        "w": 0.03,
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "in": "se",
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "ses0",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         0.36,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "se"
+       },
+       {
+        "id": "ses1",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         0.36,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         18
+        ],
+        "in": "se"
+       },
+       {
+        "id": "ses2",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         0.36,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         162
+        ],
+        "in": "se"
+       },
+       {
+        "id": "wl",
+        "shape": "tube",
+        "mat": "copper",
+        "r": 0.035,
+        "smooth": true,
+        "pts": [
+         [
+          -0.6,
+          1.12,
+          0.1
+         ],
+         [
+          -0.75,
+          0.8,
+          0.3
+         ],
+         [
+          -0.6,
+          0.2,
+          0.4
+         ],
+         {
+          "on": "se",
+          "x": -0.15,
+          "y": 0.36,
+          "z": 0
+         }
+        ]
+       },
+       {
+        "id": "wr",
+        "shape": "tube",
+        "mat": "copper",
+        "r": 0.035,
+        "smooth": true,
+        "pts": [
+         [
+          0.6,
+          1.12,
+          0.1
+         ],
+         [
+          0.75,
+          0.8,
+          0.3
+         ],
+         [
+          0.62,
+          0.2,
+          0.4
+         ]
+        ]
+       },
+       {
+        "id": "wr2",
+        "shape": "tube",
+        "mat": "copper",
+        "r": 0.035,
+        "smooth": true,
+        "pts": [
+         [
+          0.61,
+          0.17,
+          0.4
+         ],
+         [
+          0.45,
+          -0.15,
+          0.4
+         ],
+         {
+          "on": "se",
+          "x": 0.15,
+          "y": 0.36,
+          "z": 0
+         }
+        ]
+       },
+       {
+        "id": "cut",
+        "shape": "group",
+        "pos": [
+         2.6,
+         0.2,
+         0.45
+        ]
+       },
+       {
+        "id": "b1",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         1.5,
+         0.17,
+         0.1
+        ],
+        "pos": [
+         0.62,
+         0.24,
+         0
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         0,
+         19
+        ],
+        "in": "cut"
+       },
+       {
+        "id": "b2",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         1.5,
+         0.17,
+         0.1
+        ],
+        "pos": [
+         0.62,
+         -0.24,
+         0
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         0,
+         -19
+        ],
+        "in": "cut"
+       }
+      ],
+      "moves": [
+       {
+        "part": "cut",
+        "at": "One cut",
+        "for": 1.1,
+        "pos": [
+         0.72,
+         0.2,
+         0.45
+        ]
+       },
+       {
+        "part": "b1",
+        "at": "cut it -0.02",
+        "for": 0.12,
+        "turn": [
+         0,
+         0,
+         3
+        ],
+        "by": [
+         0,
+         -0.17,
+         0
+        ]
+       },
+       {
+        "part": "b2",
+        "at": "cut it -0.02",
+        "for": 0.12,
+        "turn": [
+         0,
+         0,
+         -3
+        ],
+        "by": [
+         0,
+         0.17,
+         0
+        ]
+       },
+       {
+        "part": "se",
+        "at": "cut it +0.1",
+        "for": 0.5,
+        "by": [
+         -0.45,
+         -0.12,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         -35
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         0.9,
+         0.9,
+         6.2
+        ],
+        "look": [
+         0,
+         0.2,
+         0
+        ],
+        "lens": 40
+       },
+       {
+        "at": 0,
+        "for": 3,
+        "eye": [
+         0.4,
+         0.4,
+         5.3
+        ],
+        "look": [
+         0,
+         0.05,
+         0.2
+        ]
+       },
+       {
+        "at": "One cut",
+        "for": 1.4,
+        "eye": [
+         0.7,
+         0.2,
+         4.9
+        ],
+        "look": [
+         0.2,
+         0.0,
+         0.3
+        ]
+       }
+      ]
+     },
+     "slip": "cut it +0.12"
+    },
+    {
+     "say": "That same night, the CIA makes a copy: new wire, new plastic, new stamp. Which one is fake?",
+     "src": [
+      1
+     ],
+     "pause": 1.7,
+     "show": {
+      "type": "scene",
+      "floor": -0.62,
+      "wall": 0.55,
+      "drift": 0,
+      "parts": [
+       {
+        "id": "q1",
+        "shape": "group",
+        "pos": [
+         -0.62,
+         0,
+         0
+        ],
+        "scale": 1.15
+       },
+       {
+        "id": "q1d",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.42,
+        "h": 0.14,
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ],
+        "in": "q1"
+       },
+       {
+        "id": "q1r",
+        "shape": "ring",
+        "mat": "brass",
+        "r": 0.33,
+        "w": 0.03,
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "in": "q1",
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "q1s0",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         0.36,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "q1"
+       },
+       {
+        "id": "q1s1",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         0.36,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         18
+        ],
+        "in": "q1"
+       },
+       {
+        "id": "q1s2",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         0.36,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         162
+        ],
+        "in": "q1"
+       },
+       {
+        "id": "q2",
+        "shape": "group",
+        "pos": [
+         3.4,
+         0,
+         0
+        ],
+        "scale": 1.15
+       },
+       {
+        "id": "q2d",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.42,
+        "h": 0.14,
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ],
+        "in": "q2"
+       },
+       {
+        "id": "q2r",
+        "shape": "ring",
+        "mat": "brass",
+        "r": 0.33,
+        "w": 0.03,
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "in": "q2",
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "q2s0",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         0.36,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "q2"
+       },
+       {
+        "id": "q2s1",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         0.36,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         18
+        ],
+        "in": "q2"
+       },
+       {
+        "id": "q2s2",
+        "shape": "box",
+        "mat": "brass",
+        "size": [
+         0.36,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0,
+         0.08
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         162
+        ],
+        "in": "q2"
+       },
+       {
+        "id": "y1",
+        "shape": "tube",
+        "mat": "copper",
+        "r": 0.035,
+        "smooth": true,
+        "pts": [
+         {
+          "on": "q1",
+          "x": -0.12,
+          "y": 0.38,
+          "z": 0
+         },
+         {
+          "on": "q1",
+          "x": -0.33,
+          "y": 0.8,
+          "z": 0
+         },
+         {
+          "on": "q1",
+          "x": -0.1,
+          "y": 1.2,
+          "z": 0.05
+         },
+         {
+          "on": "q1",
+          "x": 0.3,
+          "y": 0.95,
+          "z": 0.05
+         }
+        ]
+       },
+       {
+        "id": "y2",
+        "shape": "tube",
+        "mat": "copper",
+        "r": 0.035,
+        "smooth": true,
+        "pts": [
+         {
+          "on": "q2",
+          "x": -0.12,
+          "y": 0.38,
+          "z": 0
+         },
+         {
+          "on": "q2",
+          "x": -0.33,
+          "y": 0.8,
+          "z": 0
+         },
+         {
+          "on": "q2",
+          "x": -0.1,
+          "y": 1.2,
+          "z": 0.05
+         },
+         {
+          "on": "q2",
+          "x": 0.3,
+          "y": 0.95,
+          "z": 0.05
+         }
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "q1",
+        "at": 0,
+        "for": 0.01,
+        "pos": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "part": "q1",
+        "at": "a copy",
+        "for": 0.6,
+        "pos": [
+         -0.62,
+         0,
+         0
+        ]
+       },
+       {
+        "part": "q2",
+        "at": "a copy",
+        "for": 0.6,
+        "pos": [
+         0.62,
+         0,
+         0
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         0,
+         0.7,
+         5.6
+        ],
+        "look": [
+         0,
+         0.3,
+         0
+        ],
+        "lens": 40
+       },
+       {
+        "at": 0,
+        "for": 7,
+        "eye": [
+         0.3,
+         0.6,
+         4.7
+        ],
+        "look": [
+         0,
+         0.3,
+         0
+        ]
+       }
+      ]
+     },
+     "heads": [
+      {
+       "text": "Fake",
+       "stamp": true,
+       "at": "fake +1.0",
+       "x": 0.72,
+       "y": 0.25
+      }
+     ]
+    },
+    {
+     "say": "At seven in the morning, the Soviet checker checks it in.",
+     "src": [
+      1
+     ],
+     "pause": 0.9,
+     "show": {
+      "type": "scene",
+      "sky": "day",
+      "far": "hills",
+      "floor": 0,
+      "ground": "concrete",
+      "clouds": 0.4,
+      "light": [
+       0.9,
+       0.8,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "bed",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         3.0,
+         0.25,
+         7.2
+        ],
+        "pos": [
+         0,
+         0.95,
+         -0.3
+        ]
+       },
+       {
+        "id": "wh0a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         2.4
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh0b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         2.4
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh1a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         -1.8
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh1b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         -1.8
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh2a",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.35,
+         0.5,
+         -3.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "wh2b",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.35,
+         0.5,
+         -3.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "crate",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.35,
+         3.1,
+         6.1
+        ],
+        "wall": 0.07,
+        "open": [
+         "top"
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         2.6500000000000004,
+         0
+        ]
+       },
+       {
+        "id": "post0a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         -2.955
+        ]
+       },
+       {
+        "id": "post0b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         -2.955
+        ]
+       },
+       {
+        "id": "post1a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         0.0
+        ]
+       },
+       {
+        "id": "post1b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         0.0
+        ]
+       },
+       {
+        "id": "post2a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         2.955
+        ]
+       },
+       {
+        "id": "post2b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         2.955
+        ]
+       },
+       {
+        "id": "rail0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         1.2200000000000002,
+         3.09
+        ]
+       },
+       {
+        "id": "rail1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         4.1,
+         3.09
+        ]
+       },
+       {
+        "id": "rfa0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.9
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.485
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa2",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.07
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa3",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -1.655
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa4",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -1.24
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa5",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -0.8250000000000002
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa6",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -0.41000000000000014
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa7",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.004999999999999893
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa8",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.41999999999999993
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa9",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.835
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa10",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         1.2499999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa11",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         1.6649999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa12",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.0799999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa13",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.4949999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfa14",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.9099999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ]
+       },
+       {
+        "id": "rfb0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.9
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.485
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb2",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.07
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb3",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -1.655
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb4",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -1.24
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb5",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -0.8250000000000002
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb6",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -0.41000000000000014
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb7",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.004999999999999893
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb8",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.41999999999999993
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb9",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.835
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb10",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         1.2499999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb11",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         1.6649999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb12",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.0799999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb13",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.4949999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "rfb14",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.9099999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ]
+       },
+       {
+        "id": "gb0a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.42,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.22,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb0b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.42,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.22,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb1a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.06,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.319999999999999,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb1b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.06,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.319999999999999,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb2a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.7,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.42,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb2b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.7,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.42,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb3a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.34,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.52,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb3b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.34,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.52,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb4a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.62,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb4b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.62,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb5a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.62,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.72,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb5b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.62,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.72,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb6a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.26,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.82,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb6b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.26,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.82,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb7a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.9000000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.92,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb7b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.9000000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.92,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb8a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.5400000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         5.02,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "gb8b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.5400000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         5.02,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "cab",
+        "shape": "box",
+        "mat": "orange",
+        "size": [
+         2.6,
+         2.1,
+         1.9
+        ],
+        "pos": [
+         0,
+         1.75,
+         -5.1
+        ],
+        "round": 0.12
+       },
+       {
+        "id": "wind",
+        "shape": "box",
+        "mat": "glass",
+        "size": [
+         2.2,
+         0.8,
+         0.06
+        ],
+        "pos": [
+         0,
+         2.2,
+         -6.06
+        ],
+        "round": 0.05
+       },
+       {
+        "id": "sideL",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.05,
+         0.7,
+         0.9
+        ],
+        "pos": [
+         -1.31,
+         2.2,
+         -5.1
+        ],
+        "round": 0.05
+       },
+       {
+        "id": "sideR",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.05,
+         0.7,
+         0.9
+        ],
+        "pos": [
+         1.31,
+         2.2,
+         -5.1
+        ],
+        "round": 0.05
+       },
+       {
+        "id": "whc1",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         1.2,
+         0.5,
+         -5.2
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "whc2",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.5,
+        "h": 0.36,
+        "pos": [
+         -1.2,
+         0.5,
+         -5.2
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ]
+       },
+       {
+        "id": "neck",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         1.2,
+         0.25,
+         1.2
+        ],
+        "pos": [
+         0,
+         0.95,
+         -4.2
+        ],
+        "round": 0
+       },
+       {
+        "id": "chk",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "suit",
+        "pos": [
+         3.0,
+         0,
+         6.0
+        ],
+        "turn": [
+         0,
+         20,
+         0
+        ],
+        "right": [
+         3.02,
+         1.2,
+         6.55
+        ],
+        "left": [
+         3.42,
+         1.15,
+         6.45
+        ],
+        "look": {
+         "part": "pad"
+        }
+       },
+       {
+        "id": "pad",
+        "shape": "box",
+        "mat": "paper",
+        "size": [
+         0.34,
+         0.44,
+         0.03
+        ],
+        "pos": [
+         3.25,
+         1.25,
+         6.6
+        ],
+        "round": 0,
+        "turn": [
+         -35,
+         20,
+         0
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "chk",
+        "at": 0.5,
+        "for": 0.4,
+        "look": [
+         0.5,
+         3.4,
+         3
+        ]
+       },
+       {
+        "part": "chk",
+        "at": "checks it",
+        "for": 0.4,
+        "look": {
+         "part": "pad"
+        }
+       },
+       {
+        "part": "chk",
+        "at": "checks it",
+        "for": 0.8,
+        "right": [
+         3.2,
+         1.3,
+         6.68
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         7.4,
+         2.2,
+         12.4
+        ],
+        "look": [
+         1.0,
+         2.8,
+         1.8
+        ],
+        "lens": 46
+       },
+       {
+        "at": 0,
+        "for": 3.4,
+        "eye": [
+         6.3,
+         2.0,
+         10.0
+        ],
+        "look": [
+         1.2,
+         2.7,
+         1.8
+        ]
+       }
+      ]
+     },
+     "heads": [
+      {
+       "text": "Checked in",
+       "stamp": true,
+       "at": "checks it",
+       "x": 0.5,
+       "y": 0.2
+      }
+     ]
+    },
+    {
+     "say": "There is no sign that anybody noticed. The rocket left with the fake seal inside.",
+     "src": [
+      1
+     ],
+     "pause": 0.9,
+     "show": {
+      "type": "scene",
+      "sky": "day",
+      "far": "hills",
+      "floor": 0,
+      "ground": "rock",
+      "clouds": 0.4,
+      "light": [
+       0.9,
+       0.8,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "car",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "fb",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         3.0,
+         0.25,
+         7.6
+        ],
+        "pos": [
+         0,
+         0.95,
+         0
+        ],
+        "round": 0,
+        "in": "car"
+       },
+       {
+        "id": "crate",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.35,
+         3.1,
+         6.1
+        ],
+        "wall": 0.07,
+        "open": [
+         "top"
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         2.6500000000000004,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "post0a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         -2.955
+        ],
+        "in": "car"
+       },
+       {
+        "id": "post0b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         -2.955
+        ],
+        "in": "car"
+       },
+       {
+        "id": "post1a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         0.0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "post1b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         0.0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "post2a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         -1.71,
+         2.6500000000000004,
+         2.955
+        ],
+        "in": "car"
+       },
+       {
+        "id": "post2b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.1,
+         3.1,
+         0.18
+        ],
+        "round": 0,
+        "pos": [
+         1.71,
+         2.6500000000000004,
+         2.955
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rail0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         1.2200000000000002,
+         3.09
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rail1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.5,
+         0.16,
+         0.08
+        ],
+        "round": 0,
+        "pos": [
+         0,
+         4.1,
+         3.09
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.9
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.485
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa2",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -2.07
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa3",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -1.655
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa4",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -1.24
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa5",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -0.8250000000000002
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa6",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         -0.41000000000000014
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa7",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.004999999999999893
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa8",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.41999999999999993
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa9",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         0.835
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa10",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         1.2499999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa11",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         1.6649999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa12",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.0799999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa13",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.4949999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfa14",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         -0.86,
+         4.63,
+         2.9099999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb0",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.9
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb1",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.485
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb2",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -2.07
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb3",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -1.655
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb4",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -1.24
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb5",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -0.8250000000000002
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb6",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         -0.41000000000000014
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb7",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.004999999999999893
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb8",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.41999999999999993
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb9",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         0.835
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb10",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         1.2499999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb11",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         1.6649999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb12",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.0799999999999996
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb13",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.4949999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rfb14",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.06,
+         0.4
+        ],
+        "pos": [
+         0.86,
+         4.63,
+         2.9099999999999997
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         -27
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb0a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.42,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.22,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb0b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.42,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.22,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb1a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.06,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.319999999999999,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb1b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         3.06,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.319999999999999,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb2a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.7,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.42,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb2b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.7,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.42,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb3a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.34,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.52,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb3b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.34,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.52,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb4a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.62,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb4b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.98,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.62,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb5a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.62,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.72,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb5b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.62,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.72,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb6a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.26,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.82,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb6b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         1.26,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.82,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb7a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.9000000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.92,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb7b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.9000000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         4.92,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb8a",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.5400000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         5.02,
+         2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "gb8b",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         0.5400000000000001,
+         0.105,
+         0.06
+        ],
+        "pos": [
+         0,
+         5.02,
+         -2.98
+        ],
+        "round": 0,
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "car"
+       },
+       {
+        "id": "tw00",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.42,
+        "h": 0.16,
+        "pos": [
+         -0.75,
+         0.42,
+         -2.9
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "car"
+       },
+       {
+        "id": "tw01",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.42,
+        "h": 0.16,
+        "pos": [
+         0.75,
+         0.42,
+         -2.9
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "car"
+       },
+       {
+        "id": "tw10",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.42,
+        "h": 0.16,
+        "pos": [
+         -0.75,
+         0.42,
+         -2.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "car"
+       },
+       {
+        "id": "tw11",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.42,
+        "h": 0.16,
+        "pos": [
+         0.75,
+         0.42,
+         -2.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "car"
+       },
+       {
+        "id": "tw20",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.42,
+        "h": 0.16,
+        "pos": [
+         -0.75,
+         0.42,
+         2.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "car"
+       },
+       {
+        "id": "tw21",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.42,
+        "h": 0.16,
+        "pos": [
+         0.75,
+         0.42,
+         2.0
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "car"
+       },
+       {
+        "id": "tw30",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.42,
+        "h": 0.16,
+        "pos": [
+         -0.75,
+         0.42,
+         2.9
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "car"
+       },
+       {
+        "id": "tw31",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.42,
+        "h": 0.16,
+        "pos": [
+         0.75,
+         0.42,
+         2.9
+        ],
+        "turn": [
+         0,
+         0,
+         90
+        ],
+        "in": "car"
+       },
+       {
+        "id": "rl1",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         0.09,
+         0.1,
+         160
+        ],
+        "pos": [
+         -0.75,
+         0.0,
+         -60
+        ],
+        "round": 0
+       },
+       {
+        "id": "rl2",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         0.09,
+         0.1,
+         160
+        ],
+        "pos": [
+         0.75,
+         0.0,
+         -60
+        ],
+        "round": 0
+       },
+       {
+        "id": "sl",
+        "shape": "box",
+        "mat": "wood",
+        "size": [
+         2.6,
+         0.06,
+         0.26
+        ],
+        "pos": [
+         0,
+         -0.02,
+         8
+        ],
+        "round": 0,
+        "copies": {
+         "n": 90,
+         "step": [
+          0,
+          0,
+          -0.7
+         ]
+        }
+       }
+      ],
+      "moves": [
+       {
+        "part": "car",
+        "at": 0,
+        "for": 7,
+        "pos": [
+         0,
+         0,
+         -11
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         3.6,
+         3.0,
+         11.5
+        ],
+        "look": [
+         0,
+         2.7,
+         0
+        ],
+        "lens": 44
+       },
+       {
+        "at": 0,
+        "for": 6,
+        "eye": [
+         3.0,
+         3.2,
+         8.2
+        ],
+        "look": [
+         0,
+         2.7,
+         -5
+        ]
+       }
+      ]
+     },
+     "heads": [
+      {
+       "text": "Fake seal inside",
+       "stamp": true,
+       "at": "fake seal",
+       "x": 0.5,
+       "y": 0.24
+      }
+     ],
+     "stay": true
+    }
+   ]
+  }
+ ]
+}
