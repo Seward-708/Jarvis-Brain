@@ -10,3 +10,4 @@ These films are written, drawn and checked by hand, shot by shot. Nobody has to 
 - `space/hubble-full.json`: the whole Hubble story again in the bright look, about eight minutes, 60 shots. Only the wide film: its Short is online already.
 - `space/how-did-the-cia-steal-a-moon-roc.json`: the Moon rocket stage that the CIA borrowed for one night. Upright, about 60 seconds, built around its cover STOLEN ROCKET. Only a Short.
 - `space/the-wedding-ring-that-came-back.json`: the ring that floated out of Apollo 16, hit its owner and came back. Upright, about 45 seconds, built around its cover LOST RING. Only a Short.
+- `space/why-was-this-helicopter-fishing.json`: the pilot who waited with a hook for the Genesis probe, and the switch that was drawn in backwards. Upright, 52 seconds, the first one with cartoon faces. Only a Short.

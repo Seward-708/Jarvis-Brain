@@ -39,9 +39,29 @@ function bend(a, c, l1, l2, pole) {
 
 export const POSES = ["stand", "sit", "kneel", "float"], CLOTHES = Object.keys(WEAR), GRIPS = ["flat", "grip", "point", "push"];
 
+/** a cartoon face on the big head of a figure with "toon": round white eyes, brows and a mouth, one for every mood. Only one mood is seen at a time */
+export const FACES = ["calm", "happy", "proud", "worried", "scared", "shocked", "angry"];
+function toon(head, add, ink = 0x1b1512) {
+  const all = {}, rod = (g, a, b, r, c) => { const l = V(...a).distanceTo(V(...b)), m = add(g, limb(r, r, l, 12), c, .7); span(m, V(...a), V(...b)); m.castShadow = false; return m; }, on = (x, y, out = .002) => { const X = x / (.083 * .92), Y = (y - .06) / (.083 * 1.08); return [x, y, .083 * .98 * Math.sqrt(Math.max(0, 1 - X * X - Y * Y)) + out]; };
+  const line = (g, pts, r, c) => pts.slice(1).forEach((q, i) => rod(g, on(...pts[i]), on(...q), r, c));
+  //        eye: size, how open, pupil | brows: inner and outer height | mouth: an open one [width, height], or a line of points
+  const M = { calm: [.02, 1, .5, .101, .102, null, [[-.02, .024], [0, .021], [.02, .024]]], happy: [.021, 1, .52, .106, .102, [.024, .013], null, 1], proud: [.02, .55, .5, .1, .108, null, [[-.014, .021], [.006, .02], [.026, .031]]], worried: [.022, 1.05, .42, .115, .1, null, [[-.022, .018], [-.011, .025], [0, .018], [.011, .025], [.022, .018]]],
+    scared: [.026, 1.15, .3, .124, .106, [.027, .02], null], shocked: [.029, 1.25, .26, .127, .122, [.017, .027], null], angry: [.021, .8, .5, .088, .11, null, [[-.022, .017], [0, .025], [.022, .017]]] };
+  for (const [mood, [r, open, pupil, inner, outer, hole, mouth, smile]] of Object.entries(M)) {
+    const g = all[mood] = new T.Group(); head.add(g); g.visible = false;
+    for (const s of [-1, 1]) {
+      const e = on(s * .031, .07, -.004), flat = .42; add(g, ball(r * 1.13, 1, open, flat * .8), ink, .7).position.set(...e); add(g, ball(r, 1, open, flat), 0xffffff, .35).position.set(e[0], e[1], e[2] + .0022); add(g, ball(r * pupil, 1, Math.min(1.1, 1 / 1), .35), ink, .25).position.set(e[0] - s * r * .12, e[1], e[2] + r * flat * .93 + .0008);
+      rod(g, on(s * .014, inner, .004), on(s * .05, outer, .003), .0042, ink);
+    }
+    if (hole) { const y = .022 - hole[1] * .35, at = on(0, y, -.004); add(g, smile ? new T.SphereGeometry(1, 28, 16, 0, 6.2832, Math.PI / 2, Math.PI / 2).scale(hole[0], hole[1] * 1.7, .012) : ball(1, hole[0], hole[1], .012), 0x5a1620, .7).position.set(at[0], at[1] + (smile ? .008 : 0), at[2]); if (!smile) { add(g, ball(1, hole[0] * .62, hole[1] * .42, .007), 0xd8606a, .6).position.set(0, at[1] - hole[1] * .5, at[2] + .0072); } }
+    if (mouth) line(g, mouth, .0032, ink);
+  }
+  return all;
+}
+
 export function person(p, env) {
   const w = WEAR[p.wear] || WEAR.shirt, { add, fade } = kit(env), grp = new T.Group(), body = new T.Group(), head = new T.Group(), fat = w.fat || 1, skin = SKIN[p.skin] || SKIN.light, hair = HAIR[p.tone] || HAIR[w.hair] || HAIR.dark, hand = w.gloves || skin, sleeve = w.arms || w.top;
-  grp.add(body); body.add(head); grp.scale.setScalar(p.h || 1.75);
+  let faces = null; grp.add(body); body.add(head); grp.scale.setScalar(p.h || 1.75);
   // the upper body turns around the hip, which is the origin of `body`
   const f = Math.sqrt(fat), trunk = turned([[0, -.045], [.05, -.045], [.078 * f, -.03], [.088 * f, .01], [.083 * f, .075], [.09 * f, .14], [.104 * f, .2], [.112 * f, .245], [.109 * f, .275], [.092 * f, .302], [.062, .322], [.036, .333], [0, .334]]).scale(1, 1, .68 * f);
   add(body, trunk, w.top);
@@ -56,8 +76,8 @@ export function person(p, env) {
   if (w.visor) {
     add(head, ball(.112, 1, 1.04, 1.02), w.top, .35).position.set(0, .055, 0); add(head, new T.SphereGeometry(.106, 32, 24, 0, Math.PI, Math.PI * .23, Math.PI * .5).scale(.96, 1, 1), w.visor, .12, .9).position.set(0, .052, .0135);
   } else {
-    add(head, ball(.083, .92, 1.08, .98), skin, .6).position.set(0, .06, 0); for (const s of [-1, 1]) { add(head, ball(.0082, 1, 1.25, .6), 0x1b1512, .3).position.set(s * .0285, .068, .0765); add(head, ball(.018, .5, 1, .8), skin, .6).position.set(s * .077, .056, -.002); }
-    add(head, ball(.0125, .85, 1.1, 1), skin, .6).position.set(0, .047, .083);
+    add(head, ball(.083, .92, 1.08, .98), skin, .6).position.set(0, .06, 0); for (const s of [-1, 1]) { if (!p.toon) add(head, ball(.0082, 1, 1.25, .6), 0x1b1512, .3).position.set(s * .0285, .068, .0765); add(head, ball(.018, .5, 1, .8), skin, .6).position.set(s * .077, .056, -.002); }
+    add(head, ball(p.toon ? .0095 : .0125, .85, 1.1, 1), skin, .6).position.set(0, .047, .083); if (p.toon) { faces = toon(head, add); head.scale.setScalar(1.72); }
     if (p.hair !== "bald") { const long = p.hair === "bob"; add(head, new T.SphereGeometry(.0885, 32, 24, 0, 6.2832, 0, Math.PI * (long ? .55 : .56)).scale(long ? 1 : .945, 1.06, 1.01).rotateX(-.86), hair, .85).position.set(0, .064, -.003);
       if (long) add(head, new T.LatheGeometry([[.072, -.036], [.086, -.04], [.096, -.03], [.097, .0], [.092, .035], [.086, .066], [.078, .066]].map(q => new T.Vector2(...q)), 40, 1.02, 6.2832 - 2.04).scale(.99, 1, 1), hair, .85).position.set(0, .012, -.005); }
     if (w.helmet) { add(head, new T.SphereGeometry(.098, 32, 18, 0, 6.2832, 0, Math.PI / 2).scale(.95, .92, 1.03), w.helmet, .4).position.set(0, .086, 0); add(head, new T.CylinderGeometry(.106, .11, .009, 40).scale(.95, 1, 1.12), w.helmet, .4).position.set(0, .088, .009); }
@@ -67,7 +87,8 @@ export function person(p, env) {
   const legs = [-1, 1].map(s => ({ s, up: add(grp, limb(.05 * f, .041 * f, THIGH), w.legs), fore: add(grp, limb(.04 * f, .031 * fat, CALF), w.legs), foot: add(grp, ball(.05, .72 * f, .62, 1.35).translate(0, -.012, .026), w.shoes, .5) }));
   let low = 0;
   /** hands: [right, left], each {at: place in the figure's own space, k: how far the hand has gone there}. walk: [way so far, how much it walks] */
-  function pose({ hands = [], look, walk = [0, 0], t = 0, facing = 0, bow = 0 }) {
+  function pose({ hands = [], look, walk = [0, 0], t = 0, facing = 0, bow = 0, face }) {
+    if (faces) for (const [n, g] of Object.entries(faces)) g.visible = n === (faces[face] ? face : "calm");
     const kind = p.pose || "stand", A = kind === "stand" ? walk[1] : 0, long = w.coat > .1, step = long ? .27 : .36, seat = kind === "sit" ? (p.seat || .27) : 0, base = kind === "float" ? -.55 : 0, rest = kind === "sit" ? s => V(s * .065, seat + .075, .2) : kind === "float" ? s => V(s * .24, .6 + .012 * Math.sin(t * .9 + s), .15) : kind === "kneel" ? s => V(s * .1, .3, .15) : s => V(s * .152, .41, .035);
     grp.rotation.y = facing;
     // low things: bend the knees a little, then lean forward until the hand is there

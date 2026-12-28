@@ -27,7 +27,7 @@ BUSY = (429, 500, 502, 503, 504)      # a site says: not now
 CUES = ("at", "until", "cut", "lit", "mark", "aside", "bendAt", "textAt")
 SHAPES = {"group": (), "box": ("size",), "ball": ("r",), "cyl": ("r", "h"), "ring": ("r", "w"), "lathe": ("profile",), "dish": ("r", "depth", "thick"), "lens": ("r", "thick"), "tube": ("pts", "r"), "spring": ("r", "h", "w", "turns"), "strip": ("size",), "bag": ("size",), "screw": ("r", "h"), "person": (), "hand": (), "raven": (), "icepipe": ()}
 _LOOKS = {"wear": ("shirt", "suit", "coat", "worker", "crew", "astronaut"), "skin": ("light", "tan", "brown", "dark")}
-FOLK = {"person": {**_LOOKS, "pose": ("stand", "sit", "kneel", "float"), "hair": ("short", "bob", "bald"), "tone": ("dark", "brown", "grey", "blond", "red"), "hat": ("none",), "hold": ("pick",)},      # the same names as in people.js
+FOLK = {"person": {**_LOOKS, "pose": ("stand", "sit", "kneel", "float"), "hair": ("short", "bob", "bald"), "tone": ("dark", "brown", "grey", "blond", "red"), "hat": ("none",), "hold": ("pick",), "face": ("calm", "happy", "proud", "worried", "scared", "shocked", "angry")},      # the same names as in people.js
         "hand": {**_LOOKS, "pose": ("flat", "grip", "point", "push"), "side": ("left", "right")}}
 SIDES = ("left", "right", "bottom", "top", "back", "front")      # a box can be open at any of them
 AIMS = {"left", "right", "look"}      # places for the hands and the eyes of a person
@@ -38,7 +38,7 @@ MATS = "steel brass silver mirror gold copper black dark white grey glass orange
 NEEDS = {"scene": ("parts", "camera"), "photo": ("img",), "share": ("n", "whole", "big", "small", "cut", "lit"), "stripes": ("disks",), "sizes": ("title", "items"), "graph": ("title", "x", "y", "lines"),
          "time": ("title", "from", "to", "events"), "list": ("title", "items"), "number": ("value", "text", "at"), "quote": ("text", "who"), "stage": ("place", "cast"), "map": ("view",)}
 SKIES, LOOKS, GROUNDS, FAR = ("day", "dusk", "night", "space"), ("strong", "bright", "macro"), ("concrete", "grass", "sand", "snow", "rock", "water", "dark"), ("none", "hills", "mountains")      # the same names as in light.js
-MOVES = {"pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "twist", "rise", "suck", "crumple", "swing", *AIMS, "do", *SHOWS["raven"], *SHOWS["icepipe"]}
+MOVES = {"face", "pos", "by", "turn", "spin", "circle", "scale", "fade", "size", "r", "r2", "h", "w", "hole", "depth", "thick", "sag", "twist", "rise", "suck", "crumple", "swing", *AIMS, "do", *SHOWS["raven"], *SHOWS["icepipe"]}
 BENDS = {"twist", "rise"}      # only a strip can do that
 
 
@@ -336,6 +336,7 @@ def check_shot(m, s, n_src):
             if v.get("swing") is not None and (not isinstance(v["swing"], dict) or not {"twist", "rise", "turn", "by"} & set(v["swing"])): bad.append(f"a swing needs twist, rise, turn or by: {json.dumps(v)[:90]}")
             on = next((p["with"] for p in q["parts"] if p.get("id") == v.get("part") and p.get("with")), None)
             if on and any(w.get("part") == on and w.get("at") == v.get("at") and MOVES & set(w) & set(v) for w in q["moves"]): bad.append(f"{v['part']} goes with {on} and moves along by itself: take its own move away")
+            if "face" in v and (v["face"] not in FOLK["person"]["face"] or not any(p.get("id") == v.get("part") and p.get("toon") for p in q["parts"])): bad.append(f"face is one of: {', '.join(FOLK['person']['face'])}, and only for a person with toon: {json.dumps(v)[:90]}")
             if v.get("part") not in seen or "at" not in v or not MOVES & set(v): bad.append(f"a move needs a known part, a time and a change: {json.dumps(v)[:90]}")
         for x in (q.get("labels") or []): bad += [] if place_ok(x.get("on"), seen) and x.get("text") and "at" in x else [f"a label needs on, text and at: {json.dumps(x)[:90]}"]
         for x in (q.get("dims") or []): bad += [] if place_ok(x.get("a"), seen) and place_ok(x.get("b"), seen) and x.get("text") and "at" in x else [f"a measure needs a, b, text and at: {json.dumps(x)[:90]}"]

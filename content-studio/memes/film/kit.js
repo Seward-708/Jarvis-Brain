@@ -332,7 +332,7 @@ function camera(show, t, d) {
 function goal(x, side, t, here) { let p = x.p[side] ? here(x.p[side]) : null, k = p ? 1 : 0; for (const m of x.moves) if (m[side] !== undefined) { const u = io((t - m.at) / m.for); if (u <= 0) continue; if (m[side] === "down") { k *= 1 - u; continue; } const n = here(m[side]); p = p && k > .02 ? p.lerp(n, u) : n; k = mix(k, 1, u); } return p && k > 0 ? { at: p, k } : null; }
 /** a person at this moment: where the hands and the eyes go, and the steps of the way so far */
 function live(w, x, t) {
-  const at = u => state(x.p, x.moves, u).pos, walks = (x.p.pose || "stand") === "stand" && x.p.walk !== false && x.moves.some(m => m.pos || m.by), body = x.grp.body, how = { hands: [], t }; let facing = 0;
+  const at = u => state(x.p, x.moves, u).pos, walks = (x.p.pose || "stand") === "stand" && x.p.walk !== false && x.moves.some(m => m.pos || m.by), body = x.grp.body, how = { hands: [], t, face: x.moves.reduce((f, m) => m.face && t >= m.at ? m.face : f, x.p.face) }; let facing = 0;
   if (walks) { let way = 0, was = at(0); for (let u = .1; u < t + .1; u += .1) { const is = at(Math.min(u, t)); way += Math.hypot(is[0] - was[0], is[2] - was[2]); was = is; }
     const a = at(t - .05), b = at(t + .05), dx = b[0] - a[0], dz = b[2] - a[2], h = x.p.h || 1.75, k = io(Math.hypot(dx, dz) / .1 / h / .3); how.walk = [way / h, k]; if (k > 0) { const e = Math.atan2(dx, dz) - x.s.turn[1] * Math.PI / 180; facing = Math.atan2(Math.sin(e), Math.cos(e)) * k; } }      // who walks looks where the way goes
   body.grp.rotation.y = how.facing = facing; x.grp.updateMatrixWorld(true); const back = body.grp.matrixWorld.clone().invert(), here = on => w.spot(on).applyMatrix4(back);
