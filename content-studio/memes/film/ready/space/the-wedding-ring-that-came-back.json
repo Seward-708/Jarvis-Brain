@@ -1,0 +1,3857 @@
+{
+ "kind": "film",
+ "quick": true,
+ "look": "bright",
+ "caption": "How did he get his wedding ring back?",
+ "title": "His Wedding Ring Floated Out Into Space",
+ "description": "On Apollo 16 in April 1972, a lost ring floated out of the open hatch during Ken Mattingly's spacewalk, hit him, came back, and was caught by Charlie Duke. The words about the catch are from the flight record. Duke says that the ring got lost in the spacecraft on the second day; Mattingly once said that he lost it on Earth, with his flying gloves. The ring is drawn much larger than it was, and the spacecraft is simplified.",
+ "logline": "A lost wedding ring floats out of Apollo 16, bounces off its owner and comes back to the hatch.",
+ "question": "How do you get a ring back that floats out into space?",
+ "cause": "The ring got loose in the cabin and the hatch was open.",
+ "turn": "It hit its owner and bounced back.",
+ "belief": "What floats out into space is gone.",
+ "sources": [
+  {
+   "title": "Apollo 16 Flight Journal, Day 10, Part 2: EVA",
+   "url": "https://apollojournals.org/afj/ap16fj/27_Day10_Pt2.html"
+  },
+  {
+   "title": "How an Apollo Astronaut Almost Lost His Wedding Ring in Space, Mental Floss",
+   "url": "https://www.mentalfloss.com/article/82330/how-apollo-astronaut-almost-lost-his-wedding-ring-space"
+  },
+  {
+   "title": "Apollo 16 Heads Home to Earth, NASA",
+   "url": "https://www.nasa.gov/history/apollo-16-heads-home-to-earth/"
+  }
+ ],
+ "next": "A mouse stopped a secret rocket",
+ "thumb": {
+  "shot": 1,
+  "words": "Lost ring",
+  "tone": "wrong"
+ },
+ "short": {
+  "shots": [
+   1,
+   8
+  ],
+  "title": "His Wedding Ring Floated Out Into Space",
+  "description": "On Apollo 16 in April 1972, a lost ring floated out of the open hatch during Ken Mattingly's spacewalk, hit him, came back, and was caught by Charlie Duke. The words about the catch are from the flight record. Duke says that the ring got lost in the spacecraft on the second day; Mattingly once said that he lost it on Earth, with his flying gloves. The ring is drawn much larger than it was, and the spacecraft is simplified."
+ },
+ "chapters": [
+  {
+   "title": "The ring",
+   "mood": "tense",
+   "shots": [
+    {
+     "say": "An astronaut's wedding ring is floating out into space.",
+     "src": [
+      1,
+      2
+     ],
+     "pause": 0.3,
+     "show": {
+      "type": "scene",
+      "sky": "space",
+      "light": [
+       1,
+       0.8,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "mo",
+        "shape": "ball",
+        "mat": "moon",
+        "r": 7,
+        "pos": [
+         -9,
+         -6.5,
+         -22
+        ]
+       },
+       {
+        "id": "sh",
+        "shape": "group",
+        "pos": [
+         1.75,
+         -0.1,
+         -2.6
+        ],
+        "turn": [
+         0,
+         -14,
+         -12
+        ]
+       },
+       {
+        "id": "cone",
+        "shape": "lathe",
+        "mat": "silver",
+        "profile": [
+         [
+          0,
+          0
+         ],
+         [
+          1.95,
+          0
+         ],
+         [
+          1.95,
+          0.14
+         ],
+         [
+          0.55,
+          2.45
+         ],
+         [
+          0.45,
+          2.75
+         ],
+         [
+          0,
+          2.75
+         ]
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "sm",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 1.93,
+        "h": 6.4,
+        "pos": [
+         0,
+         -3.3,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "jn",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.97,
+        "h": 0.12,
+        "pos": [
+         0,
+         -0.05,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "j2",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.95,
+        "h": 0.1,
+        "pos": [
+         0,
+         -3.6,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn0",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn1",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn2",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn3",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hg",
+        "shape": "group",
+        "pos": [
+         0,
+         1.12,
+         1.33
+        ],
+        "turn": [
+         -31,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hf",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.36,
+         1.36,
+         0.16
+        ],
+        "pos": [
+         0,
+         0,
+         0.02
+        ],
+        "round": 0.1,
+        "hole": [
+         1.04,
+         1.04
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "hd",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         1.2,
+         1.2,
+         0.02
+        ],
+        "pos": [
+         0,
+         0,
+         -0.03
+        ],
+        "round": 0.05,
+        "in": "hg"
+       },
+       {
+        "id": "gl",
+        "shape": "box",
+        "mat": "light",
+        "size": [
+         0.5,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0.42,
+         0
+        ],
+        "round": 0.02,
+        "in": "hg"
+       },
+       {
+        "id": "door",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.02,
+         1.02,
+         0.1
+        ],
+        "pos": [
+         1.12,
+         0,
+         0.42
+        ],
+        "round": 0.12,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "dw",
+        "shape": "box",
+        "mat": "glass",
+        "size": [
+         0.32,
+         0.32,
+         0.12
+        ],
+        "pos": [
+         1.12,
+         0.1,
+         0.42
+        ],
+        "round": 0.08,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "rg",
+        "shape": "ring",
+        "mat": "gold",
+        "r": 0.36,
+        "w": 0.072,
+        "pos": [
+         -0.28,
+         1.55,
+         3.0
+        ],
+        "turn": [
+         70,
+         28,
+         14
+        ]
+       },
+       {
+        "id": "ke",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "astronaut",
+        "pose": "float",
+        "pos": [
+         0.95,
+         0.05,
+         1.0
+        ],
+        "turn": [
+         0,
+         -28,
+         12
+        ],
+        "look": {
+         "part": "rg"
+        },
+        "right": [
+         0.42,
+         0.6,
+         1.3
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "rg",
+        "at": 0,
+        "for": 4.5,
+        "pos": [
+         -0.42,
+         1.72,
+         3.35
+        ],
+        "turn": [
+         110,
+         70,
+         40
+        ]
+       },
+       {
+        "part": "ke",
+        "at": "floating",
+        "for": 2,
+        "by": [
+         -0.1,
+         0.12,
+         0.1
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         -0.1,
+         1.5,
+         6.6
+        ],
+        "look": [
+         0.2,
+         1.55,
+         0
+        ],
+        "lens": 38
+       },
+       {
+        "at": 0,
+        "for": 4.5,
+        "eye": [
+         -0.15,
+         1.5,
+         6.2
+        ],
+        "look": [
+         0.1,
+         1.58,
+         0
+        ]
+       }
+      ]
+     },
+     "heads": [
+      {
+       "text": "Lost ring",
+       "big": true,
+       "loud": "lost",
+       "at": -1,
+       "until": 2.6
+      }
+     ]
+    },
+    {
+     "say": "Ken Mattingly lost it days ago, on Apollo 16, and nobody could find it.",
+     "src": [
+      2
+     ],
+     "pause": 0.3,
+     "show": {
+      "type": "scene",
+      "wall": 2.4,
+      "drift": 0,
+      "parts": [
+       {
+        "id": "rm",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         3.5,
+         8.4,
+         2.6
+        ],
+        "pos": [
+         0,
+         1.8,
+         -0.6
+        ],
+        "round": 0.1,
+        "open": [
+         "front"
+        ],
+        "wall": 0.06
+       },
+       {
+        "id": "pa",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         3.2,
+         0.9,
+         0.12
+        ],
+        "pos": [
+         0,
+         3.1,
+         -1.75
+        ],
+        "round": 0.03
+       },
+       {
+        "id": "sw0",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         -1.35,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "sw1",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         -1.05,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "sw2",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         -0.7500000000000001,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "sw3",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         -0.4500000000000002,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "sw4",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         -0.15000000000000013,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "sw5",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         0.1499999999999999,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "sw6",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         0.44999999999999973,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "sw7",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         0.75,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "sw8",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         1.0499999999999998,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "sw9",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         0.1,
+         0.16,
+         0.06
+        ],
+        "pos": [
+         1.3499999999999996,
+         3.2,
+         -1.66
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "dl0",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.13,
+        "h": 0.04,
+        "pos": [
+         -1.2,
+         2.88,
+         -1.67
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "dl1",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.13,
+        "h": 0.04,
+        "pos": [
+         -0.72,
+         2.88,
+         -1.67
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "dl2",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.13,
+        "h": 0.04,
+        "pos": [
+         -0.24,
+         2.88,
+         -1.67
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "dl3",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.13,
+        "h": 0.04,
+        "pos": [
+         0.24,
+         2.88,
+         -1.67
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "dl4",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.13,
+        "h": 0.04,
+        "pos": [
+         0.72,
+         2.88,
+         -1.67
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "dl5",
+        "shape": "cyl",
+        "mat": "white",
+        "r": 0.13,
+        "h": 0.04,
+        "pos": [
+         1.2,
+         2.88,
+         -1.67
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "lk0",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.0,
+         0.8,
+         0.1
+        ],
+        "pos": [
+         -1.1,
+         1.9,
+         -1.78
+        ],
+        "round": 0.03
+       },
+       {
+        "id": "lk1",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.0,
+         0.8,
+         0.1
+        ],
+        "pos": [
+         0.0,
+         1.9,
+         -1.78
+        ],
+        "round": 0.03
+       },
+       {
+        "id": "lk2",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.0,
+         0.8,
+         0.1
+        ],
+        "pos": [
+         1.1,
+         1.9,
+         -1.78
+        ],
+        "round": 0.03
+       },
+       {
+        "id": "lh0",
+        "shape": "box",
+        "mat": "orange",
+        "size": [
+         0.3,
+         0.05,
+         0.06
+        ],
+        "pos": [
+         -1.1,
+         1.72,
+         -1.7
+        ],
+        "round": 0.01
+       },
+       {
+        "id": "lh1",
+        "shape": "box",
+        "mat": "orange",
+        "size": [
+         0.3,
+         0.05,
+         0.06
+        ],
+        "pos": [
+         0.0,
+         1.72,
+         -1.7
+        ],
+        "round": 0.01
+       },
+       {
+        "id": "lh2",
+        "shape": "box",
+        "mat": "orange",
+        "size": [
+         0.3,
+         0.05,
+         0.06
+        ],
+        "pos": [
+         1.1,
+         1.72,
+         -1.7
+        ],
+        "round": 0.01
+       },
+       {
+        "id": "ln",
+        "shape": "box",
+        "mat": "light",
+        "size": [
+         1.6,
+         0.06,
+         0.1
+        ],
+        "pos": [
+         0,
+         3.8,
+         -1.6
+        ],
+        "round": 0.02
+       },
+       {
+        "id": "p2",
+        "shape": "box",
+        "mat": "steel",
+        "size": [
+         3.2,
+         1.0,
+         0.12
+        ],
+        "pos": [
+         0,
+         4.6,
+         -1.75
+        ],
+        "round": 0.03
+       },
+       {
+        "id": "du0",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.2,
+        "h": 0.05,
+        "pos": [
+         -1.1,
+         4.6,
+         -1.66
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "du1",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.2,
+        "h": 0.05,
+        "pos": [
+         -0.55,
+         4.6,
+         -1.66
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "du2",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.2,
+        "h": 0.05,
+        "pos": [
+         0.0,
+         4.6,
+         -1.66
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "du3",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.2,
+        "h": 0.05,
+        "pos": [
+         0.55,
+         4.6,
+         -1.66
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "du4",
+        "shape": "cyl",
+        "mat": "dark",
+        "r": 0.2,
+        "h": 0.05,
+        "pos": [
+         1.1,
+         4.6,
+         -1.66
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "se0",
+        "shape": "box",
+        "mat": "cloth",
+        "size": [
+         0.85,
+         0.16,
+         1.3
+        ],
+        "pos": [
+         -1.05,
+         -0.35,
+         -0.7
+        ],
+        "round": 0.06
+       },
+       {
+        "id": "se1",
+        "shape": "box",
+        "mat": "cloth",
+        "size": [
+         0.85,
+         0.16,
+         1.3
+        ],
+        "pos": [
+         0.0,
+         -0.35,
+         -0.7
+        ],
+        "round": 0.06
+       },
+       {
+        "id": "se2",
+        "shape": "box",
+        "mat": "cloth",
+        "size": [
+         0.85,
+         0.16,
+         1.3
+        ],
+        "pos": [
+         1.05,
+         -0.35,
+         -0.7
+        ],
+        "round": 0.06
+       },
+       {
+        "id": "sb0",
+        "shape": "box",
+        "mat": "cloth",
+        "size": [
+         0.85,
+         1.1,
+         0.16
+        ],
+        "pos": [
+         -1.05,
+         0.2,
+         -1.4
+        ],
+        "round": 0.06,
+        "turn": [
+         -12,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "sb1",
+        "shape": "box",
+        "mat": "cloth",
+        "size": [
+         0.85,
+         1.1,
+         0.16
+        ],
+        "pos": [
+         0.0,
+         0.2,
+         -1.4
+        ],
+        "round": 0.06,
+        "turn": [
+         -12,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "sb2",
+        "shape": "box",
+        "mat": "cloth",
+        "size": [
+         0.85,
+         1.1,
+         0.16
+        ],
+        "pos": [
+         1.05,
+         0.2,
+         -1.4
+        ],
+        "round": 0.06,
+        "turn": [
+         -12,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "ke",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "crew",
+        "pose": "float",
+        "pos": [
+         0.75,
+         1.15,
+         -0.2
+        ],
+        "turn": [
+         0,
+         -30,
+         8
+        ],
+        "look": [
+         -0.2,
+         0.4,
+         0.4
+        ],
+        "right": [
+         0.5,
+         1.0,
+         0.35
+        ]
+       },
+       {
+        "id": "ch",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "crew",
+        "pose": "float",
+        "pos": [
+         -0.8,
+         1.55,
+         -0.7
+        ],
+        "turn": [
+         0,
+         30,
+         -14
+        ],
+        "look": [
+         -1.2,
+         0.6,
+         0.2
+        ],
+        "hair": "short",
+        "tone": "brown",
+        "right": [
+         -1.2,
+         1.55,
+         -0.35
+        ]
+       },
+       {
+        "id": "rg",
+        "shape": "ring",
+        "mat": "gold",
+        "r": 0.13,
+        "w": 0.026000000000000002,
+        "pos": [
+         1.25,
+         2.75,
+         0.35
+        ],
+        "turn": [
+         70,
+         28,
+         14
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "ke",
+        "at": "lost",
+        "for": 0.6,
+        "look": [
+         1.2,
+         0.2,
+         0.8
+        ]
+       },
+       {
+        "part": "ch",
+        "at": "nobody",
+        "for": 0.6,
+        "look": [
+         1.0,
+         0.2,
+         0.6
+        ]
+       },
+       {
+        "part": "ke",
+        "at": "nobody",
+        "for": 0.6,
+        "look": [
+         -1.2,
+         0.3,
+         0.8
+        ]
+       },
+       {
+        "part": "rg",
+        "at": 0,
+        "for": 5,
+        "pos": [
+         0.55,
+         3.0,
+         0.2
+        ],
+        "turn": [
+         200,
+         120,
+         50
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         1.1,
+         1.9,
+         6.4
+        ],
+        "look": [
+         0,
+         1.75,
+         -0.4
+        ],
+        "lens": 38
+       },
+       {
+        "at": 0,
+        "for": 5,
+        "eye": [
+         0.5,
+         2.0,
+         5.4
+        ],
+        "look": [
+         0.05,
+         1.9,
+         -0.4
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "Now he's outside, getting film, about two hundred thousand miles from Earth. The hatch is wide open.",
+     "src": [
+      1,
+      3
+     ],
+     "pause": 0.3,
+     "show": {
+      "type": "scene",
+      "sky": "space",
+      "light": [
+       1,
+       0.8,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "ea",
+        "shape": "ball",
+        "mat": "earth",
+        "r": 1.7,
+        "pos": [
+         -7.5,
+         7.2,
+         -30
+        ]
+       },
+       {
+        "id": "sh",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "cone",
+        "shape": "lathe",
+        "mat": "silver",
+        "profile": [
+         [
+          0,
+          0
+         ],
+         [
+          1.95,
+          0
+         ],
+         [
+          1.95,
+          0.14
+         ],
+         [
+          0.55,
+          2.45
+         ],
+         [
+          0.45,
+          2.75
+         ],
+         [
+          0,
+          2.75
+         ]
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "sm",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 1.93,
+        "h": 6.4,
+        "pos": [
+         0,
+         -3.3,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "jn",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.97,
+        "h": 0.12,
+        "pos": [
+         0,
+         -0.05,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "j2",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.95,
+        "h": 0.1,
+        "pos": [
+         0,
+         -3.6,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn0",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn1",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn2",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn3",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hg",
+        "shape": "group",
+        "pos": [
+         0,
+         1.12,
+         1.33
+        ],
+        "turn": [
+         -31,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hf",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.36,
+         1.36,
+         0.16
+        ],
+        "pos": [
+         0,
+         0,
+         0.02
+        ],
+        "round": 0.1,
+        "hole": [
+         1.04,
+         1.04
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "hd",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         1.2,
+         1.2,
+         0.02
+        ],
+        "pos": [
+         0,
+         0,
+         -0.03
+        ],
+        "round": 0.05,
+        "in": "hg"
+       },
+       {
+        "id": "gl",
+        "shape": "box",
+        "mat": "light",
+        "size": [
+         0.5,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0.42,
+         0
+        ],
+        "round": 0.02,
+        "in": "hg"
+       },
+       {
+        "id": "door",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.02,
+         1.02,
+         0.1
+        ],
+        "pos": [
+         1.12,
+         0,
+         0.42
+        ],
+        "round": 0.12,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "dw",
+        "shape": "box",
+        "mat": "glass",
+        "size": [
+         0.32,
+         0.32,
+         0.12
+        ],
+        "pos": [
+         1.12,
+         0.1,
+         0.42
+        ],
+        "round": 0.08,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "du",
+        "shape": "person",
+        "h": 1.7,
+        "wear": "astronaut",
+        "pose": "stand",
+        "pos": [
+         -0.05,
+         0.05,
+         1.0
+        ],
+        "turn": [
+         16,
+         0,
+         0
+        ],
+        "look": [
+         0.6,
+         -1.5,
+         3
+        ]
+       },
+       {
+        "id": "ke",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "astronaut",
+        "pose": "float",
+        "pos": [
+         0.35,
+         -2.55,
+         2.75
+        ],
+        "turn": [
+         0,
+         170,
+         6
+        ],
+        "look": [
+         0.2,
+         -2.3,
+         1.9
+        ],
+        "right": [
+         0.66,
+         -2.5,
+         2.3
+        ],
+        "left": [
+         0.18,
+         -2.5,
+         2.3
+        ]
+       },
+       {
+        "id": "can",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.26,
+        "h": 0.2,
+        "pos": [
+         0.42,
+         -2.55,
+         2.18
+        ],
+        "turn": [
+         90,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "tet",
+        "shape": "tube",
+        "mat": "white",
+        "r": 0.035,
+        "smooth": true,
+        "pts": [
+         [
+          0.2,
+          0.75,
+          1.6
+         ],
+         [
+          -0.9,
+          0.2,
+          2.7
+         ],
+         [
+          -1.0,
+          -1.6,
+          3.0
+         ],
+         {
+          "on": "ke",
+          "x": 0,
+          "y": 0,
+          "z": -0.2
+         }
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "can",
+        "at": "film",
+        "for": 1.4,
+        "by": [
+         0,
+         0.15,
+         0.18
+        ]
+       },
+       {
+        "part": "ke",
+        "at": "film",
+        "for": 1.4,
+        "by": [
+         0,
+         0.12,
+         0.12
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         3.4,
+         -1.6,
+         8.2
+        ],
+        "look": [
+         0.2,
+         -1.6,
+         1.6
+        ],
+        "lens": 38
+       },
+       {
+        "at": "about -0.2",
+        "for": 1.0,
+        "eye": [
+         4.6,
+         -1.8,
+         12.5
+        ],
+        "look": [
+         -0.9,
+         0.6,
+         0
+        ]
+       },
+       {
+        "at": "The hatch -0.3",
+        "for": 1.0,
+        "eye": [
+         1.9,
+         2.6,
+         6.6
+        ],
+        "look": [
+         0.1,
+         1.0,
+         1.3
+        ]
+       }
+      ],
+      "labels": [
+       {
+        "on": {
+         "part": "ea",
+         "off": [
+          0,
+          -1.4,
+          0
+         ]
+        },
+        "text": "Earth",
+        "at": "Earth",
+        "dx": 110,
+        "dy": 110
+       }
+      ]
+     }
+    },
+    {
+     "say": "And out comes the ring. It drifts past the edge, and nothing in space will stop it.",
+     "src": [
+      1
+     ],
+     "pause": 0.5,
+     "show": {
+      "type": "scene",
+      "sky": "space",
+      "light": [
+       1,
+       0.8,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "mo",
+        "shape": "ball",
+        "mat": "moon",
+        "r": 3.4,
+        "pos": [
+         -10,
+         -8,
+         -34
+        ]
+       },
+       {
+        "id": "sh",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "cone",
+        "shape": "lathe",
+        "mat": "silver",
+        "profile": [
+         [
+          0,
+          0
+         ],
+         [
+          1.95,
+          0
+         ],
+         [
+          1.95,
+          0.14
+         ],
+         [
+          0.55,
+          2.45
+         ],
+         [
+          0.45,
+          2.75
+         ],
+         [
+          0,
+          2.75
+         ]
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "sm",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 1.93,
+        "h": 6.4,
+        "pos": [
+         0,
+         -3.3,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "jn",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.97,
+        "h": 0.12,
+        "pos": [
+         0,
+         -0.05,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "j2",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.95,
+        "h": 0.1,
+        "pos": [
+         0,
+         -3.6,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn0",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn1",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn2",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn3",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hg",
+        "shape": "group",
+        "pos": [
+         0,
+         1.12,
+         1.33
+        ],
+        "turn": [
+         -31,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hf",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.36,
+         1.36,
+         0.16
+        ],
+        "pos": [
+         0,
+         0,
+         0.02
+        ],
+        "round": 0.1,
+        "hole": [
+         1.04,
+         1.04
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "hd",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         1.2,
+         1.2,
+         0.02
+        ],
+        "pos": [
+         0,
+         0,
+         -0.03
+        ],
+        "round": 0.05,
+        "in": "hg"
+       },
+       {
+        "id": "gl",
+        "shape": "box",
+        "mat": "light",
+        "size": [
+         0.5,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0.42,
+         0
+        ],
+        "round": 0.02,
+        "in": "hg"
+       },
+       {
+        "id": "door",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.02,
+         1.02,
+         0.1
+        ],
+        "pos": [
+         1.12,
+         0,
+         0.42
+        ],
+        "round": 0.12,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "dw",
+        "shape": "box",
+        "mat": "glass",
+        "size": [
+         0.32,
+         0.32,
+         0.12
+        ],
+        "pos": [
+         1.12,
+         0.1,
+         0.42
+        ],
+        "round": 0.08,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "du",
+        "shape": "person",
+        "h": 1.7,
+        "wear": "astronaut",
+        "pose": "stand",
+        "pos": [
+         -0.05,
+         0.05,
+         1.0
+        ],
+        "turn": [
+         16,
+         0,
+         0
+        ],
+        "look": [
+         2,
+         1,
+         4
+        ]
+       },
+       {
+        "id": "rg",
+        "shape": "ring",
+        "mat": "gold",
+        "r": 0.13,
+        "w": 0.026000000000000002,
+        "pos": [
+         0.28,
+         1.35,
+         1.55
+        ],
+        "turn": [
+         70,
+         28,
+         14
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "rg",
+        "at": "out",
+        "for": 2.0,
+        "pos": [
+         0.5,
+         1.5,
+         2.7
+        ],
+        "turn": [
+         130,
+         60,
+         40
+        ]
+       },
+       {
+        "part": "rg",
+        "at": "drifts +0.6",
+        "for": 4.6,
+        "pos": [
+         1.0,
+         1.35,
+         5.6
+        ],
+        "turn": [
+         300,
+         160,
+         90
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         1.5,
+         2.3,
+         4.9
+        ],
+        "look": [
+         0.2,
+         1.3,
+         1.5
+        ],
+        "lens": 40
+       },
+       {
+        "at": "past",
+        "for": 1.0,
+        "eye": [
+         2.4,
+         1.5,
+         8.6
+        ],
+        "look": [
+         0.4,
+         1.1,
+         2.4
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "Nothing, except Ken. The ring hits him, and bounces back.",
+     "src": [
+      1
+     ],
+     "pause": 0.4,
+     "show": {
+      "type": "scene",
+      "sky": "space",
+      "light": [
+       1,
+       0.8,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "ea",
+        "shape": "ball",
+        "mat": "earth",
+        "r": 1.3,
+        "pos": [
+         -3,
+         8.5,
+         -30
+        ]
+       },
+       {
+        "id": "sh",
+        "shape": "group",
+        "pos": [
+         -4.6,
+         -1.2,
+         -11
+        ],
+        "turn": [
+         0,
+         35,
+         8
+        ]
+       },
+       {
+        "id": "cone",
+        "shape": "lathe",
+        "mat": "silver",
+        "profile": [
+         [
+          0,
+          0
+         ],
+         [
+          1.95,
+          0
+         ],
+         [
+          1.95,
+          0.14
+         ],
+         [
+          0.55,
+          2.45
+         ],
+         [
+          0.45,
+          2.75
+         ],
+         [
+          0,
+          2.75
+         ]
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "sm",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 1.93,
+        "h": 6.4,
+        "pos": [
+         0,
+         -3.3,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "jn",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.97,
+        "h": 0.12,
+        "pos": [
+         0,
+         -0.05,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "j2",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.95,
+        "h": 0.1,
+        "pos": [
+         0,
+         -3.6,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn0",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn1",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn2",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn3",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hg",
+        "shape": "group",
+        "pos": [
+         0,
+         1.12,
+         1.33
+        ],
+        "turn": [
+         -31,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hf",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.36,
+         1.36,
+         0.16
+        ],
+        "pos": [
+         0,
+         0,
+         0.02
+        ],
+        "round": 0.1,
+        "hole": [
+         1.04,
+         1.04
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "hd",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         1.2,
+         1.2,
+         0.02
+        ],
+        "pos": [
+         0,
+         0,
+         -0.03
+        ],
+        "round": 0.05,
+        "in": "hg"
+       },
+       {
+        "id": "gl",
+        "shape": "box",
+        "mat": "light",
+        "size": [
+         0.5,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0.42,
+         0
+        ],
+        "round": 0.02,
+        "in": "hg"
+       },
+       {
+        "id": "door",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.02,
+         1.02,
+         0.1
+        ],
+        "pos": [
+         1.12,
+         0,
+         0.42
+        ],
+        "round": 0.12,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "dw",
+        "shape": "box",
+        "mat": "glass",
+        "size": [
+         0.32,
+         0.32,
+         0.12
+        ],
+        "pos": [
+         1.12,
+         0.1,
+         0.42
+        ],
+        "round": 0.08,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "ke",
+        "shape": "person",
+        "h": 1.85,
+        "wear": "astronaut",
+        "pose": "float",
+        "pos": [
+         0.55,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         -150,
+         -8
+        ],
+        "look": [
+         3,
+         0.4,
+         -3
+        ]
+       },
+       {
+        "id": "rg",
+        "shape": "ring",
+        "mat": "gold",
+        "r": 0.2,
+        "w": 0.04000000000000001,
+        "pos": [
+         -2.4,
+         1.15,
+         0.35
+        ],
+        "turn": [
+         70,
+         28,
+         14
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "rg",
+        "at": 0,
+        "for": 2.2,
+        "pos": [
+         0.1,
+         0.68,
+         0.12
+        ],
+        "turn": [
+         400,
+         200,
+         90
+        ]
+       },
+       {
+        "part": "rg",
+        "at": "hits +0.1",
+        "for": 3.2,
+        "pos": [
+         -2.3,
+         0.75,
+         -3.4
+        ],
+        "turn": [
+         900,
+         420,
+         200
+        ]
+       },
+       {
+        "part": "ke",
+        "at": "hits +0.05",
+        "for": 0.8,
+        "by": [
+         0.08,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         -150,
+         -14
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         -0.4,
+         0.7,
+         5.0
+        ],
+        "look": [
+         0,
+         0.35,
+         0
+        ],
+        "lens": 40
+       },
+       {
+        "at": 0,
+        "for": 4.5,
+        "eye": [
+         -0.5,
+         0.7,
+         4.4
+        ],
+        "look": [
+         -0.1,
+         0.4,
+         0
+        ]
+       }
+      ]
+     },
+     "slip": "hits +0.1"
+    },
+    {
+     "say": "Straight at the open hatch. And Charlie Duke grabs it.",
+     "src": [
+      1
+     ],
+     "pause": 0.5,
+     "show": {
+      "type": "scene",
+      "sky": "space",
+      "light": [
+       1,
+       0.8,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "mo",
+        "shape": "ball",
+        "mat": "moon",
+        "r": 3.4,
+        "pos": [
+         -10,
+         -8,
+         -34
+        ]
+       },
+       {
+        "id": "sh",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "cone",
+        "shape": "lathe",
+        "mat": "silver",
+        "profile": [
+         [
+          0,
+          0
+         ],
+         [
+          1.95,
+          0
+         ],
+         [
+          1.95,
+          0.14
+         ],
+         [
+          0.55,
+          2.45
+         ],
+         [
+          0.45,
+          2.75
+         ],
+         [
+          0,
+          2.75
+         ]
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "sm",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 1.93,
+        "h": 6.4,
+        "pos": [
+         0,
+         -3.3,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "jn",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.97,
+        "h": 0.12,
+        "pos": [
+         0,
+         -0.05,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "j2",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.95,
+        "h": 0.1,
+        "pos": [
+         0,
+         -3.6,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn0",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn1",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn2",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn3",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hg",
+        "shape": "group",
+        "pos": [
+         0,
+         1.12,
+         1.33
+        ],
+        "turn": [
+         -31,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hf",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.36,
+         1.36,
+         0.16
+        ],
+        "pos": [
+         0,
+         0,
+         0.02
+        ],
+        "round": 0.1,
+        "hole": [
+         1.04,
+         1.04
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "hd",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         1.2,
+         1.2,
+         0.02
+        ],
+        "pos": [
+         0,
+         0,
+         -0.03
+        ],
+        "round": 0.05,
+        "in": "hg"
+       },
+       {
+        "id": "gl",
+        "shape": "box",
+        "mat": "light",
+        "size": [
+         0.5,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0.42,
+         0
+        ],
+        "round": 0.02,
+        "in": "hg"
+       },
+       {
+        "id": "door",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.02,
+         1.02,
+         0.1
+        ],
+        "pos": [
+         1.12,
+         0,
+         0.42
+        ],
+        "round": 0.12,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "dw",
+        "shape": "box",
+        "mat": "glass",
+        "size": [
+         0.32,
+         0.32,
+         0.12
+        ],
+        "pos": [
+         1.12,
+         0.1,
+         0.42
+        ],
+        "round": 0.08,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "du",
+        "shape": "person",
+        "h": 1.7,
+        "wear": "astronaut",
+        "pose": "stand",
+        "pos": [
+         -0.05,
+         0.05,
+         1.0
+        ],
+        "turn": [
+         16,
+         0,
+         0
+        ],
+        "look": {
+         "part": "rg"
+        }
+       },
+       {
+        "id": "rg",
+        "shape": "ring",
+        "mat": "gold",
+        "r": 0.14,
+        "w": 0.028000000000000004,
+        "pos": [
+         1.5,
+         1.5,
+         5.4
+        ],
+        "turn": [
+         70,
+         28,
+         14
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "rg",
+        "at": 0,
+        "for": 2.6,
+        "pos": [
+         0.55,
+         1.72,
+         1.75
+        ],
+        "turn": [
+         500,
+         200,
+         80
+        ]
+       },
+       {
+        "part": "du",
+        "at": "Duke -0.2",
+        "for": 0.7,
+        "left": [
+         0.45,
+         1.6,
+         1.6
+        ]
+       },
+       {
+        "part": "rg",
+        "at": "grabs +0.35",
+        "for": 0.7,
+        "by": [
+         -0.05,
+         0.02,
+         -0.05
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         2.3,
+         1.6,
+         8.4
+        ],
+        "look": [
+         0.4,
+         1.2,
+         2.4
+        ],
+        "lens": 40
+       },
+       {
+        "at": 0.3,
+        "for": 1.0,
+        "eye": [
+         1.3,
+         2.1,
+         5.6
+        ],
+        "look": [
+         0.15,
+         1.5,
+         1.5
+        ]
+       },
+       {
+        "at": "grabs",
+        "for": 0.8,
+        "eye": [
+         1.0,
+         2.1,
+         4.7
+        ],
+        "look": [
+         0.15,
+         1.65,
+         1.5
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "It's all in the flight record. Charlie says, guess what I caught floating out the hatch? A ring. I think it's yours.",
+     "src": [
+      1
+     ],
+     "pause": 0.6,
+     "show": {
+      "type": "scene",
+      "sky": "space",
+      "light": [
+       1,
+       0.8,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "sh",
+        "shape": "group",
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ]
+       },
+       {
+        "id": "cone",
+        "shape": "lathe",
+        "mat": "silver",
+        "profile": [
+         [
+          0,
+          0
+         ],
+         [
+          1.95,
+          0
+         ],
+         [
+          1.95,
+          0.14
+         ],
+         [
+          0.55,
+          2.45
+         ],
+         [
+          0.45,
+          2.75
+         ],
+         [
+          0,
+          2.75
+         ]
+        ],
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "sm",
+        "shape": "cyl",
+        "mat": "silver",
+        "r": 1.93,
+        "h": 6.4,
+        "pos": [
+         0,
+         -3.3,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "jn",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.97,
+        "h": 0.12,
+        "pos": [
+         0,
+         -0.05,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "j2",
+        "shape": "cyl",
+        "mat": "grey",
+        "r": 1.95,
+        "h": 0.1,
+        "pos": [
+         0,
+         -3.6,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn0",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn1",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         -0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         -24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn2",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         0.791055278935566,
+         -1.75,
+         1.771392544205878
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         24.066,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "pn3",
+        "shape": "box",
+        "mat": "grey",
+        "size": [
+         0.035,
+         2.9,
+         0.05
+        ],
+        "pos": [
+         1.7289422785191846,
+         -1.75,
+         0.87997647556562
+        ],
+        "round": 0.03,
+        "turn": [
+         0,
+         63.03,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hg",
+        "shape": "group",
+        "pos": [
+         0,
+         1.12,
+         1.33
+        ],
+        "turn": [
+         -31,
+         0,
+         0
+        ],
+        "in": "sh"
+       },
+       {
+        "id": "hf",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.36,
+         1.36,
+         0.16
+        ],
+        "pos": [
+         0,
+         0,
+         0.02
+        ],
+        "round": 0.1,
+        "hole": [
+         1.04,
+         1.04
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "hd",
+        "shape": "box",
+        "mat": "dark",
+        "size": [
+         1.2,
+         1.2,
+         0.02
+        ],
+        "pos": [
+         0,
+         0,
+         -0.03
+        ],
+        "round": 0.05,
+        "in": "hg"
+       },
+       {
+        "id": "gl",
+        "shape": "box",
+        "mat": "light",
+        "size": [
+         0.5,
+         0.05,
+         0.03
+        ],
+        "pos": [
+         0,
+         0.42,
+         0
+        ],
+        "round": 0.02,
+        "in": "hg"
+       },
+       {
+        "id": "door",
+        "shape": "box",
+        "mat": "white",
+        "size": [
+         1.02,
+         1.02,
+         0.1
+        ],
+        "pos": [
+         1.12,
+         0,
+         0.42
+        ],
+        "round": 0.12,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "dw",
+        "shape": "box",
+        "mat": "glass",
+        "size": [
+         0.32,
+         0.32,
+         0.12
+        ],
+        "pos": [
+         1.12,
+         0.1,
+         0.42
+        ],
+        "round": 0.08,
+        "turn": [
+         0,
+         -62,
+         0
+        ],
+        "in": "hg"
+       },
+       {
+        "id": "du",
+        "shape": "person",
+        "h": 1.7,
+        "wear": "astronaut",
+        "pose": "stand",
+        "pos": [
+         -0.05,
+         0.05,
+         1.0
+        ],
+        "turn": [
+         16,
+         0,
+         0
+        ],
+        "look": [
+         0.7,
+         0.4,
+         3.4
+        ],
+        "left": [
+         0.45,
+         1.6,
+         1.6
+        ]
+       },
+       {
+        "id": "rg",
+        "shape": "ring",
+        "mat": "gold",
+        "r": 0.14,
+        "w": 0.028000000000000004,
+        "pos": [
+         0.5,
+         1.72,
+         1.68
+        ],
+        "turn": [
+         70,
+         28,
+         14
+        ]
+       },
+       {
+        "id": "ke",
+        "shape": "person",
+        "h": 1.7,
+        "wear": "astronaut",
+        "pose": "float",
+        "pos": [
+         1.15,
+         0.15,
+         3.0
+        ],
+        "turn": [
+         0,
+         -155,
+         -4
+        ],
+        "look": [
+         0,
+         1.5,
+         1.5
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "ke",
+        "at": "A ring",
+        "for": 0.6,
+        "look": {
+         "part": "rg"
+        }
+       },
+       {
+        "part": "rg",
+        "at": "A ring",
+        "for": 0.6,
+        "by": [
+         0.01,
+         0.02,
+         0.08
+        ]
+       },
+       {
+        "part": "du",
+        "at": "A ring",
+        "for": 0.6,
+        "left": [
+         0.46,
+         1.62,
+         1.68
+        ]
+       },
+       {
+        "part": "ke",
+        "at": "yours",
+        "for": 0.8,
+        "left": {
+         "part": "rg"
+        }
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         1.9,
+         2.2,
+         6.8
+        ],
+        "look": [
+         0.4,
+         1.1,
+         1.8
+        ],
+        "lens": 40
+       },
+       {
+        "at": "guess -0.3",
+        "for": 1.0,
+        "eye": [
+         1.6,
+         2.0,
+         5.2
+        ],
+        "look": [
+         0.35,
+         1.35,
+         1.8
+        ]
+       }
+      ]
+     },
+     "heads": [
+      {
+       "text": "Flight record, April 25, 1972",
+       "at": "flight record"
+      }
+     ]
+    },
+    {
+     "say": "Ken laughs: how's that for luck? But they did lose a pencil.",
+     "src": [
+      1
+     ],
+     "pause": 1.0,
+     "show": {
+      "type": "scene",
+      "sky": "space",
+      "light": [
+       1,
+       0.8,
+       0.8
+      ],
+      "drift": 0,
+      "parts": [
+       {
+        "id": "mo",
+        "shape": "ball",
+        "mat": "moon",
+        "r": 3.6,
+        "pos": [
+         -3.2,
+         -3.6,
+         -20
+        ]
+       },
+       {
+        "id": "pe",
+        "shape": "group",
+        "pos": [
+         -0.5,
+         0.2,
+         2.2
+        ],
+        "turn": [
+         20,
+         0,
+         -50
+        ]
+       },
+       {
+        "id": "p1",
+        "shape": "cyl",
+        "mat": "orange",
+        "r": 0.07,
+        "h": 1.0,
+        "pos": [
+         0,
+         0,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "pe"
+       },
+       {
+        "id": "p2",
+        "shape": "cyl",
+        "mat": "wood",
+        "r": 0.07,
+        "h": 0.16,
+        "pos": [
+         0,
+         0.58,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "r2": 0.02,
+        "in": "pe"
+       },
+       {
+        "id": "p3",
+        "shape": "cyl",
+        "mat": "black",
+        "r": 0.022,
+        "h": 0.05,
+        "pos": [
+         0,
+         0.67,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "r2": 0.004,
+        "in": "pe"
+       },
+       {
+        "id": "p4",
+        "shape": "cyl",
+        "mat": "steel",
+        "r": 0.074,
+        "h": 0.1,
+        "pos": [
+         0,
+         -0.54,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "pe"
+       },
+       {
+        "id": "p5",
+        "shape": "cyl",
+        "mat": "skin",
+        "r": 0.066,
+        "h": 0.1,
+        "pos": [
+         0,
+         -0.63,
+         0
+        ],
+        "turn": [
+         0,
+         0,
+         0
+        ],
+        "in": "pe"
+       },
+       {
+        "id": "rg",
+        "shape": "ring",
+        "mat": "gold",
+        "r": 0.42,
+        "w": 0.084,
+        "pos": [
+         0.0,
+         0.35,
+         1.6
+        ],
+        "turn": [
+         80,
+         20,
+         0
+        ]
+       }
+      ],
+      "moves": [
+       {
+        "part": "rg",
+        "at": 0,
+        "for": 1.4,
+        "turn": [
+         110,
+         80,
+         20
+        ]
+       },
+       {
+        "part": "rg",
+        "at": "But",
+        "for": 0.6,
+        "by": [
+         3.4,
+         0,
+         0
+        ]
+       },
+       {
+        "part": "pe",
+        "at": 0,
+        "for": 0.01,
+        "by": [
+         -4,
+         0,
+         0
+        ]
+       },
+       {
+        "part": "pe",
+        "at": "But -0.4",
+        "for": 0.9,
+        "by": [
+         4.3,
+         0,
+         0
+        ]
+       },
+       {
+        "part": "pe",
+        "at": "pencil",
+        "for": 3.5,
+        "by": [
+         0.9,
+         0.7,
+         -6
+        ],
+        "turn": [
+         140,
+         40,
+         120
+        ]
+       }
+      ],
+      "camera": [
+       {
+        "eye": [
+         0,
+         0.4,
+         5.6
+        ],
+        "look": [
+         0,
+         0.3,
+         0
+        ],
+        "lens": 40
+       },
+       {
+        "at": 0,
+        "for": 6,
+        "eye": [
+         0,
+         0.4,
+         5.2
+        ],
+        "look": [
+         0,
+         0.35,
+         0
+        ]
+       }
+      ]
+     },
+     "stay": true,
+     "heads": [
+      {
+       "text": "Lost: 1 pencil",
+       "stamp": true,
+       "at": "pencil +0.2",
+       "x": 0.5,
+       "y": 0.22
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

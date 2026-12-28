@@ -9,3 +9,4 @@ These films are written, drawn and checked by hand, shot by shot. Nobody has to 
 - `space/why-did-a-black-hole-machine-hea.json`: the raven that fooled LIGO. Upright, 73 seconds, and its last word runs into the first one.
 - `space/hubble-full.json`: the whole Hubble story again in the bright look, about eight minutes, 60 shots. Only the wide film: its Short is online already.
 - `space/how-did-the-cia-steal-a-moon-roc.json`: the Moon rocket stage that the CIA borrowed for one night. Upright, about 60 seconds, built around its cover STOLEN ROCKET. Only a Short.
+- `space/the-wedding-ring-that-came-back.json`: the ring that floated out of Apollo 16, hit its owner and came back. Upright, about 45 seconds, built around its cover LOST RING. Only a Short.
